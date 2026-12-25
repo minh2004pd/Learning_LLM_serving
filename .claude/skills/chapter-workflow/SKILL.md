@@ -11,5 +11,10 @@ description: Use when starting, building or finishing a chapter of the LLM infer
 5. **Assessment** — subagent `mentor` hoặc skill `technical-teacher` mục 8: `quiz.html` (8–12 câu, có giải thích, hình khớp nội dung) + bài tập tình huống + câu hỏi phỏng vấn.
 6. **Slides** — `slides.html` **nền tối** (người học yêu cầu, đỡ chói mắt): slide nội dung + slide code (block code + output thật + "Notebook cell N"). Hình dùng bản tối: `uv run python tools/make_dark_assets.py lectures/chXX-<slug>` → `assets/dark/*.svg`, `results/*_dark.png`. Kiểm tra bằng ảnh chụp: `cd tools/shot && node shot.mjs <slides.html> <outdir>` rồi xem từng ảnh (chữ đọc được, không đè hình, không khối trắng).
 7. **Progress** — cập nhật `curriculum/progress.md`: trạng thái "đã soạn", chờ người học làm lab/quiz.
+8. **Xuất bản lên trang học** (GitHub Pages, https://minh2004pd.github.io/Learning_LLM_serving/):
+   - Sửa `curriculum/chapters.json`: chương mới `status: "published"`, `dir`, `published`, `updated`; thêm 1 dòng vào `updates`.
+   - Thêm link "← Trang chủ" (`../../index.html`) vào lecture/slides/quiz; quiz lưu điểm vào localStorage key `quiz:<dir>`.
+   - `uv run python tools/build_site.py` (sinh `index.html` + notebook HTML, báo lỗi nếu thiếu file) → chụp kiểm tra `node tools/shot/page.mjs index.html out.png dark`.
+   - Commit + push lên `main` khi người học đồng ý; Pages tự cập nhật sau ~1 phút.
 
 Không đánh dấu chương "hoàn thành" cho tới khi người học: chạy xong lab, đạt quiz ≥ 80%, trả lời được 3 câu tự giải thích trong progress.md.

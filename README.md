@@ -1,5 +1,7 @@
 # LLM Inference & Serving Engineering — khóa học tự học
 
+📖 **Học trực tiếp trên web:** https://minh2004pd.github.io/Learning_LLM_serving/
+
 Học cách chạy, phục vụ (serving) và tối ưu LLM, bắt đầu trên laptop **RTX 3060 Laptop 6 GB (WSL2)**.
 Nguyên tắc: hiểu cơ chế → tự code → đo → giải thích bằng số đo của chính mình. Không phóng đại.
 

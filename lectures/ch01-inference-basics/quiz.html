@@ -31,6 +31,7 @@
 </head>
 <body>
 <header>
+  <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
   <h1>Quiz Chương 1 — Bản chất LLM Inference</h1>
   <div class="sub">13 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
 </header>
@@ -96,6 +97,7 @@ Q.forEach((it,i)=>{
     if(j===it.a)pts++;else b.classList.add('bad');
     done++;d.querySelector('.exp').classList.add('show');
     document.getElementById('pts').textContent=pts;document.getElementById('done').textContent=done;
+    if(done===Q.length){const k='quiz:ch01-inference-basics';let b={};try{b=JSON.parse(localStorage.getItem(k))||{}}catch(e){}if(!b.best||pts>b.best)localStorage.setItem(k,JSON.stringify({best:pts,total:Q.length}))}
   });
   root.appendChild(d);
 });

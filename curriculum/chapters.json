@@ -1,0 +1,215 @@
+{
+ "course": "LLM Inference & Serving Engineering",
+ "phases": {
+  "I": "Nền tảng LLM inference",
+  "II": "Tối ưu trên phần cứng giới hạn",
+  "III": "LLM serving engines",
+  "IV": "Thiết kế hệ thống serving",
+  "V": "Production: benchmark & observability",
+  "VI": "Advanced inference engineering"
+ },
+ "chapters": [
+  {
+   "num": 1,
+   "phase": "I",
+   "title": "Bản chất của LLM inference",
+   "dir": "ch01-inference-basics",
+   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, KV cache. Tự viết vòng sinh token, đo trên RTX 3060 Laptop.",
+   "tags": [
+    "prefill",
+    "decode",
+    "KV cache",
+    "sampling"
+   ],
+   "status": "published",
+   "published": "2026-12-23",
+   "updated": "2026-12-25"
+  },
+  {
+   "num": 2,
+   "phase": "I",
+   "title": "GPU, VRAM và quản lý bộ nhớ",
+   "dir": null,
+   "summary": "Weights, KV cache, activation, CUDA context chiếm bao nhiêu; dtype; vì sao OOM.",
+   "tags": [
+    "VRAM",
+    "dtype",
+    "OOM"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 3,
+   "phase": "I",
+   "title": "Prefill, decode và performance bottleneck",
+   "dir": null,
+   "summary": "Compute-bound vs memory-bound, roofline, TTFT/TPOT; giảm overhead launch.",
+   "tags": [
+    "roofline",
+    "TTFT",
+    "TPOT"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 4,
+   "phase": "II",
+   "title": "Quantization và model compression",
+   "dir": null,
+   "summary": "INT8/INT4, GPTQ, AWQ, bitsandbytes, GGUF; đánh đổi VRAM – tốc độ – chất lượng.",
+   "tags": [
+    "quantization",
+    "GGUF"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 5,
+   "phase": "II",
+   "title": "Attention optimization và CUDA kernels",
+   "dir": null,
+   "summary": "SDPA, FlashAttention, fused kernels, kernel launch overhead.",
+   "tags": [
+    "FlashAttention",
+    "kernels"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 6,
+   "phase": "II",
+   "title": "KV cache optimization",
+   "dir": null,
+   "summary": "MHA/MQA/GQA, PagedAttention, prefix caching, KV quantization, offloading.",
+   "tags": [
+    "PagedAttention",
+    "prefix cache"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 7,
+   "phase": "II",
+   "title": "Kỹ thuật giảm thời gian sinh token",
+   "dir": null,
+   "summary": "Speculative decoding, continuous batching, chunked prefill, scheduling.",
+   "tags": [
+    "speculative",
+    "batching"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 8,
+   "phase": "III",
+   "title": "Local inference runtimes",
+   "dir": null,
+   "summary": "Transformers, llama.cpp, Ollama, ONNX Runtime: format vs runtime vs serving.",
+   "tags": [
+    "llama.cpp",
+    "Ollama"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 9,
+   "phase": "III",
+   "title": "vLLM — high-throughput serving",
+   "dir": null,
+   "summary": "Kiến trúc vLLM, KV cache manager, OpenAI-compatible API, benchmark concurrency.",
+   "tags": [
+    "vLLM"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 10,
+   "phase": "III",
+   "title": "SGLang và structured generation",
+   "dir": null,
+   "summary": "RadixAttention, constrained decoding, JSON schema.",
+   "tags": [
+    "SGLang"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 11,
+   "phase": "IV",
+   "title": "Serving architecture và model routing",
+   "dir": null,
+   "summary": "Gateway, routing, rate limit, token budget, fallback.",
+   "tags": [
+    "gateway",
+    "routing"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 12,
+   "phase": "IV",
+   "title": "LoRA serving",
+   "dir": null,
+   "summary": "Multi-LoRA, hot-swap adapter, cold start.",
+   "tags": [
+    "LoRA"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 13,
+   "phase": "IV",
+   "title": "Distributed inference và multi-GPU",
+   "dir": null,
+   "summary": "Tensor/pipeline/expert parallelism (cần thuê GPU).",
+   "tags": [
+    "parallelism"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 14,
+   "phase": "V",
+   "title": "Benchmarking và profiling",
+   "dir": null,
+   "summary": "Phương pháp benchmark, P50/P95/P99, Nsight.",
+   "tags": [
+    "benchmark",
+    "Nsight"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 15,
+   "phase": "V",
+   "title": "Monitoring và production reliability",
+   "dir": null,
+   "summary": "Prometheus, Grafana, tracing, health check, autoscaling.",
+   "tags": [
+    "monitoring"
+   ],
+   "status": "planned"
+  },
+  {
+   "num": 16,
+   "phase": "VI",
+   "title": "Tối ưu hệ thống ở quy mô lớn",
+   "dir": null,
+   "summary": "Disaggregated prefill/decode, KV transfer, cost per token.",
+   "tags": [
+    "disaggregated"
+   ],
+   "status": "planned"
+  }
+ ],
+ "updates": [
+  {
+   "date": "2026-12-25",
+   "text": "Ra mắt trang học tập trên GitHub Pages; slide chuyển sang nền tối."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Chương 1: bài giảng, slide có code cell, quiz 13 câu, notebook với số đo thật trên RTX 3060 Laptop; đã qua kiểm tra độc lập."
+  }
+ ]
+}

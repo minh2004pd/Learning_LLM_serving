@@ -362,13 +362,13 @@ tổng 45.4 ms | CPU chạy code + launch 44.6 ms | GPU chạy nốt 0.79 ms
 </section>
 
 </div>
-<div class="nav">← → hoặc click để chuyển slide · <span id="pg"></span></div>
+<div class="nav"><a href="../../index.html" style="color:#93c5fd" onclick="event.stopPropagation()">Trang chủ</a> · <a href="lecture.html" style="color:#93c5fd" onclick="event.stopPropagation()">Bài giảng</a> · ← → hoặc click để chuyển slide · <span id="pg"></span></div>
 <script>
 const S=[...document.querySelectorAll('.slide')];let i=0;
 S.forEach((s,k)=>{if(!s.classList.contains('title')){const f=document.createElement('div');f.className='foot';f.textContent=`Chương 1 · ${k+1}/${S.length}`;s.appendChild(f)}});
 function go(n){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');document.getElementById('pg').textContent=`${i+1}/${S.length}`}
 document.onkeydown=e=>{if(['ArrowRight','PageDown',' '].includes(e.key))go(i+1);if(['ArrowLeft','PageUp'].includes(e.key))go(i-1)};
-document.onclick=e=>go(e.clientX>innerWidth/2?i+1:i-1);go(0);
+document.onclick=e=>{if(e.target.closest('a'))return;go(e.clientX>innerWidth/2?i+1:i-1)};go(0);
 </script>
 </body>
 </html>

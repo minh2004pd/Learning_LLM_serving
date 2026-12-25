@@ -15,6 +15,7 @@ Người học: AI engineer, biết PyTorch/Transformers/LoRA/RAG/Docker, đã d
 - **Context7 MCP** (`.mcp.json`): tra docs thư viện theo phiên bản (Transformers, PyTorch, vLLM, SGLang…). Dùng để kiểm tra API trước khi viết code lab. Khi trích dẫn trong bài, vẫn dẫn link docs/repo chính thức.
 - Node.js LTS ở `/usr/local/lib/nodejs` (cho `npx`). Git: repo này, nhánh `main`.
 - `tools/make_dark_assets.py`: sinh hình nền tối cho slide · `tools/shot/shot.mjs` (Playwright + Chromium headless): chụp slide để kiểm tra hiển thị.
+- Trang học (GitHub Pages, nhánh `main`, thư mục gốc): `index.html` sinh bởi `tools/build_site.py` từ `curriculum/chapters.json`. Mọi link trong bài phải là đường dẫn tương đối.
 - Slide luôn **nền tối**; lecture.html và quiz.html giữ nền sáng (trừ khi người học yêu cầu khác).
 
 ## Ngôn ngữ và văn phong
