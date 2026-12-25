@@ -1,0 +1,33 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<rect width="960" height="330" fill="#111827"/>
+<g text-anchor="middle">
+<rect x="10" y="40" width="120" height="64" rx="10" fill="#17222c" stroke="#51637b"/>
+<text x="70" y="66" font-weight="700">Văn bản</text><text x="70" y="86" fill="#aab5c5" font-size="12">"Hà Nội là thủ đô của"</text>
+<rect x="160" y="40" width="110" height="64" rx="10" fill="#0b2c41" stroke="#38bafd"/>
+<text x="215" y="66" font-weight="700">Tokenizer</text><text x="215" y="86" fill="#aab5c5" font-size="12">text → id (CPU)</text>
+<rect x="300" y="40" width="110" height="64" rx="10" fill="#0b2c41" stroke="#38bafd"/>
+<text x="355" y="66" font-weight="700">Embedding</text><text x="355" y="86" fill="#aab5c5" font-size="12">id → vector</text>
+<rect x="440" y="18" width="190" height="108" rx="12" fill="#53450d" stroke="#f99726" stroke-dasharray="5 3"/>
+<text x="535" y="36" font-weight="700" fill="#f3a97d">× N decoder block</text>
+<rect x="455" y="46" width="160" height="30" rx="6" fill="#7e6914" stroke="#f99726"/><text x="535" y="66">Self-Attention (đọc/ghi KV)</text>
+<rect x="455" y="86" width="160" height="30" rx="6" fill="#7e6914" stroke="#f99726"/><text x="535" y="106">MLP (feed-forward)</text>
+<rect x="660" y="40" width="120" height="64" rx="10" fill="#0f4221" stroke="#5ce990"/>
+<text x="720" y="66" font-weight="700">LM head</text><text x="720" y="86" fill="#aab5c5" font-size="12">vector → logits</text>
+<rect x="810" y="40" width="140" height="64" rx="10" fill="#390f27" stroke="#d82474"/>
+<text x="880" y="66" font-weight="700">Sampling</text><text x="880" y="86" fill="#aab5c5" font-size="12">logits → 1 token</text>
+</g>
+<g stroke="#96a4b8" stroke-width="1.6" marker-end="url(#a)" fill="none">
+<path d="M130 72H158"/><path d="M270 72H298"/><path d="M410 72H438"/><path d="M630 72H658"/><path d="M780 72H808"/>
+<path d="M880 104V170H215V106"/>
+</g>
+<text x="548" y="162" text-anchor="middle" fill="#aab8cc" font-size="13">token mới nối vào chuỗi → lặp lại tới khi gặp EOS (token kết thúc) hoặc đủ số token tối đa</text>
+<g font-size="12" fill="#aab8cc">
+<text x="10" y="212" font-weight="700" fill="#d5ddf0">Shape tensor (batch = 1, prompt n token, Qwen2.5-0.5B):</text>
+<text x="10" y="236">ids: (1, n)   →   embedding: (1, n, 896)   →   qua 24 block vẫn là (1, n, 896)   →   logits: (1, n, 151936)   →   lấy hàng cuối: (151936,)</text>
+<text x="10" y="266" font-weight="700" fill="#d5ddf0">Phần chạy trên GPU:</text>
+<text x="150" y="266">embedding, 24 block, LM head (và thường cả sampling). Tokenizer chạy trên CPU.</text>
+<text x="10" y="296" font-weight="700" fill="#d5ddf0">Điểm mấu chốt:</text>
+<text x="118" y="296">mỗi lần chạy forward chỉ ra phân phối xác suất cho MỘT token tiếp theo.</text>
+</g>
+</svg>

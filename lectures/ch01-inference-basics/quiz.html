@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Chương 1 — Bản chất LLM Inference</title>
+<style>
+  :root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--ok:#16a34a;--bad:#dc2626;--acc:#2563eb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Segoe UI",Arial,sans-serif}
+  header{max-width:860px;margin:0 auto;padding:32px 20px 8px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute)}
+  main{max-width:860px;margin:0 auto;padding:8px 20px 80px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:18px 0}
+  .q h3{margin:0 0 10px;font-size:17px}
+  .q .n{color:var(--acc);margin-right:6px}
+  .q img{width:100%;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;font:inherit;cursor:pointer}
+  .opt:hover:not([disabled]){border-color:var(--acc)}
+  .opt.ok{border-color:var(--ok);background:#f0fdf4}
+  .opt.bad{border-color:var(--bad);background:#fef2f2}
+  .opt[disabled]{cursor:default}
+  .exp{display:none;margin-top:10px;padding:12px 14px;border-radius:10px;background:#f1f5f9;border-left:4px solid var(--acc)}
+  .exp.show{display:block}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:14px}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-left:6px;vertical-align:middle}
+  #score{position:sticky;bottom:0;background:#0f172a;color:#fff;text-align:center;padding:12px;font-weight:600}
+  #score button{margin-left:12px;font:inherit;border:0;border-radius:8px;padding:4px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>Quiz Chương 1 — Bản chất LLM Inference</h1>
+  <div class="sub">13 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+</header>
+<main id="quiz"></main>
+<div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
+
+<script>
+const Q = [
+{q:"Trong giai đoạn <b>prefill</b>, model xử lý prompt như thế nào?",
+ o:["Từng token một, lần lượt từ trái sang phải","Tất cả token của prompt trong MỘT lần forward, song song","Chỉ token cuối cùng của prompt","Chỉ các token chưa có trong KV cache của request trước"],
+ a:1, e:"Ở prefill, toàn bộ prompt đã biết trước nên model đưa cả n token vào một lần forward (tensor shape <code>(1, n)</code>). Mask nhân quả (causal mask) đảm bảo token i chỉ nhìn được token ≤ i, nên vẫn đúng như khi xử lý tuần tự. Đáp án 4 nói về prefix caching — một tối ưu riêng, không phải định nghĩa của prefill.",
+ img:"assets/fig2_prefill_decode.svg"},
+{q:"Vì sao giai đoạn <b>decode</b> bắt buộc phải chạy tuần tự từng token?",
+ o:["Vì GPU không thể chạy song song khi sinh văn bản","Vì token thứ t+1 phụ thuộc vào token thứ t — mà token t chỉ biết sau khi sampling xong","Vì KV cache chỉ chứa được 1 token mỗi lần","Vì tokenizer chỉ xử lý được 1 token mỗi lần"],
+ a:1, e:"Đây là tính chất <b>autoregressive</b>: đầu vào của bước sau là đầu ra của bước trước. Chưa chọn xong token t thì chưa có gì để đưa vào bước t+1. GPU vẫn chạy song song <i>bên trong</i> mỗi bước (song song theo chiều hidden, head, batch), chỉ là các bước nối tiếp nhau."},
+{q:"KV cache lưu cái gì?",
+ o:["Logits của tất cả token đã sinh","Q, K, V của mọi token ở layer cuối cùng","Vector K và V của mọi token đã xử lý, ở TỪNG layer attention","Câu trả lời của các request trước để trả lại khi gặp câu hỏi giống"],
+ a:2, e:"Mỗi layer attention có K, V riêng, nên cache có kích thước tỷ lệ với số layer. Q không cần lưu vì Q của token cũ không bao giờ được dùng lại. Đáp án 4 là <b>semantic caching / response caching</b> — một kỹ thuật khác hoàn toàn ở tầng ứng dụng.",
+ img:"assets/fig3_attention_kv.svg"},
+{q:"Không dùng KV cache, sinh thêm 4 token từ prompt 3 token. Tổng số “token-forward” (số token được đưa qua model, cộng qua tất cả các lần forward) là bao nhiêu?",
+ o:["7","12","18","28"],
+ a:2, e:"Lần 1 đưa 3 token, lần 2 đưa 4, lần 3 đưa 5, lần 4 đưa 6 → 3+4+5+6 = 18. Có KV cache: 3+1+1+1 = 6. Chuỗi càng dài thì khoảng cách càng lớn (≈ n²/2 so với ≈ n).",
+ img:"assets/fig4_cache_work.svg"},
+{q:"Qwen2.5-0.5B có 24 layer, 2 KV head, head_dim = 64, lưu ở BF16 (2 byte). KV cache cho <b>1 token</b> chiếm bao nhiêu?",
+ o:["6 KiB","12 KiB","24 KiB","168 KiB"],
+ a:1, e:"2 (K và V) × 24 layer × 2 KV head × 64 × 2 byte = 12 288 byte = <b>12 KiB</b>. Lỗi hay gặp: quên nhân 2 cho K và V (ra 6 KiB), hoặc dùng số query head 14 thay vì 2 KV head (ra 84 KiB)."},
+{q:"Tiếp câu trước: một request có tổng 4096 token (prompt + output) chiếm bao nhiêu KV cache?",
+ o:["≈ 12 MiB","≈ 48 MiB","≈ 480 MiB","≈ 4.8 GiB"],
+ a:1, e:"12 KiB × 4096 = 49 152 KiB = <b>48 MiB</b>. Nhỏ so với 6 GB — nhưng nhân với 50 request đồng thời là 2 400 MiB ≈ 2.3 GiB, và với model lớn hơn (Llama-3.1-8B: 128 KiB/token) thì 4096 token đã là 512 MiB <i>cho một request</i>.",
+ img:"assets/fig6_kv_size.svg"},
+{q:"Llama-2-7B dùng MHA (32 KV head), Llama-3.1-8B dùng GQA (8 KV head); cả hai đều 32 layer, head_dim 128. Ở cùng số token, KV cache của Llama-2-7B gấp mấy lần?",
+ o:["Bằng nhau vì cùng số layer","2 lần","4 lần","32 lần"],
+ a:2, e:"KV cache tỷ lệ với số <b>KV head</b>, không phải số query head: 32 / 8 = 4 lần (512 KiB vs 128 KiB mỗi token). Đây là lý do gần như mọi model mới đều dùng GQA: giảm KV cache → phục vụ được nhiều request hơn hoặc context dài hơn."},
+{q:"Prompt dài 10 token đưa vào model có vocab 151 936. Logits trả về có shape gì, và hàng nào dùng để chọn token tiếp theo?",
+ o:["(1, 151936) — chỉ có một hàng","(1, 10, 151936) — dùng hàng cuối cùng","(1, 10, 896) — dùng hàng đầu tiên","(10, 10) — ma trận attention"],
+ a:1, e:"Model trả logits cho <i>mọi</i> vị trí (khi training, mọi vị trí đều được dùng để tính loss). Khi inference ta chỉ cần hàng cuối. Vì vậy các engine thường chỉ tính LM head cho token cuối (trong Transformers là tham số <code>logits_to_keep=1</code>) — ở BF16 (2 byte), logits của 10 vị trí là 10 × 151 936 × 2 byte ≈ 3 MB, nhưng với prompt 4000 token sẽ lên ≈ 1.2 GB — chỉ để bỏ đi gần hết."},
+{q:"Giảm temperature từ 1.0 xuống 0.5 sẽ làm gì với phân phối xác suất?",
+ o:["Làm phân phối phẳng hơn, model sáng tạo hơn","Làm phân phối nhọn hơn, token có xác suất cao càng dễ được chọn","Không đổi xác suất, chỉ đổi tốc độ sinh","Loại bỏ mọi token có xác suất < 0.5"],
+ a:1, e:"Xác suất = softmax(logits / T). Chia cho T nhỏ hơn làm khoảng cách giữa các logits lớn hơn → token mạnh càng mạnh. T → 0 tương đương greedy (luôn chọn argmax). Temperature gần như không ảnh hưởng tốc độ."},
+{q:"<b>TTFT</b> (time to first token) của một request chủ yếu phụ thuộc vào gì (khi server không bị nghẽn)?",
+ o:["Số token output (max_tokens)","Thời gian prefill — tức là độ dài prompt và tốc độ tính toán của GPU","Temperature","Kích thước vocab của tokenizer"],
+ a:1, e:"Token đầu tiên có ngay sau prefill. Prompt càng dài → prefill càng lâu → TTFT càng lớn. Khi server tải cao, TTFT còn cộng thêm thời gian chờ trong hàng đợi. Số token output ảnh hưởng tới tổng thời gian (E2E latency), không phải TTFT."},
+{q:"Bạn đo thời gian một lần forward bằng <code>time.perf_counter()</code> trước và sau lệnh <code>model(ids)</code> trên GPU, kết quả rất nhỏ một cách khó tin. Nguyên nhân hợp lý nhất?",
+ o:["perf_counter không chính xác dưới 1 giây","CUDA chạy bất đồng bộ: Python chỉ xếp lệnh vào hàng đợi rồi đi tiếp, chưa chờ GPU tính xong","Model đã được cache nên không cần tính","GPU tự giảm xung nhịp"],
+ a:1, e:"Lệnh CUDA được <b>launch</b> bất đồng bộ. Phải gọi <code>torch.cuda.synchronize()</code> trước khi đọc đồng hồ (lab dùng class <code>Timer</code> làm việc này). Ngoài ra nên <b>warm-up</b> vài lần trước khi đo vì lần đầu có chi phí khởi tạo CUDA context, cấp phát bộ nhớ, chọn kernel."},
+{q:"<span class='tag'>từ lab</span> Trên RTX 3060 Laptop, sinh 32–64 token (notebook/script) với prompt 7 token: có KV cache <b>không nhanh hơn</b> (0.9–1.1x). Với prompt 1202 token, có cache nhanh hơn 2.3–3.0x. Giải thích nào khớp với số đo nhất?",
+ o:["KV cache bị lỗi khi prompt ngắn","Ở chuỗi ngắn, mỗi bước bị chi phối bởi chi phí cố định khi CPU gửi kernel (GPU chờ CPU); tính lại vài chục token hay 1 token tốn gần như nhau. Prompt dài mới làm GPU thật sự bận tính","Prompt ngắn không tạo KV cache","GPU tự tắt KV cache khi prompt dưới 100 token"],
+ a:1, e:"Lab 5 đo một bước decode: tổng 45.6 ms, trong đó CPU chạy Python + launch kernel chiếm 44.8 ms (98%), GPU chỉ chạy thêm 0.8 ms. Khi phần tính toán không phải nút cổ chai, giảm tính toán (KV cache) không giúp gì. Bài học: <b>tối ưu phải đánh vào đúng bottleneck — phải đo trước</b>. Các cách giảm overhead launch (CUDA Graphs, torch.compile, engine như llama.cpp/vLLM) sẽ học ở Chương 3, 5, 8."},
+{q:"<span class='tag'>phỏng vấn</span> “Weights của model chỉ ~1 GB, sao khi chạy nvidia-smi lại báo dùng nhiều hơn hẳn?” — câu trả lời đầy đủ nhất là:",
+ o:["Vì PyTorch nhân đôi weights để backup","Weights + KV cache (tăng theo số token và số request) + activation tạm thời khi forward + CUDA context và bộ nhớ PyTorch giữ lại (caching allocator)","Vì GPU luôn dành 50% VRAM cho hệ điều hành","Vì tokenizer cũng được nạp lên GPU"],
+ a:1, e:"Đó là 4 phần chính. CUDA context thường tốn vài trăm MB. PyTorch giữ lại bộ nhớ đã giải phóng để dùng lại (nên <code>nvidia-smi</code> cao hơn <code>torch.cuda.memory_allocated()</code>). Activation tạm thời lớn nhất ở prefill với prompt dài. Chương 2 sẽ đo chi tiết từng phần trên GPU của bạn. (<code>nvidia-smi</code>: công cụ dòng lệnh của NVIDIA xem VRAM đang dùng.)"}
+];
+const root=document.getElementById('quiz');let pts=0,done=0;
+document.getElementById('tot').textContent=Q.length;
+Q.forEach((it,i)=>{
+  const d=document.createElement('section');d.className='q';
+  d.innerHTML=`<h3><span class="n">Câu ${i+1}.</span>${it.q}</h3>`+
+    it.o.map((t,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}. ${t}</button>`).join('')+
+    `<div class="exp"><b>Giải thích:</b> ${it.e}${it.img?`<img src="${it.img}" alt="hình minh hoạ">`:''}</div>`;
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const j=+b.dataset.j;
+    d.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.j===it.a)x.classList.add('ok')});
+    if(j===it.a)pts++;else b.classList.add('bad');
+    done++;d.querySelector('.exp').classList.add('show');
+    document.getElementById('pts').textContent=pts;document.getElementById('done').textContent=done;
+  });
+  root.appendChild(d);
+});
+</script>
+</body>
+</html>

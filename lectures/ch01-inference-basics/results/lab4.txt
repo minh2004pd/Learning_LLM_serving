@@ -1,0 +1,10 @@
+Weights: 942 MiB | KV cache lý thuyết: 12288 byte/token = 12.0 KiB/token
+
+ tokens | KV lý thuyết MiB | KV đo được MiB | đỉnh VRAM khi prefill MiB
+    512 |              6.0 |            6.0 |                        32
+   2048 |             24.0 |           24.0 |                        99
+   8192 |             96.0 |           96.0 |                       382
+  16384 |            192.0 |          192.0 |                       764
+  32768 |            384.0 |          384.0 |                      1528
+
+Ghi chú: 'đỉnh VRAM' gồm KV cache + activation tạm thời của prefill, nên lớn hơn KV cache.

@@ -1,0 +1,9 @@
+ prompt | prefill ms | prefill tok/s | decode ms/tok | decode tok/s
+     16 |       57.4 |           279 |         63.63 |         15.7
+     64 |       79.4 |           807 |         60.06 |         16.6
+    256 |      101.1 |          2533 |         59.63 |         16.8
+   1024 |      140.6 |          7284 |         60.30 |         16.6
+   2048 |      204.5 |         10017 |         54.59 |         18.3
+   4096 |      415.3 |          9864 |         70.72 |         14.1
+
+Đã lưu results/prefill_decode.csv và results/prefill_decode.png

@@ -1,0 +1,24 @@
+Model: 24 layers, hidden=896, heads=14, kv_heads=2, vocab=151936
+
+[1] Token ids : [39, 6362, 128685, 37915, 128799, 130287, 59735]
+    Token text: ['H', 'à', ' Nội', ' là', ' thủ', ' đô', ' của']
+
+[2] Embedding shape: (1, 7, 896)  = (batch, số token, hidden)
+
+[3] Logits shape  : (1, 7, 151936)  = (batch, số token, vocab)
+    -> Chỉ hàng CUỐI dùng để chọn token tiếp theo.
+
+[4] Top-5 ứng viên cho token tiếp theo:
+         ' Việt'  p=0.562
+          ' đất'  p=0.036
+           ' Tr'  p=0.028
+           ' cả'  p=0.025
+         ' nước'  p=0.023
+
+[5] T=0.5: xác suất token top-1 = 0.984
+
+[5] T=1.0: xác suất token top-1 = 0.562
+
+[5] T=1.5: xác suất token top-1 = 0.103
+
+    Greedy chọn: ' Việt' | Sampling (T=1) chọn: ' Việt'

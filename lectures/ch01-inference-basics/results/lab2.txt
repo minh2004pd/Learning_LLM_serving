@@ -1,0 +1,15 @@
+Prompt dài 7 token, sinh thêm 64 token
+
+  decode bước  1: input shape=(1, 1), K layer0 shape=(1, 2, 8, 64)  (batch, kv_heads, số token đã cache, head_dim)
+  decode bước  2: input shape=(1, 1), K layer0 shape=(1, 2, 9, 64)  (batch, kv_heads, số token đã cache, head_dim)
+  decode bước 63: input shape=(1, 1), K layer0 shape=(1, 2, 70, 64)  (batch, kv_heads, số token đã cache, head_dim)
+
+Kết quả:  Việt Nam, có nhiều địa điểm du lịch hấp dẫn. Tuy nhiên, việc lựa chọn một địa điểm du lịch phù hợp và tiết kiệm thời gian là điều rất quan trọng. Dưới đây là một số gợi ý cho bạn khi đến Hà Nội:
+
+1. Du lịch Hà Nội: 10
+
+ prompt |  không cache |  có cache | nhanh hơn | giống nhau?
+      7 |      3822 ms |   4145 ms |      0.9x | True
+   1202 |     14426 ms |   4811 ms |      3.0x | True
+
+(Có thể lệch vài token giữa 2 cách do sai số BF16 khi tính với shape khác nhau.)

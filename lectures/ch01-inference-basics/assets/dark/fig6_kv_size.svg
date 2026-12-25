@@ -1,0 +1,17 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13"><rect width="960" height="300" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="20" y="26" font-weight="700" font-size="15">KV cache mỗi token (BF16 = 2 byte) = 2 × layer × KV head × head_dim × 2 byte</text>
+<text x="20" y="66" font-weight="700">Qwen2.5-0.5B</text><text x="20" y="83" font-size="11" fill="#aab5c5">24 layer · 2 KV head · d=64</text>
+<rect x="230" y="52" width="13.1" height="30" rx="4" fill="#2563eb"/>
+<text x="249.1" y="72" font-weight="700">12 KiB/token  →  48 MiB cho 4096 token</text>
+<text x="20" y="118" font-weight="700">Qwen2.5-1.5B</text><text x="20" y="135" font-size="11" fill="#aab5c5">28 layer · 2 KV head · d=128</text>
+<rect x="230" y="104" width="30.6" height="30" rx="4" fill="#2563eb"/>
+<text x="266.6" y="124" font-weight="700">28 KiB/token  →  112 MiB cho 4096 token</text>
+<text x="20" y="170" font-weight="700">Llama-3.1-8B</text><text x="20" y="187" font-size="11" fill="#aab5c5">32 layer · 8 KV head · d=128</text>
+<rect x="230" y="156" width="140.0" height="30" rx="4" fill="#2563eb"/>
+<text x="376.0" y="176" font-weight="700">128 KiB/token  →  512 MiB cho 4096 token</text>
+<text x="20" y="222" font-weight="700">Llama-2-7B</text><text x="20" y="239" font-size="11" fill="#aab5c5">32 layer · 32 KV head · d=128</text>
+<rect x="230" y="208" width="560.0" height="30" rx="4" fill="#dc2626"/>
+<text x="796.0" y="228" font-weight="700">512 KiB/token  →  2 GiB cho 4096 token</text>
+<rect x="20" y="262" width="14" height="14" fill="#2563eb"/><text x="40" y="274">GQA: nhiều query head dùng chung ít KV head</text><rect x="360" y="262" width="14" height="14" fill="#dc2626"/><text x="380" y="274">MHA: mỗi query head có KV head riêng</text>
+<text x="20" y="294" font-size="11" fill="#aab5c5">Cấu hình lấy từ config.json chính thức của từng model. Con số chỉ là KV cache của 1 request (batch = 1), chưa tính weights.</text>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13"><rect width="960" height="300" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker></defs>
+<text x="20" y="28" font-weight="700" font-size="15">Một request thật (Qwen2.5-0.5B, greedy): prompt 7 token, sinh 4 token</text>
+<rect x="15" y="50" width="400" height="150" rx="12" fill="#eff6ff" stroke="#2563eb"/>
+<text x="215" y="72" text-anchor="middle" font-weight="700" fill="#1d4ed8">PREFILL — 1 lần forward, 7 token cùng lúc</text>
+<rect x="27" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="51.5" y="108" text-anchor="middle">H</text>
+<rect x="82" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="106.5" y="108" text-anchor="middle">à</text>
+<rect x="137" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="161.5" y="108" text-anchor="middle">Nội</text>
+<rect x="192" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="216.5" y="108" text-anchor="middle">là</text>
+<rect x="247" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="271.5" y="108" text-anchor="middle">thủ</text>
+<rect x="302" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="326.5" y="108" text-anchor="middle">đô</text>
+<rect x="357" y="86" width="49" height="34" rx="6" fill="#bfdbfe" stroke="#2563eb"/><text x="381.5" y="108" text-anchor="middle">của</text>
+<text x="215" y="146" text-anchor="middle" fill="#334155">Nhiều token → phép nhân ma trận lớn (prompt đủ dài: GPU bận tính)</text>
+<text x="215" y="168" text-anchor="middle" fill="#334155">Ghi K,V của 7 token vào KV cache</text>
+<text x="215" y="190" text-anchor="middle" fill="#1d4ed8" font-weight="700">Kết thúc prefill = có token đầu tiên “ Việt”</text>
+<rect x="430" y="50" width="515" height="150" rx="12" fill="#fff7ed" stroke="#ea580c"/>
+<text x="687" y="72" text-anchor="middle" font-weight="700" fill="#c2410c">DECODE — mỗi lần forward chỉ 1 token mới</text>
+<rect x="442" y="86" width="157" height="34" rx="6" fill="#fed7aa" stroke="#ea580c"/><text x="520.5" y="108" text-anchor="middle">bước 1: vào “Việt” → ra “Nam”</text>
+<rect x="609" y="86" width="157" height="34" rx="6" fill="#fed7aa" stroke="#ea580c"/><text x="687.5" y="108" text-anchor="middle">bước 2: vào “Nam” → ra “,”</text>
+<rect x="776" y="86" width="157" height="34" rx="6" fill="#fed7aa" stroke="#ea580c"/><text x="854.5" y="108" text-anchor="middle">bước 3: vào “,” → ra “có”</text>
+<text x="687" y="146" text-anchor="middle" fill="#334155">Mỗi bước: đọc toàn bộ weights + KV cache, tính rất ít (về nguyên lý)</text>
+<text x="687" y="168" text-anchor="middle" fill="#334155">Bước sau cần token của bước trước → bắt buộc tuần tự</text>
+<text x="687" y="190" text-anchor="middle" fill="#c2410c" font-weight="700">Mỗi bước thêm K,V của 1 token vào cache</text>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#0f172a"/></marker></defs>
+<path d="M15 230H940" stroke="#0f172a" stroke-width="1.5" marker-end="url(#b)"/><text x="940" y="250" text-anchor="end">thời gian (không theo tỉ lệ)</text>
+<path d="M15 222V238M422 222V238M945 222V238" stroke="#0f172a"/>
+<text x="422" y="262" text-anchor="middle" font-weight="700">TTFT (time to first token)</text>
+<text x="687" y="262" text-anchor="middle">khoảng cách giữa 2 token = TPOT / ITL</text>
+<text x="20" y="290" fill="#475569" font-size="12">Token thật do tokenizer Qwen2.5 cắt (“Hà” thành 2 token “H” + “à”). Thực tế TTFT còn gồm thời gian chờ hàng đợi và tokenize.</text>
+</svg>

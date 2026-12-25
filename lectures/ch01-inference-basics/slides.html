@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slide Chương 1 — Bản chất LLM Inference</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#030712;font-family:"Inter","Segoe UI",Arial,sans-serif}
+  .deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .slide{display:none;width:min(96vw,calc(96vh*16/9));aspect-ratio:16/9;background:#111827;color:#e5e7eb;border-radius:14px;border:1px solid #1f2937;padding:3.2% 4.5%;position:relative;overflow:hidden;flex-direction:column}
+  .slide.on{display:flex}
+  .slide h2{font-size:clamp(18px,2.6vw,38px);margin:0 0 2%}
+  .slide p,.slide li{font-size:clamp(12px,1.55vw,23px);line-height:1.5}
+  .slide ul{margin:0;padding-left:1.2em}
+  .slide img{max-width:100%;max-height:62%;object-fit:contain;align-self:center;margin-top:1%}
+  .slide .k{color:#60a5fa;font-weight:700}
+  .slide .w{color:#f87171;font-weight:700}
+  .formula{font-family:Consolas,monospace;background:#1f2937;color:#f3f4f6;border-radius:10px;padding:1.2% 2%;font-size:clamp(12px,1.6vw,24px);margin:1.5% 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:4%}
+  .box{border:2px solid #374151;border-radius:12px;padding:3%}
+  .title{justify-content:center;background:linear-gradient(135deg,#172554,#0b1120);color:#f3f4f6}
+  .title h1{font-size:clamp(26px,4vw,60px);margin:0}
+  .title p{color:#9ca3af}
+  .foot{position:absolute;bottom:2.5%;right:3%;font-size:clamp(10px,1vw,15px);color:#6b7280}
+  .nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#6b7280;font-size:13px}
+  table{border-collapse:collapse;font-size:clamp(11px,1.35vw,20px)} td,th{border:1px solid #374151;padding:.35em .7em;text-align:left} th{background:#1f2937}
+  .slide.code{padding:2.2% 3%}
+  .slide.code h2{font-size:clamp(16px,2vw,30px);margin-bottom:.6%}
+  .nb{font-size:.5em;background:#1e1b4b;color:#c7d2fe;border-radius:99px;padding:2px 10px;vertical-align:middle;font-weight:600}
+  .desc{margin:0 0 1%;color:#cbd5e1}
+  .cg{display:grid;grid-template-columns:1.15fr 1fr;gap:1.5%;flex:1;min-height:0}
+  .cg pre{margin:0;border-radius:10px;padding:1.4%;overflow:auto;font:clamp(8px,0.95vw,15px)/1.45 Consolas,monospace;white-space:pre-wrap}
+  .cg .src{background:#030712;color:#e5e7eb;border:1px solid #1f2937}
+  .cg .out{background:#052e1a;color:#bbf7d0;border:1px solid #14532d}
+  .ol{display:block;font-family:Inter,Arial,sans-serif;font-weight:700;color:#4ade80;margin-bottom:6px}
+.slide .srcnote{font-size:clamp(9px,0.95vw,14px);color:#9ca3af;margin-top:auto}
+  .slide code{background:#1f2937;color:#f3f4f6;padding:0 .3em;border-radius:4px}
+  .cg pre code{background:none;padding:0}
+  .slide img{border-radius:10px}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<section class="slide title on">
+  <p>LLM Inference &amp; Serving Engineering · Chương 1</p>
+  <h1>Bản chất của LLM Inference</h1>
+  <p>Một request đi qua model như thế nào — và vì sao nó chậm ở chỗ nó chậm</p>
+</section>
+
+<section class="slide">
+  <h2>Mục tiêu chương</h2>
+  <ul>
+    <li>Kể lại được đường đi: <span class="k">text → token → embedding → N block → logits → sampling</span></li>
+    <li>Phân biệt <span class="k">prefill</span> (song song) và <span class="k">decode</span> (tuần tự)</li>
+    <li>Giải thích <span class="k">KV cache</span>: lưu gì, vì sao cần, tốn bao nhiêu</li>
+    <li>Tự viết vòng lặp sinh token, đo được TTFT và thời gian/token trên laptop</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Training khác Inference ở đâu?</h2>
+  <table>
+    <tr><th></th><th>Training</th><th>Inference</th></tr>
+    <tr><td>Đầu vào</td><td>Cả chuỗi đáp án có sẵn</td><td>Chỉ prompt, đáp án tự sinh dần</td></tr>
+    <tr><td>Tính toán</td><td>Forward + backward + optimizer</td><td>Chỉ forward</td></tr>
+    <tr><td>Song song theo token</td><td>Toàn bộ chuỗi</td><td>Prompt: có · Output: <span class="w">không</span></td></tr>
+    <tr><td>Bộ nhớ chính</td><td>Weights + gradient + optimizer state + activation</td><td>Weights + <span class="k">KV cache</span> + activation tạm</td></tr>
+    <tr><td>Thước đo</td><td>Loss, thời gian/epoch</td><td>Latency (TTFT, TPOT), throughput, chi phí</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Đường đi của một bước inference</h2>
+  <img src="assets/dark/fig1_pipeline.svg" alt="pipeline">
+</section>
+
+<section class="slide">
+  <h2>Prefill vs Decode</h2>
+  <img src="assets/dark/fig2_prefill_decode.svg" alt="prefill decode">
+</section>
+
+<section class="slide">
+  <h2>Vì sao decode phải tuần tự?</h2>
+  <div class="formula">P(y₁…y_T | x) = Π<sub>t</sub> P(y<sub>t</sub> | x, y₁ … y<sub>t−1</sub>)</div>
+  <ul>
+    <li>Muốn tính token t → cần biết các token 1 … t−1</li>
+    <li>Token t−1 chỉ có sau khi sampling xong ở bước trước</li>
+    <li>GPU vẫn song song <i>bên trong</i> 1 bước (theo hidden, head, batch) — chỉ các bước là nối tiếp</li>
+    <li>Hệ quả: N token output = N lần forward → <span class="w">decode thường chiếm phần lớn thời gian</span></li>
+  </ul>
+  <p class="srcnote">P(a | b) = xác suất của a khi đã biết b · x = prompt · y<sub>t</sub> = token output thứ t · Π = tích.</p>
+</section>
+
+<section class="slide">
+  <h2>KV cache bên trong attention</h2>
+  <img src="assets/dark/fig3_attention_kv.svg" alt="attention kv">
+</section>
+
+<section class="slide">
+  <h2>Không cache vs có cache</h2>
+  <img src="assets/dark/fig4_cache_work.svg" alt="cache work">
+</section>
+
+<section class="slide">
+  <h2>KV cache tốn bao nhiêu bộ nhớ?</h2>
+  <div class="formula">bytes/token = 2 × n_layers × n_kv_heads × head_dim × bytes_per_elem</div>
+  <img src="assets/dark/fig6_kv_size.svg" alt="kv size" style="max-height:55%">
+  <p class="srcnote">2 = K và V · n_kv_heads = số KV head (không phải query head) · bytes = 2 với BF16. Config: Hugging Face config.json của từng model (link trong lecture.html).</p>
+</section>
+
+<section class="slide">
+  <h2>Logits → token: sampling</h2>
+  <div class="formula">p<sub>i</sub> = softmax(z / T)<sub>i</sub> = exp(z<sub>i</sub>/T) / Σ<sub>j</sub> exp(z<sub>j</sub>/T)</div>
+  <img src="assets/dark/fig5_temperature.svg" alt="temperature" style="max-height:52%">
+  <p class="srcnote">z = logits · T = temperature · số trong hình: notebook cell 6, Qwen2.5-0.5B-Instruct.</p>
+</section>
+
+<section class="slide title">
+  <p>Phần thực hành</p>
+  <h1>Chạy từng block code</h1>
+  <p>Mở <code>lab/ch01_lab.ipynb</code> trong VS Code → chọn kernel <b>.venv</b> → Shift+Enter từng cell.<br>Mỗi slide dưới đây = 1 cell: code bên trái, output thật bên phải.</p>
+</section>
+<section class="slide code">
+  <h2>Cell 2 — Tokenization (CPU) <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Chuỗi → danh sách số nguyên. <b>Đoán trước:</b> câu tiếng Việt 5 từ “Hà Nội là thủ đô của” sẽ thành bao nhiêu token?</p>
+  <div class="cg"><pre class="src">text = &quot;Hà Nội là thủ đô của&quot;
+ids = tok(text, return_tensors=&quot;pt&quot;).input_ids.to(DEVICE)
+print(&quot;ids   :&quot;, ids[0].tolist())
+print(&quot;mảnh  :&quot;, [tok.decode([i]) for i in ids[0]])
+print(&quot;shape :&quot;, tuple(ids.shape), &quot;= (batch, số token)&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+ids   : [39, 6362, 128685, 37915, 128799, 130287, 59735]
+mảnh  : [&#x27;H&#x27;, &#x27;à&#x27;, &#x27; Nội&#x27;, &#x27; là&#x27;, &#x27; thủ&#x27;, &#x27; đô&#x27;, &#x27; của&#x27;]
+shape : (1, 7) = (batch, số token)</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 4 — Forward toàn bộ model → logits <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Model trả logits cho <b>mọi</b> vị trí, nhưng chỉ <b>hàng cuối</b> dùng để chọn token tiếp theo.</p>
+  <div class="cg"><pre class="src">with torch.no_grad():
+    out = model(ids)
+print(&quot;logits:&quot;, tuple(out.logits.shape), &quot;= (batch, số token, vocab) | dtype:&quot;, out.logits.dtype)
+last = out.logits[0, -1].float()          # hàng cuối: điểm số cho từng token trong vocab
+print(&quot;hàng cuối:&quot;, tuple(last.shape))</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+logits: (1, 7, 151936) = (batch, số token, vocab) | dtype: torch.bfloat16
+hàng cuối: (151936,)</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 6 — Temperature <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc"><code>p = softmax(logits / T)</code>. <b>Đoán trước:</b> T = 0.5 làm xác suất top-1 tăng hay giảm?</p>
+  <div class="cg"><pre class="src">for T in (0.5, 1.0, 1.5):
+    pT = torch.softmax(last / T, dim=-1)
+    t5 = torch.topk(pT, 5)
+    print(f&quot;T={T}: &quot; + &quot;  &quot;.join(f&quot;{tok.decode([int(i)])!r}={p:.3f}&quot; for p, i in zip(t5.values, t5.indices)))</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+T=0.5: &#x27; Việt&#x27;=0.984  &#x27; đất&#x27;=0.004  &#x27; Tr&#x27;=0.002  &#x27; cả&#x27;=0.002  &#x27; nước&#x27;=0.002
+T=1.0: &#x27; Việt&#x27;=0.562  &#x27; đất&#x27;=0.036  &#x27; Tr&#x27;=0.028  &#x27; cả&#x27;=0.025  &#x27; nước&#x27;=0.023
+T=1.5: &#x27; Việt&#x27;=0.103  &#x27; đất&#x27;=0.016  &#x27; Tr&#x27;=0.014  &#x27; cả&#x27;=0.013  &#x27; nước&#x27;=0.012</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 7b — Model Instruct cần chat template <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Đưa câu thô vào model Instruct thì nó chỉ “viết tiếp văn bản”. Bọc bằng chat template thì nó trả lời như trợ lý. Chú ý prompt dài lên bao nhiêu token.</p>
+  <div class="cg"><pre class="src">for t in [&quot;Thủ đô của Việt Nam là&quot;]:
+    x = tok(t, return_tensors=&quot;pt&quot;).input_ids.to(DEVICE)
+    with torch.no_grad(): p = torch.softmax(model(x).logits[0, -1].float(), -1)
+    print(f&quot;câu thô ({x.shape[1]} token) → token tiếp theo có p cao nhất:&quot;, repr(tok.decode([int(p.argmax())])), f&quot;p={p.max():.3f}&quot;)
+
+msgs = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Thủ đô của Việt Nam là thành phố nào?&quot;}]
+x = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors=&quot;pt&quot;, return_dict=True)[&quot;input_ids&quot;].to(DEVICE)
+print(&quot;\nprompt sau khi áp template:\n&quot; + tok.decode(x[0]))
+out = model.generate(x, max_new_tokens=20, do_sample=False)
+print(f&quot;({x.shape[1]} token) → trả lời:&quot;, tok.decode(out[0, x.shape[1]:], skip_special_tokens=True))</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+câu thô (7 token) → token tiếp theo có p cao nhất: &#x27; gì&#x27; p=0.148
+
+prompt sau khi áp template:
+&lt;|im_start|&gt;system
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+Thủ đô của Việt Nam là thành phố nào?&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+
+(40 token) → trả lời: Thủ đô của Việt Nam là Hà Nội.</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 8 — Không KV cache <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Mỗi bước đưa <b>lại toàn bộ chuỗi</b> vào model. Chú ý shape đầu vào tăng dần.</p>
+  <div class="cg"><pre class="src">@torch.no_grad()
+def generate_no_cache(ids, n, verbose=False):
+    seq = ids
+    for step in range(n):
+        logits = model(seq, use_cache=False).logits
+        nxt = logits[:, -1:].argmax(-1)
+        if verbose: print(f&quot;bước {step+1}: input {tuple(seq.shape)} → token {tok.decode(nxt[0])!r}&quot;)
+        seq = torch.cat([seq, nxt], dim=1)
+    return seq
+
+_ = generate_no_cache(ids, 4, verbose=True)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+bước 1: input (1, 7) → token &#x27; Việt&#x27;
+bước 2: input (1, 8) → token &#x27; Nam&#x27;
+bước 3: input (1, 9) → token &#x27;,&#x27;
+bước 4: input (1, 10) → token &#x27; có&#x27;</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 9 — Prefill (có cache) <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Một lần forward cho cả prompt, nhận về token đầu tiên <b>và</b> KV cache. Shape K của layer 0: <code>(batch, kv_heads, số token, head_dim)</code>.</p>
+  <div class="cg"><pre class="src">with torch.no_grad():
+    out = model(ids, use_cache=True)                 # PREFILL
+cache = get_cache(out)
+nxt = out.logits[:, -1:].argmax(-1)
+k, v = kv_layer0(cache)
+print(&quot;token đầu tiên:&quot;, repr(tok.decode(nxt[0])))
+print(&quot;K layer 0:&quot;, tuple(k.shape), &quot;| V layer 0:&quot;, tuple(v.shape))
+print(&quot;số layer có cache:&quot;, cfg.num_hidden_layers)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+token đầu tiên: &#x27; Việt&#x27;
+K layer 0: (1, 2, 7, 64) | V layer 0: (1, 2, 7, 64)
+số layer có cache: 24</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 10 — Từng bước decode <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Đầu vào mỗi bước chỉ là <b>1 token</b> <code>(1, 1)</code>. Quan sát chiều &quot;số token&quot; trong cache tăng thêm 1 sau mỗi bước. Chạy cell này nhiều lần để sinh tiếp.</p>
+  <div class="cg"><pre class="src">with torch.no_grad():
+    for _ in range(3):
+        out = model(nxt, cache=cache, use_cache=True)   # DECODE
+        cache = get_cache(out)
+        new = out.logits[:, -1:].argmax(-1)
+        print(f&quot;input {tuple(nxt.shape)} = {tok.decode(nxt[0])!r:&gt;8} → ra {tok.decode(new[0])!r:&gt;8} | &quot;
+              f&quot;K layer0 {tuple(kv_layer0(cache)[0].shape)}&quot;)
+        nxt = new</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+input (1, 1) =  &#x27; Việt&#x27; → ra   &#x27; Nam&#x27; | K layer0 (1, 2, 8, 64)
+input (1, 1) =   &#x27; Nam&#x27; → ra      &#x27;,&#x27; | K layer0 (1, 2, 9, 64)
+input (1, 1) =      &#x27;,&#x27; → ra    &#x27; có&#x27; | K layer0 (1, 2, 10, 64)</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 11 — So sánh thời gian: không cache vs có cache, prompt ngắn và dài <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Hai hàm cho cùng kết quả (greedy), khác nhau ở lượng tính toán. <b>Đoán trước:</b> với prompt 7 token, có cache nhanh hơn bao nhiêu lần? Với prompt ~1200 token thì sao? (Kết quả trên máy soạn bài nằm trong lecture.html mục 6 — đừng xem trước.)</p>
+  <div class="cg"><pre class="src">@torch.no_grad()
+def generate_with_cache(ids, n):
+    out = model(ids, use_cache=True)
+    cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
+    seq = torch.cat([ids, nxt], dim=1)
+    for _ in range(n - 1):
+        out = model(nxt, cache=cache, use_cache=True)
+        cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
+        seq = torch.cat([seq, nxt], dim=1)
+    return seq
+
+short_ids = ids
+long_ids = tok(&quot;Hà Nội là thủ đô của Việt Nam, một thành phố có lịch sử hơn một nghìn năm. &quot; * 60,
+               return_tensors=&quot;pt&quot;).input_ids.to(DEVICE)
+generate_with_cache(short_ids, 4); generate_no_cache(short_ids, 4)     # warm-up
+for name, x in ((&quot;ngắn&quot;, short_ids), (&quot;dài&quot;, long_ids)):
+    with Timer() as a: s1 = generate_no_cache(x, 32)
+    with Timer() as b: s2 = generate_with_cache(x, 32)
+    print(f&quot;prompt {name} {x.shape[1]:&gt;5} token | không cache {a.ms:6.0f} ms | có cache {b.ms:6.0f} ms | &quot;
+          f&quot;nhanh hơn {a.ms/b.ms:4.1f}x | giống nhau: {torch.equal(s1, s2)}&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+prompt ngắn     7 token | không cache   1554 ms | có cache   1459 ms | nhanh hơn  1.1x | giống nhau: True
+prompt dài  1202 token | không cache   3867 ms | có cache   1715 ms | nhanh hơn  2.3x | giống nhau: True</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 12 — Đo theo độ dài prompt <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Prompt là token ngẫu nhiên (chỉ để đo tốc độ). Prefill tính bằng <b>token vào/giây</b>, decode bằng <b>token ra/giây</b> — đừng nhầm hai con số này. Bản đầy đủ (lặp 3 lần, lưu CSV) là <code>03_prefill_vs_decode.py</code>.</p>
+  <div class="cg"><pre class="src">import statistics
+
+@torch.no_grad()
+def bench(n_prompt, n_decode=32):
+    x = torch.randint(100, 20000, (1, n_prompt), device=DEVICE)
+    with Timer() as tp:
+        out = model(x, use_cache=True, logits_to_keep=1)
+    cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
+    ts = []
+    for _ in range(n_decode):
+        with Timer() as td:
+            out = model(nxt, cache=cache, use_cache=True)
+        cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
+        ts.append(td.ms)
+    return tp.ms, statistics.median(ts)
+
+bench(32)  # warm-up
+rows = []
+for n in (16, 128, 512, 2048, 4096):
+    p, d = bench(n)
+    rows.append((n, p, d))
+    print(f&quot;prompt {n:&gt;5} | prefill {p:7.1f} ms ({n/p*1000:7.0f} tok vào/s) | decode {d:5.1f} ms/token ({1000/d:5.1f} tok ra/s)&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+prompt    16 | prefill    50.6 ms (    316 tok vào/s) | decode  46.3 ms/token ( 21.6 tok ra/s)
+prompt   128 | prefill    49.3 ms (   2598 tok vào/s) | decode  46.2 ms/token ( 21.6 tok ra/s)
+prompt   512 | prefill    76.8 ms (   6670 tok vào/s) | decode  45.7 ms/token ( 21.9 tok ra/s)
+prompt  2048 | prefill   208.7 ms (   9815 tok vào/s) | decode  47.4 ms/token ( 21.1 tok ra/s)
+prompt  4096 | prefill   314.2 ms (  13038 tok vào/s) | decode  49.1 ms/token ( 20.4 tok ra/s)</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 14 — Công thức vs đo thật <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc"><code>2 × layers × kv_heads × head_dim × 2 byte</code>. <b>Tính tay trước</b> cho Qwen2.5-0.5B (24, 2, 64), rồi chạy để kiểm tra.</p>
+  <div class="cg"><pre class="src">per_tok = kv_bytes_per_token(cfg)
+print(f&quot;công thức: {per_tok} byte/token = {per_tok/1024:.0f} KiB/token\n&quot;)
+
+@torch.no_grad()
+def kv_measured(n):
+    x = torch.randint(100, 20000, (1, n), device=DEVICE)
+    c = get_cache(model(x, use_cache=True, logits_to_keep=1))
+    k, v = kv_layer0(c)
+    return (k.numel()*k.element_size() + v.numel()*v.element_size()) * cfg.num_hidden_layers
+
+for n in (1024, 4096, 16384):
+    print(f&quot;{n:&gt;6} token | công thức {n*per_tok/2**20:6.1f} MiB | đo từ tensor {kv_measured(n)/2**20:6.1f} MiB&quot;)
+torch.cuda.empty_cache()</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+công thức: 12288 byte/token = 12 KiB/token
+
+  1024 token | công thức   12.0 MiB | đo từ tensor   12.0 MiB
+  4096 token | công thức   48.0 MiB | đo từ tensor   48.0 MiB
+ 16384 token | công thức  192.0 MiB | đo từ tensor  192.0 MiB</pre></div>
+</section>
+<section class="slide code">
+  <h2>Cell 15 — Tách một bước decode thành phần CPU và phần GPU <span class="nb">ch01_lab.ipynb</span></h2>
+  <p class="desc">Không dùng profiler (vì profiler tự làm chậm code). <code>t_cpu</code>: từ lúc gọi <code>model(...)</code> tới lúc Python trả về. <code>t_tail</code>: phần GPU còn phải chạy sau đó. <b>Đoán trước:</b> GPU chiếm bao nhiêu % thời gian mỗi bước?</p>
+  <div class="cg"><pre class="src">import time, statistics
+with torch.no_grad():
+    c = get_cache(model(ids, use_cache=True)); x = ids[:, -1:]
+    for _ in range(10): model(x, cache=c, use_cache=True)          # warm-up
+    cpu, tail = [], []
+    for _ in range(50):
+        torch.cuda.synchronize(); t0 = time.perf_counter()
+        model(x, cache=c, use_cache=True)
+        t1 = time.perf_counter(); torch.cuda.synchronize(); t2 = time.perf_counter()
+        cpu.append((t1 - t0) * 1000); tail.append((t2 - t1) * 1000)
+tot = statistics.median([a + b for a, b in zip(cpu, tail)])
+print(f&quot;tổng {tot:.1f} ms | CPU chạy code + launch {statistics.median(cpu):.1f} ms | GPU chạy nốt {statistics.median(tail):.2f} ms&quot;)
+print(f&quot;-&gt; CPU chiếm {100 * statistics.median(cpu) / tot:.0f}% mỗi bước decode&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
+tổng 45.4 ms | CPU chạy code + launch 44.6 ms | GPU chạy nốt 0.79 ms
+-&gt; CPU chiếm 98% mỗi bước decode</pre></div>
+</section>
+
+
+<section class="slide">
+  <h2>Số đo thật trên RTX 3060 Laptop</h2>
+  <div class="two" style="grid-template-columns:1.3fr 1fr">
+    <div><img src="results/prefill_decode_dark.png" alt="benchmark" style="max-height:none;width:100%"></div>
+    <div><ul>
+      <li>Decode ≈ <b>46–71 ms/token</b> (14–22 token/s), gần như không đổi theo độ dài prompt</li>
+      <li>Trần lý thuyết ≈ <b>2.9 ms/token</b> = 0.99 GB weights ÷ 336 GB/s → số đo chậm hơn ~20×</li>
+      <li>Nguyên nhân đo được (lab 5): <span class="w">GPU chờ CPU</span> — mỗi bước 45.6 ms, CPU chiếm 44.8 ms (98%), GPU chạy nốt 0.8 ms</li>
+      <li>Prefill 4096 token: 0.3–0.4 s · sinh 4096 token: ~3–4 phút</li>
+    </ul></div>
+  </div>
+  <p class="srcnote">Số đo: lab/03_prefill_vs_decode.py, lab/05_overhead_probe.py và notebook cell 12, 15 (dao động 20–30% giữa các lần chạy). Băng thông 336 GB/s: Notebookcheck (nguồn thứ cấp). Chi tiết: lecture.html mục 6.</p>
+</section>
+
+<section class="slide">
+  <h2>Ghi nhớ</h2>
+  <div class="two">
+    <div class="box"><p><b>Phải nhớ</b></p><ul>
+      <li>1 forward = 1 token mới</li>
+      <li>Prefill song song → quyết định TTFT</li>
+      <li>Decode tuần tự → quyết định tốc độ sinh</li>
+      <li>KV cache: K,V mọi token × mọi layer</li>
+      <li>KV ∝ số KV head (GQA giảm KV)</li></ul></div>
+    <div class="box"><p><b>Lỗi hay gặp</b></p><ul>
+      <li>Đo GPU không <code>synchronize</code></li>
+      <li>Không warm-up trước khi đo</li>
+      <li>Nhầm query head với KV head</li>
+      <li>Quên nhân 2 (K và V)</li>
+      <li>Nhầm prefix cache với semantic cache</li></ul></div>
+  </div>
+</section>
+
+</div>
+<div class="nav">← → hoặc click để chuyển slide · <span id="pg"></span></div>
+<script>
+const S=[...document.querySelectorAll('.slide')];let i=0;
+S.forEach((s,k)=>{if(!s.classList.contains('title')){const f=document.createElement('div');f.className='foot';f.textContent=`Chương 1 · ${k+1}/${S.length}`;s.appendChild(f)}});
+function go(n){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');document.getElementById('pg').textContent=`${i+1}/${S.length}`}
+document.onkeydown=e=>{if(['ArrowRight','PageDown',' '].includes(e.key))go(i+1);if(['ArrowLeft','PageUp'].includes(e.key))go(i-1)};
+document.onclick=e=>go(e.clientX>innerWidth/2?i+1:i-1);go(0);
+</script>
+</body>
+</html>

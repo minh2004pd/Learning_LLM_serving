@@ -1,0 +1,41 @@
+# Nguồn đã kiểm chứng
+
+Mỗi dòng: tiêu đề — link — điều đã xác minh — ngày kiểm tra. Chỉ ghi nguồn đã mở trang thật và đọc.
+Không có ở đây = chưa kiểm chứng → không dùng làm khẳng định trong bài.
+
+## Papers
+- Attention Is All You Need (Vaswani et al., 2017) — https://arxiv.org/abs/1706.03762 — kiến trúc Transformer, scaled dot-product attention — 2026-12-23
+- Efficiently Scaling Transformer Inference (Pope et al., 2022) — https://arxiv.org/abs/2211.05102 — "At small batch sizes and sequence lengths, the time to load weights dominates"; "requires 2N matmul FLOPs in the forward pass per token" — 2026-12-23
+- Scaling Laws for Neural Language Models (Kaplan et al., 2020) — https://arxiv.org/abs/2001.08361 — Eq. 2.2: C_forward ≈ 2N + 2·n_layer·n_ctx·d_model; **N = số tham số không tính embedding** — 2026-12-23
+- GQA (Ainslie et al., 2023) — https://arxiv.org/abs/2305.13245 — "quality close to multi-head attention with comparable speed to MQA" — 2026-12-23
+- Efficient Memory Management for Large Language Model Serving with PagedAttention (Kwon et al., 2023) — https://arxiv.org/abs/2309.06180 — 2026-12-23
+- The Llama 3 Herd of Models (Grattafiori et al., 2024) — https://arxiv.org/abs/2407.21783 — chỉ xác minh tiêu đề/tác giả — 2026-12-23
+- Llama 2 (Touvron et al., 2023) — https://arxiv.org/abs/2307.09288 — 2026-12-23
+
+## Model configs
+- Qwen2.5-0.5B-Instruct — https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct (config.json) — 24 layer, hidden 896, 14 head, 2 KV head, vocab 151 936, tie_word_embeddings=true, bfloat16; 0.49B tham số, 0.36B không tính embedding — 2026-12-23
+- Qwen2.5-1.5B-Instruct — https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/main/config.json — 28 layer, hidden 1536, 12 head, 2 KV head (head_dim 128) — 2026-12-23
+- Llama-3.1-8B — repo meta-llama bị gated; đã đọc config qua bản mirror https://huggingface.co/unsloth/Meta-Llama-3.1-8B/blob/main/config.json — 32 layer, hidden 4096, 32 head, 8 KV head — 2026-12-23
+- Llama-2-7b-hf — gated; mirror https://huggingface.co/NousResearch/Llama-2-7b-hf/blob/main/config.json — 32 layer, hidden 4096, 32 head, 32 KV head (MHA) — 2026-12-23
+
+## Phần cứng
+- NVIDIA GeForce RTX 30 Series Laptops (so sánh) — https://www.nvidia.com/en-us/geforce/laptops/compare/30-series/ — RTX 3060 Laptop: 6 GB GDDR6, 192-bit (trang không ghi băng thông) — 2026-12-23
+- Notebookcheck RTX 3060 Laptop — https://www.notebookcheck.net/NVIDIA-GeForce-RTX-3060-Laptop-GPU-Benchmarks-and-Specs.497453.0.html — GA106, 14 Gbps effective, **336 GB/s** (nguồn thứ cấp) — 2026-12-23
+- NVIDIA Ampere GA102 whitepaper — https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf — GA10x Tensor Core hỗ trợ TF32 và BF16 — 2026-12-23
+
+## Docs chính thức
+- PyTorch CUDA semantics: asynchronous execution — https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution — "time measurements without synchronizations are not accurate" — 2026-12-23
+- HF Transformers: How caching works — https://huggingface.co/docs/transformers/cache_explanation — causal mask ⇒ token đã xử lý không đổi; truy cập `cache.layers[idx].keys/.values` — 2026-12-23
+- HF Transformers: Cache strategies — https://huggingface.co/docs/transformers/kv_cache — 2026-12-23
+- Transformers source (v4.56+): `DynamicLayer.keys/.values`; forward có `logits_to_keep`; `torch_dtype` deprecated → `dtype` — 2026-12-23
+- NVIDIA NIM LLM benchmarking metrics — https://docs.nvidia.com/nim/benchmarking/llm/metrics — định nghĩa TTFT, ITL (= TPOT theo trang này), E2E latency — 2026-12-23
+- vLLM blog: PagedAttention — https://vllm.ai/blog/2023-06-20-vllm — 2026-12-23
+- vLLM Paged Attention design doc (tài liệu lịch sử) — https://docs.vllm.ai/en/latest/design/paged_attention.html — 2026-12-23
+
+## Tài liệu học (cho người học)
+- Jay Alammar — The Illustrated Transformer — https://jalammar.github.io/illustrated-transformer/
+- Andrej Karpathy — Let's build GPT: from scratch, in code, spelled out — https://www.youtube.com/watch?v=kCc8FmEb1nY
+- 3Blue1Brown — Attention in transformers, step-by-step (Deep Learning Chapter 6) — https://www.youtube.com/watch?v=eMlx5fFNoYc
+- Lilian Weng — Large Transformer Model Inference Optimization (2023) — https://lilianweng.github.io/posts/2023-01-10-inference-optimization/
+- Hugging Face blog — Optimizing your LLM in production — https://huggingface.co/blog/optimize-llm
+- Stanford CS336 — Language Modeling from Scratch — https://cs336.stanford.edu/ (bài Inference: spring 2025 lecture 10, https://cs336.stanford.edu/spring2025/)

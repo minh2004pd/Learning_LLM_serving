@@ -1,0 +1,4 @@
+1 bước decode (median của 50): tổng 45.6 ms | CPU chạy code + launch 44.8 ms | GPU chạy nốt sau đó 0.80 ms
+-> phần CPU chiếm 98% thời gian mỗi bước
+1 matmul nhỏ (gồm launch): 27.2 µs
+số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM head)

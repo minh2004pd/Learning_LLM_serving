@@ -1,0 +1,97 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13"><rect width="960" height="330" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="20" y="26" font-weight="700" font-size="15">Prompt 3 token, sinh 4 token: mỗi ô = 1 token phải chạy qua toàn bộ model</text>
+<text x="20" y="58" font-weight="700" fill="#eb8484">KHÔNG cache: mỗi lần đưa lại cả chuỗi</text>
+<text x="20" y="94" font-size="12">lần forward 1</text>
+<rect x="120" y="72" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="137" y="92" text-anchor="middle" fill="#fff" font-size="11">t1</text>
+<rect x="160" y="72" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="177" y="92" text-anchor="middle" fill="#fff" font-size="11">t2</text>
+<rect x="200" y="72" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="217" y="92" text-anchor="middle" fill="#fff" font-size="11">t3</text>
+<rect x="240" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="280" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="320" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="360" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="20" y="138" font-size="12">lần forward 2</text>
+<rect x="120" y="116" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="137" y="136" text-anchor="middle" fill="#fff" font-size="11">t1</text>
+<rect x="160" y="116" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="177" y="136" text-anchor="middle" fill="#fff" font-size="11">t2</text>
+<rect x="200" y="116" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="217" y="136" text-anchor="middle" fill="#fff" font-size="11">t3</text>
+<rect x="240" y="116" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="257" y="136" text-anchor="middle" fill="#fff" font-size="11">t4</text>
+<rect x="280" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="320" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="360" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="20" y="182" font-size="12">lần forward 3</text>
+<rect x="120" y="160" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="137" y="180" text-anchor="middle" fill="#fff" font-size="11">t1</text>
+<rect x="160" y="160" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="177" y="180" text-anchor="middle" fill="#fff" font-size="11">t2</text>
+<rect x="200" y="160" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="217" y="180" text-anchor="middle" fill="#fff" font-size="11">t3</text>
+<rect x="240" y="160" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="257" y="180" text-anchor="middle" fill="#fff" font-size="11">t4</text>
+<rect x="280" y="160" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="297" y="180" text-anchor="middle" fill="#fff" font-size="11">t5</text>
+<rect x="320" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="360" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="20" y="226" font-size="12">lần forward 4</text>
+<rect x="120" y="204" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="137" y="224" text-anchor="middle" fill="#fff" font-size="11">t1</text>
+<rect x="160" y="204" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="177" y="224" text-anchor="middle" fill="#fff" font-size="11">t2</text>
+<rect x="200" y="204" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="217" y="224" text-anchor="middle" fill="#fff" font-size="11">t3</text>
+<rect x="240" y="204" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="257" y="224" text-anchor="middle" fill="#fff" font-size="11">t4</text>
+<rect x="280" y="204" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="297" y="224" text-anchor="middle" fill="#fff" font-size="11">t5</text>
+<rect x="320" y="204" width="34" height="30" rx="4" fill="#dc2626" fill-opacity="0.85" stroke="#d92323"/>
+<text x="337" y="224" text-anchor="middle" fill="#fff" font-size="11">t6</text>
+<rect x="360" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="20" y="270" font-weight="700">Tổng: 18 ô</text>
+<text x="500" y="58" font-weight="700" fill="#81eea9">CÓ KV cache: prefill 1 lần, sau đó 1 token/lần</text>
+<text x="500" y="94" font-size="12">lần forward 1</text>
+<rect x="600" y="72" width="34" height="30" rx="4" fill="#16a34a" fill-opacity="0.85" stroke="#5ce990"/>
+<text x="617" y="92" text-anchor="middle" fill="#fff" font-size="11">t1</text>
+<rect x="640" y="72" width="34" height="30" rx="4" fill="#16a34a" fill-opacity="0.85" stroke="#5ce990"/>
+<text x="657" y="92" text-anchor="middle" fill="#fff" font-size="11">t2</text>
+<rect x="680" y="72" width="34" height="30" rx="4" fill="#16a34a" fill-opacity="0.85" stroke="#5ce990"/>
+<text x="697" y="92" text-anchor="middle" fill="#fff" font-size="11">t3</text>
+<rect x="720" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="760" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="800" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="840" y="72" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="500" y="138" font-size="12">lần forward 2</text>
+<rect x="600" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="640" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="680" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="720" y="116" width="34" height="30" rx="4" fill="#16a34a" fill-opacity="0.85" stroke="#5ce990"/>
+<text x="737" y="136" text-anchor="middle" fill="#fff" font-size="11">t4</text>
+<rect x="760" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="800" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="840" y="116" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="500" y="182" font-size="12">lần forward 3</text>
+<rect x="600" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="640" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="680" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="720" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="760" y="160" width="34" height="30" rx="4" fill="#16a34a" fill-opacity="0.85" stroke="#5ce990"/>
+<text x="777" y="180" text-anchor="middle" fill="#fff" font-size="11">t5</text>
+<rect x="800" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="840" y="160" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="500" y="226" font-size="12">lần forward 4</text>
+<rect x="600" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="640" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="680" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="720" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="760" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<rect x="800" y="204" width="34" height="30" rx="4" fill="#16a34a" fill-opacity="0.85" stroke="#5ce990"/>
+<text x="817" y="224" text-anchor="middle" fill="#fff" font-size="11">t6</text>
+<rect x="840" y="204" width="34" height="30" rx="4" fill="#111827" fill-opacity="1" stroke="#466186"/>
+<text x="500" y="270" font-weight="700">Tổng: 6 ô</text>
+<text x="20" y="300" fill="#aab8cc">Không cache, tổng số ô tăng theo bình phương độ dài chuỗi (≈ n²/2). Có cache, phần MLP/projection chỉ tăng tuyến tính (≈ n).</text>
+<text x="20" y="320" fill="#aab8cc">Lưu ý: dù có cache, attention của token mới vẫn phải đọc K,V của MỌI token trước nó → chuỗi càng dài, mỗi bước decode càng tốn hơn một chút.</text>
+</svg>
