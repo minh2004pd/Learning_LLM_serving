@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 860 } });
+const errs = []; p.on("pageerror", e => errs.push(String(e)));
+await p.goto("file:///root/serving_models/lectures/ch01-inference-basics/interactive/gqa-heads.html");
+const log = async t => console.log(t, "|", await p.textContent("#kind"), "| g=", await p.textContent("#grp"), "|", await p.textContent("#kvtok"), await p.textContent("#ratio"), "|", (await p.textContent("#explain")).slice(0, 70));
+await log("Qwen q0"); for (let i = 0; i < 7; i++) await p.click("#next"); await log("Qwen q7");
+await p.screenshot({ path: process.argv[2] + "/gqa_q7.png", fullPage: true });
+await p.click('#kvsel button[data-k="14"]'); await log("Qwen MHA giả định");
+await p.click('#kvsel button[data-k="1"]'); await log("Qwen MQA giả định");
+await p.selectOption("#preset", { index: 2 }); for (let i = 0; i < 13; i++) await p.click("#next"); await log("Llama3 q13");
+await p.selectOption("#preset", { index: 3 }); await log("Llama2");
+console.log("JS errors:", errs.length ? errs : "none"); await b.close();

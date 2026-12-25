@@ -73,7 +73,7 @@
 <span class="pill p-est">Ước tính</span> tính toán gần đúng, dùng để định hướng, không phải số đo.</p>
 
 <!-- ============================================================ -->
-<div class="box fact"><p><b>Học theo 3 lớp:</b> <a href="slides.html">slide</a> để nắm ý chính bằng hình (27 slide, phím N xem ghi chú) → bài giảng này để hiểu sâu, có công thức và nguồn → <a href="lab/ch01_lab.html">notebook</a> + <a href="interactive/kv-cache.html">mô phỏng KV cache</a> + <a href="interactive/vram-calculator.html">máy tính VRAM</a> để tự làm và tự thấy.</p></div>
+<div class="box fact"><p><b>Học theo 3 lớp:</b> <a href="slides.html">slide</a> để nắm ý chính bằng hình (31 slide, phím N xem ghi chú) → bài giảng này để hiểu sâu, có công thức và nguồn → <a href="lab/ch01_lab.html">notebook</a> + <a href="interactive/kv-cache.html">mô phỏng KV cache</a> + <a href="interactive/vram-calculator.html">máy tính VRAM</a> để tự làm và tự thấy.</p></div>
 
 <h2 id="s1">1. Vấn đề và mục tiêu</h2>
 <h3>1.1 Vấn đề: chữ đầu tiên đến nhanh, cả câu trả lời thì chậm</h3>
@@ -97,7 +97,7 @@
 <table>
   <tr><th style="width:24%">Điều cần nhớ</th><th>Giải thích ngắn</th><th style="width:26%">Ôn lại ở đâu</th></tr>
   <tr><td><b>Decoder-only Transformer</b></td><td>LLM như Qwen, Llama là một chồng <b>N block giống nhau</b>. Mỗi block gồm <b>self-attention</b> (token lấy thông tin từ các token trước nó) và <b>MLP</b> (biến đổi riêng từng token). Qwen2.5-0.5B có 24 block.</td><td><a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></td></tr>
-  <tr><td><b>Attention bằng q, k, v</b></td><td>Mỗi token tạo 3 vector: <b>q</b> (query — đang tìm gì), <b>k</b> (key — nhãn của mình), <b>v</b> (value — nội dung đưa ra). Điểm liên quan = q·k; qua softmax thành trọng số; kết quả = trung bình có trọng số của các v.</td><td><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc">3Blue1Brown — Attention in transformers, step-by-step</a></td></tr>
+  <tr><td><b>Attention bằng q, k, v</b></td><td>Mỗi token tạo 3 vector: <b>q</b> (query — đang tìm gì), <b>k</b> (key — nhãn của mình), <b>v</b> (value — nội dung đưa ra). Điểm liên quan = q·k; qua softmax thành trọng số; kết quả = trung bình có trọng số của các v. Attention thật chia thành nhiều <b>head</b> — giải thích kỹ ở mục 3.5.</td><td><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc">3Blue1Brown — Attention in transformers, step-by-step</a></td></tr>
   <tr><td><b>Softmax</b></td><td>Hàm biến một danh sách điểm số thành xác suất: mọi giá trị dương và cộng lại bằng 1.</td><td>Mục 4.3 của bài này</td></tr>
   <tr><td><b>GPU chạy bất đồng bộ</b></td><td>CPU gửi lệnh tính (mỗi lệnh là một <b>kernel</b> — một hàm chạy trên GPU) rồi chạy tiếp ngay, không chờ GPU làm xong. Muốn đo thời gian đúng phải gọi <code>torch.cuda.synchronize()</code> để chờ.</td><td><a href="https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution">PyTorch — Asynchronous execution</a></td></tr>
 </table>
@@ -156,11 +156,62 @@
 </ul>
 <p>Chương 3 sẽ đi sâu vào đo lường và lý do “compute-bound vs memory-bound”. Ở chương này chỉ cần nắm: <b>prompt dài → TTFT cao; output dài → tổng thời gian cao</b>. Lưu ý: các nhận xét “bận tính / bận đọc bộ nhớ” ở bảng trên là về nguyên lý. Lab 3 và 5 cho thấy trên laptop này, với prompt ngắn, cả prefill lẫn decode đều bị chi phí cố định phía CPU chi phối.</p>
 
-<h3>3.5 KV cache</h3>
+<h3 id="heads">3.5 Multi-head attention: head, query head, KV head và GQA</h3>
+<p><b>Vấn đề:</b> ở mục 2, attention được mô tả như thể mỗi token chỉ tạo <i>một</i> vector q, một k, một v. Thực tế model chia attention thành nhiều <b>head</b> chạy song song. Muốn hiểu KV cache lưu gì và vì sao nó tốn 12 KiB mỗi token (mục 5.2), phải hiểu head trước.</p>
+
+<h4>a) Head là gì, và vì sao cần nhiều head?</h4>
+<p>Một <b>head</b> (đầu attention) là một bản attention hoàn chỉnh nhưng làm việc trên một vector <b>nhỏ hơn</b>. Ở Qwen2.5-0.5B, vector hidden 896 số của mỗi token được chiếu thành <b>14 vector con, mỗi vector 64 số</b> (14 × 64 = 896). Mỗi vector con là “q của một head”. Số 64 gọi là <code>head_dim</code>.</p>
+<p>Vì sao không dùng một attention lớn 896 chiều? Vì mỗi head có trọng số riêng nên có thể học <b>chú ý tới một kiểu quan hệ khác nhau</b> (ví dụ minh họa: một head có thể để ý từ đứng ngay trước, head khác để ý chủ ngữ ở xa). Paper gốc mô tả: multi-head attention cho phép model cùng lúc lấy thông tin từ nhiều “không gian biểu diễn con” khác nhau ở nhiều vị trí khác nhau (<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>, mục 3.2.2). Mỗi head học gì cụ thể thì không được thiết kế sẵn — nó do huấn luyện quyết định.</p>
+<p><b>Thiết kế gốc (MHA — multi-head attention):</b> mỗi head có <b>cả q, k, v riêng</b>, mỗi cái 64 số — 14 head thì có 14 bộ q, k, v. Các model mới cho <b>nhiều head dùng chung một bộ k, v</b> để tiết kiệm bộ nhớ. Vì vậy số head có q và số bộ k,v không còn bằng nhau, nên phải đếm riêng: <b>query head</b> và <b>KV head</b>.</p>
+
+<h4>b) Query head và KV head</h4>
+<ul>
+  <li><b>Query head</b>: mỗi head có vector <b>q</b> riêng — câu hỏi riêng của head đó. Qwen2.5-0.5B có <b>14 query head</b> (<code>num_attention_heads = 14</code> trong config).</li>
+  <li><b>KV head</b>: một cặp vector <b>k, v</b> mà các query head dùng để so khớp và lấy thông tin. Qwen2.5-0.5B chỉ có <b>2 KV head</b> (<code>num_key_value_heads = 2</code>).</li>
+  <li>14 query head nhưng chỉ 2 KV head → mỗi KV head phục vụ <b>14 ÷ 2 = 7</b> query head. Query head 0–6 dùng KV head 0; query head 7–13 dùng KV head 1.</li>
+</ul>
+<figure><img src="assets/fig8_heads.svg" alt="14 query head, 2 KV head">
+<figcaption>Hình 4. Một token đi qua attention của 1 layer. q_proj tạo 14 query head; k_proj và v_proj chỉ tạo 2 KV head. Mỗi nhóm 7 query head đọc chung một cặp K,V (j = ⌊h ÷ 7⌋). Shape đọc từ tensor thật, ánh xạ từ hàm repeat_kv (notebook cell 9b).</figcaption></figure>
+
+<h4>c) Từng bước bên trong 1 layer (shape thật, prompt 7 token)</h4>
+<ol>
+  <li><b>Chiếu (<abbr class="t" title="phép nhân ma trận biến vector này thành vector khác; *_proj là các ma trận chiếu">projection</abbr>):</b> hidden <code>(1, 7, 896)</code> nhân với 3 ma trận:
+    <code>q_proj</code> (896 → 896), <code>k_proj</code> (896 → 128), <code>v_proj</code> (896 → 128). Vì sao k và v chỉ ra 128? Vì 128 = 2 KV head × 64.</li>
+  <li><b>Tách head:</b> q được xếp lại thành <code>(1, 14, 7, 64)</code> = (batch, query head, token, head_dim); k và v thành <code>(1, 2, 7, 64)</code>.</li>
+  <li><b>Attention từng head:</b> query head h dùng KV head j = ⌊h ÷ 7⌋ (7 = n_rep, số query head mỗi KV head phục vụ). Nó tính điểm q<sub>h</sub>·k<sub>j</sub>/√64 với mọi token trước <b>và chính nó</b>, softmax thành trọng số, rồi lấy trung bình có trọng số các v<sub>j</sub> → ra 64 số. 14 head làm việc này song song.</li>
+  <li><b>Gộp lại:</b> nối 14 kết quả × 64 = 896 số, nhân với <code>o_proj</code> (896 → 896) để ra đầu ra của attention.</li>
+  <li><b>KV cache lưu gì:</b> chỉ k và v của <b>2 KV head</b>: <code>(1, 2, số token, 64)</code> mỗi layer — đúng shape bạn thấy ở cell 9–10. q không được lưu (mục 3.6).</li>
+</ol>
+<p><span class="pill p-meas">Số đo</span> Output của notebook cell 9b. Mọi shape đọc từ tensor thật, bắt bằng <abbr class="t" title="hàm PyTorch tự gọi khi một lớp chạy xong, dùng để xem đầu ra bên trong model">hook</abbr> ở layer 0; bảng ánh xạ có được bằng cách gọi đúng hàm <code>repeat_kv</code> của thư viện:</p>
+<pre style="white-space:pre-wrap"><code>trọng số (out, in): {&#x27;q_proj&#x27;: (896, 896), &#x27;k_proj&#x27;: (128, 896), &#x27;v_proj&#x27;: (128, 896), &#x27;o_proj&#x27;: (896, 896)}
+head_dim = 64 | query head = 14 | KV head = 2 | n_rep (query head / 1 KV head) = 7
+
+đầu ra projection (tensor thật): {&#x27;q_proj&#x27;: (1, 7, 896), &#x27;k_proj&#x27;: (1, 7, 128), &#x27;v_proj&#x27;: (1, 7, 128)}
+q sau khi tách head: (1, 14, 7, 64) = (batch, query head, token, head_dim)
+k sau khi tách head: (1, 2, 7, 64) = (batch, KV head, token, head_dim)  ← dạng được lưu vào KV cache
+
+repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1}</code></pre>
+<p class="src">Trong mã nguồn Transformers (bản đang cài, <a href="https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen2/modeling_qwen2.py">modeling_qwen2.py v5.27.1</a>), <code>k_proj</code> được khai báo với đầu ra <code>num_key_value_heads × head_dim</code> và <code>num_key_value_groups = num_attention_heads // num_key_value_heads</code> (dòng 177–184). Khi tính attention, mỗi KV head phải được dùng cho 7 query head. Có 3 cách cài, đều <b>tương đương về toán học</b> với nhân bản kiểu <code><abbr class="t" title="lặp mỗi phần tử n lần liên tiếp: [k0, k1] → [k0×7, k1×7]">repeat_interleave</abbr></code>: (1) đường mặc định <abbr class="t" title="scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch (torch.nn.functional.scaled_dot_product_attention)">SDPA</abbr> dùng <code>enable_gqa=True</code> của <a href="https://docs.pytorch.org/docs/2.14/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch</a>; (2) <code>pack_gqa</code> — gom các q cùng nhóm lại thay vì chép K,V; (3) <code>repeat_kv</code> — chép K,V thật (<code>transformers/integrations/sdpa_attention.py</code> dòng 120–128; đường eager dùng <code>repeat_kv</code> ở dòng 130 của modeling_qwen2.py). Ở cả 3 cách, query head h luôn dùng KV head ⌊h ÷ 7⌋; kernel tối ưu thường không chép K,V ra bộ nhớ thật. KV cache luôn chỉ giữ 2 KV head.</p>
+
+<h4>d) MHA, GQA, MQA: ba cách chia K,V</h4>
+<figure><img src="assets/fig9_mha_gqa_mqa.svg" alt="MHA GQA MQA">
+<figcaption>Hình 5. Ví dụ 8 query head. MHA: 8 KV head (mỗi query head một cặp). GQA: 2 KV head (nhóm 4). MQA: 1 KV head cho tất cả. KV cache tỉ lệ với số KV head.</figcaption></figure>
+<table>
+  <tr><th style="width:18%">Kiểu</th><th>Cách chia K,V</th><th style="width:24%">KV cache (so với MHA)</th><th style="width:26%">Ví dụ (config.json)</th></tr>
+  <tr><td><b>MHA</b> — multi-head attention</td><td>Mỗi query head có cặp K,V riêng: số KV head = số query head</td><td>100%</td><td>Llama-2-7B: 32 / 32</td></tr>
+  <tr><td><b>GQA</b> — grouped-query attention</td><td>Query head chia thành nhóm; mỗi nhóm dùng chung 1 cặp K,V</td><td>số KV head ÷ số query head</td><td>Llama-3.1-8B: 32 / 8 (25%) · Qwen2.5-0.5B: 14 / 2 (≈ 14.3%)</td></tr>
+  <tr><td><b>MQA</b> — multi-query attention</td><td>Mọi query head dùng chung 1 cặp K,V</td><td>1 ÷ số query head</td><td>Đề xuất trong <a href="https://arxiv.org/abs/1911.02150">Shazeer 2019</a></td></tr>
+</table>
+<p><b>Vì sao GQA quan trọng cho serving?</b> KV cache chỉ lưu KV head, nên nó tỉ lệ thuận với số KV head. Với Qwen2.5-0.5B: nếu là MHA (14 KV head), KV cache mỗi token = 2 (K và V) × 24 layer × 14 KV head × 64 head_dim × 2 byte (BF16) = 86 016 byte = 84 KiB; với GQA 2 KV head chỉ 12 KiB — nhỏ hơn đúng 7 lần. Cùng VRAM thì phục vụ được nhiều token / nhiều người hơn, và mỗi bước decode phải đọc ít dữ liệu hơn. Đánh đổi: các query head trong một nhóm phải dùng chung K,V, nên model có ít “bộ nhớ riêng” hơn cho từng head. Paper GQA báo cáo chất lượng gần MHA và tốc độ gần MQA (<a href="https://arxiv.org/abs/2305.13245">Ainslie et al. 2023</a>).</p>
+<div class="box warn"><p><b>Hiểu sai hay gặp:</b> (1) “GQA chép 1 cặp K,V cho cả nhóm nên các head trong nhóm giống nhau” — sai: mỗi query head vẫn có q riêng, nên hỏi khác nhau và ra kết quả khác nhau; chỉ “tài liệu” (K,V) là dùng chung. (2) “Có thể bật GQA cho một model MHA bằng cách sửa config” — sai: số KV head quyết định kích thước ma trận <code>k_proj</code>/<code>v_proj</code>; sửa config thì trọng số không còn khớp shape, không load được. Paper GQA chuyển checkpoint MHA bằng cách <b>gộp (lấy trung bình) các K,V head</b> của mỗi nhóm rồi <abbr class="t" title="uptraining: tiếp tục huấn luyện một checkpoint có sẵn sau khi đổi kiến trúc">huấn luyện thêm</abbr> với khoảng 5% compute ban đầu — và paper chỉ mô tả chiều <i>giảm</i> số KV head. (3) Tính KV cache bằng số query head (14) thay vì số KV head (2) — ra 84 KiB, sai 7 lần.</p></div>
+<p><b>Ví dụ đời thường</b> (và chỗ nó sai): 14 sinh viên (query head) mỗi người có câu hỏi riêng; thư viện chỉ có 2 bộ tài liệu (KV head), mỗi bộ cho 7 người dùng chung. MHA = mỗi sinh viên một bộ riêng (tốn chỗ); MQA = cả lớp chung 1 bộ. Chỗ ví dụ sai: 2 bộ tài liệu <i>không</i> giống nhau — mỗi KV head là một phép chiếu khác nhau do huấn luyện học ra.</p>
+<div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/gqa-heads.html">mô phỏng query head ↔ KV head</a> — bấm vào từng query head để xem nó đọc KV head nào, đổi số KV head để thấy MHA → GQA → MQA và KV cache thay đổi theo.</p></div>
+
+<h3>3.6 KV cache</h3>
 <p>Trong attention, mỗi token tạo ra 3 vector từ hidden state của nó: <b>q</b> (query — “tôi đang tìm gì”), <b>k</b> (key — “tôi chứa gì”), <b>v</b> (value — “thông tin tôi đưa ra”). Token mới so q của nó với k của mọi token trước để ra trọng số, rồi lấy trung bình có trọng số của các v.</p>
 <p>Quan sát then chốt: với causal attention, <b>k và v của một token cũ không bao giờ thay đổi</b> khi có token mới (token cũ không được nhìn token sau nó). Vậy tính một lần rồi lưu lại là đủ. Đó là KV cache. <span class="src">(<a href="https://huggingface.co/docs/transformers/cache_explanation">HF: How caching works</a>: “Once a token is processed, its representation never changes with respect to future tokens.”)</span></p>
 <ul>
-  <li>Lưu <b>K và V</b>, ở <b>mọi layer</b>, cho <b>mọi token</b> đã xử lý (prompt + output đã sinh).</li>
+  <li>Lưu <b>K và V</b> của từng <b>KV head</b> (2 ở Qwen2.5-0.5B — mục 3.5), ở <b>mọi layer</b>, cho <b>mọi token</b> đã xử lý (prompt + output đã sinh).</li>
   <li><b>Không lưu Q</b>: q của token cũ chỉ dùng đúng một lần lúc chính token đó được xử lý.</li>
   <li>Đổi lại: tốn bộ nhớ GPU tăng tuyến tính theo số token và số request. Đây là lý do KV cache trở thành bài toán quản lý bộ nhớ trung tâm của serving (Chương 6, 9).</li>
 </ul>
@@ -171,19 +222,19 @@
 
 <h3>4.1 Bên trong một bước decode</h3>
 <figure><img src="assets/fig3_attention_kv.svg" alt="Attention với KV cache">
-<figcaption>Hình 4. Decode bước 1 của ví dụ thật: token thứ 8 (“ Việt”) đi vào một layer, một head. Nó chỉ tính q₈, k₈, v₈ của chính nó; k₁…k₇ và v₁…v₇ của 7 token prompt đã có trong cache từ lúc prefill. Trong model thật, việc này lặp lại ở cả 24 layer, và mỗi layer có nhiều head.</figcaption></figure>
+<figcaption>Hình 6. Decode bước 1 của ví dụ thật: token thứ 8 (“ Việt”) đi vào một layer, một head. Nó chỉ tính q₈, k₈, v₈ của chính nó; k₁…k₇ và v₁…v₇ của 7 token prompt đã có trong cache từ lúc prefill. Trong model thật, việc này lặp lại ở cả 24 layer, và mỗi layer có nhiều head.</figcaption></figure>
 <p><b>Ví dụ đời thường:</b> bạn là thư ký cuộc họp. Mỗi người phát biểu xong, bạn ghi vào sổ một dòng “chủ đề” (k) và một dòng “nội dung” (v). Khi người thứ 8 đặt câu hỏi (q₈), bạn dò cột chủ đề để xem phát biểu nào liên quan (q·k), rồi tổng hợp nội dung theo mức liên quan (Σ w·v). Bạn không cần mời 7 người trước phát biểu lại — sổ ghi chép chính là KV cache. Và bạn không cần ghi lại câu hỏi của họ (Q), vì không ai dùng lại câu hỏi cũ.</p>
 
 <div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/kv-cache.html">mô phỏng KV cache từng bước</a> — bấm “Bước tiếp” để xem token mới được tính q, k, v, cache dài thêm 1 cột, và bật “Không cache” để thấy phần tính lại thừa. Token và shape lấy từ output thật của notebook.</p></div>
 <h3>4.2 Có cache tiết kiệm được gì?</h3>
 <figure><img src="assets/fig4_cache_work.svg" alt="Không cache vs có cache">
-<figcaption>Hình 5. Mỗi ô là một token phải chạy qua các lớp tuyến tính (projection, MLP) của model. Không cache: 3+4+5+6 = 18 ô. Có cache: 3+1+1+1 = 6 ô.</figcaption></figure>
+<figcaption>Hình 7. Mỗi ô là một token phải chạy qua các lớp tuyến tính (projection, MLP) của model. Không cache: 3+4+5+6 = 18 ô. Có cache: 3+1+1+1 = 6 ô.</figcaption></figure>
 <p>Với prompt P token và sinh G token, không cache tốn khoảng P·G + G(G−1)/2 token-forward; có cache chỉ P + G − 1. Prompt 1000, sinh 500: 500 000 + 124 750 = <b>624 750</b> so với <b>1 499</b> — chênh khoảng 417 lần cho phần linear (projection, MLP). Lab 2 sẽ cho thấy một điều bất ngờ: trên laptop này, với prompt ngắn, khoảng chênh lệch về thời gian gần như bằng 0. Đọc mục 7 để biết vì sao.</p>
 <div class="box warn"><p><b>Đừng hiểu quá đà:</b> có cache rồi thì mỗi bước decode vẫn phải <b>đọc</b> K,V của tất cả token trước đó để tính attention. Chuỗi càng dài, bước decode càng chậm dần — chỉ là chậm dần tuyến tính chứ không bùng nổ như khi không có cache.</p></div>
 
 <h3>4.3 Sampling: từ logits ra token</h3>
 <figure><img src="assets/fig5_temperature.svg" alt="Temperature">
-<figcaption>Hình 6. Số thật từ Qwen2.5-0.5B với prompt “Hà Nội là thủ đô của” (lab 1, cell 6). Cùng logits, chỉ đổi T: xác suất của “ Việt” là 0.984 (T = 0.5), 0.562 (T = 1.0), 0.103 (T = 1.5).</figcaption></figure>
+<figcaption>Hình 8. Số thật từ Qwen2.5-0.5B với prompt “Hà Nội là thủ đô của” (lab 1, cell 6). Cùng logits, chỉ đổi T: xác suất của “ Việt” là 0.984 (T = 0.5), 0.562 (T = 1.0), 0.103 (T = 1.5).</figcaption></figure>
 <ul>
   <li><b>Greedy</b>: luôn chọn token có logit lớn nhất. Ổn định, lặp lại được, nhưng dễ lặp ý.</li>
   <li><b>Temperature T</b>: chia logits cho T trước <abbr class="t" title="Hàm biến danh sách điểm số thành xác suất: luôn dương và có tổng bằng 1.">softmax</abbr>. T &lt; 1 làm phân phối nhọn hơn; T &gt; 1 làm phẳng hơn.</li>
@@ -208,7 +259,7 @@ KV tổng = KV bytes / token × số token × số request</div>
 </ul>
 <p><b>Ví dụ tính tay — Qwen2.5-0.5B:</b> 2 × 24 × 2 × 64 × 2 = 12 288 byte = <b>12 <abbr class="t" title="1 KiB = 1024 byte, 1 MiB = 1024 KiB, 1 GiB = 1024 MiB. Khác KB/MB/GB hệ 10 (1 GB = 10⁹ byte). PyTorch báo theo hệ 1024.">KiB</abbr>/token</b>. Context 32 768 token → 384 MiB cho một request.</p>
 <figure><img src="assets/fig6_kv_size.svg" alt="KV cache theo model">
-<figcaption>Hình 7. So sánh KV cache mỗi token. Llama-2-7B (MHA) và Llama-3.1-8B (GQA) cùng 32 layer, head_dim 128, nhưng số KV head chênh 4 lần → KV cache chênh đúng 4 lần.</figcaption></figure>
+<figcaption>Hình 9. So sánh KV cache mỗi token. Llama-2-7B (MHA) và Llama-3.1-8B (GQA) cùng 32 layer, head_dim 128, nhưng số KV head chênh 4 lần → KV cache chênh đúng 4 lần.</figcaption></figure>
 
 <div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/vram-calculator.html">máy tính VRAM</a> — chọn model (Qwen2.5-0.5B/1.5B, Llama-3.1-8B, Llama-2-7B), đổi số token, số request, precision và xem weights + KV cache so với GPU 6 GB. Số tham số chính xác đọc từ header file safetensors trên Hugging Face.</p></div>
 <h3>5.3 Chi phí tính toán và đọc bộ nhớ <span class="pill p-est">ước tính bậc nhất</span></h3>
@@ -327,7 +378,7 @@ Kết quả:  Việt Nam, có nhiều địa điểm du lịch hấp dẫn. Tuy 
    4096 |      415.3 |          9864 |         70.72 |         14.1
 
 Đã lưu results/prefill_decode.csv và results/prefill_decode.png</code></pre>
-<figure><img src="results/prefill_decode.png" alt="Biểu đồ prefill decode"><figcaption>Hình 8. Số đo thật trên RTX 3060 Laptop (median của 3 lần chạy; decode lấy median của 32 bước). Trục x dạng log₂. Prompt là token ngẫu nhiên vì chỉ cần đo tốc độ.</figcaption></figure>
+<figure><img src="results/prefill_decode.png" alt="Biểu đồ prefill decode"><figcaption>Hình 10. Số đo thật trên RTX 3060 Laptop (median của 3 lần chạy; decode lấy median của 32 bước). Trục x dạng log₂. Prompt là token ngẫu nhiên vì chỉ cần đo tốc độ.</figcaption></figure>
 <p class="src">Xem bản tương tác (rê chuột để thấy từng số, có cả 2 lần đo): <a href="results/prefill_decode_interactive.html">biểu đồ Plotly</a>.</p>
 <p><b>Phân tích:</b></p>
 <ol>
@@ -420,7 +471,7 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
 
 <!-- ============================================================ -->
 <h2 id="s10">10. Kiểm tra kiến thức</h2>
-<p>Làm quiz tương tác: <a href="quiz.html"><b>quiz.html</b></a> (13 câu, có giải thích).</p>
+<p>Làm quiz tương tác: <a href="quiz.html"><b>quiz.html</b></a> (14 câu, có giải thích).</p>
 <h3>Câu hỏi phỏng vấn thường gặp</h3>
 <details><summary>“Giải thích KV cache trong 30 giây.”</summary>
 <p>Trong decoder, K và V của một token không đổi sau khi tính, vì attention là causal. Nên khi sinh token mới, ta lưu K,V của các token trước ở mọi layer và chỉ tính K,V cho token mới. Nhờ vậy mỗi bước decode chỉ xử lý 1 token thay vì cả chuỗi. Đổi lại tốn VRAM tăng tuyến tính theo số token và số request: 2 × layer × KV head × head_dim × byte mỗi token.</p></details>
@@ -434,7 +485,7 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
 <!-- ============================================================ -->
 <h2 id="s11">11. Tổng kết chương</h2>
 <figure><img src="assets/fig7_concept_map.svg" alt="Sơ đồ tổng hợp chương 1">
-<figcaption>Hình 9. Sơ đồ tổng hợp: Request đi qua Prefill (tạo KV cache, quyết định TTFT) rồi Decode (đọc + ghi thêm KV cache, mỗi bước gọi sampling, quyết định TPOT); KV cache chiếm VRAM theo công thức; cả TTFT và TPOT phải đo đúng cách (thanh dưới cùng).</figcaption></figure>
+<figcaption>Hình 11. Sơ đồ tổng hợp: Request đi qua Prefill (tạo KV cache, quyết định TTFT) rồi Decode (đọc + ghi thêm KV cache, mỗi bước gọi sampling, quyết định TPOT); KV cache chiếm VRAM theo công thức; cả TTFT và TPOT phải đo đúng cách (thanh dưới cùng).</figcaption></figure>
 <div class="box key">
 <p><b>5 điều bắt buộc nhớ</b></p>
 <ol>
@@ -480,7 +531,13 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
   <tr id="g-5"><td><b>Decoder block (layer)</b></td><td>Một tầng của Transformer, gồm self-attention và MLP. Model xếp chồng N tầng giống nhau (24 tầng ở Qwen2.5-0.5B).</td></tr>
   <tr id="g-6"><td><b>Self-attention</b></td><td>Phép tính cho phép mỗi token lấy thông tin từ các token trước nó, theo mức độ liên quan.</td></tr>
   <tr id="g-7"><td><b>Q, K, V (query, key, value)</b></td><td>3 vector mỗi token tạo ra trong attention: q để hỏi, k để so khớp, v là nội dung được lấy về.</td></tr>
-  <tr id="g-8"><td><b>Attention head / head_dim</b></td><td>Attention được chia thành nhiều head chạy song song, mỗi head làm việc trên vector head_dim chiều (64 ở Qwen2.5-0.5B).</td></tr>
+  <tr id="g-8"><td><b>Attention head / head_dim</b></td><td>Một bản attention chạy trên vector nhỏ hơn. Vector hidden được chia thành nhiều head chạy song song; head_dim là số chiều mỗi head (64 ở Qwen2.5-0.5B: 896 = 14 × 64). Mỗi head có trọng số riêng nên học chú ý tới kiểu quan hệ khác nhau.</td></tr>
+  <tr><td><b>Query head</b></td><td>Head có vector q riêng (câu hỏi riêng). Qwen2.5-0.5B có 14 query head (num_attention_heads).</td></tr>
+  <tr><td><b>KV head</b></td><td>Một cặp k, v dùng chung cho một nhóm query head; là thứ được lưu vào KV cache. Qwen2.5-0.5B có 2 KV head (num_key_value_heads), mỗi KV head phục vụ 7 query head.</td></tr>
+  <tr><td><b>repeat_kv / enable_gqa / pack_gqa</b></td><td>3 cách Transformers / PyTorch cho mỗi KV head phục vụ các query head trong nhóm lúc tính attention, tương đương toán học với repeat_interleave; KV cache vẫn chỉ lưu KV head gốc.</td></tr>
+  <tr><td><b>SDPA</b></td><td>Scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch, chọn kernel nhanh (Flash, memory-efficient…) tùy phần cứng.</td></tr>
+  <tr><td><b>Hook</b></td><td>Hàm PyTorch tự gọi khi một lớp chạy xong; dùng để xem đầu ra bên trong model mà không sửa code model.</td></tr>
+  <tr><td><b>Uptraining</b></td><td>Huấn luyện thêm một checkpoint có sẵn sau khi đổi kiến trúc (vd MHA → GQA), tốn ít compute hơn huấn luyện lại từ đầu.</td></tr>
   <tr id="g-9"><td><b>MHA / MQA / GQA</b></td><td>Multi-Head Attention: mỗi query head có K,V riêng. Multi-Query Attention: mọi query head dùng chung 1 cặp K,V. Grouped-Query Attention: chia query head thành nhóm, mỗi nhóm dùng chung 1 cặp K,V.</td></tr>
   <tr id="g-10"><td><b>Causal mask</b></td><td>Mặt nạ trong attention để token thứ i chỉ nhìn được token 1…i, không nhìn được token phía sau.</td></tr>
   <tr id="g-11"><td><b>MLP (feed-forward)</b></td><td>Mạng 2–3 lớp tuyến tính áp dụng riêng cho từng token. Chiếm phần lớn số tham số của mỗi block.</td></tr>
@@ -540,14 +597,17 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
 <p class="src">Mỗi link dưới đây đã được agent Researcher mở và đối chiếu nội dung. Danh sách đầy đủ: <code>knowledge_base/sources.md</code>.</p>
 <h3>Paper</h3>
 <ul>
-  <li>Vaswani et al., 2017 — <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>. Kiến trúc Transformer, scaled dot-product attention (mục 3.5, 4.1).</li>
+  <li>Vaswani et al., 2017 — <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>. Kiến trúc Transformer, scaled dot-product attention, multi-head attention mục 3.2.2 (mục 3.5, 3.6, 4.1).</li>
   <li>Kaplan et al., 2020 — <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a>. Phương trình 2.2: chi phí forward ≈ 2N (mục 5.3).</li>
   <li>Pope et al., 2022 — <a href="https://arxiv.org/abs/2211.05102">Efficiently Scaling Transformer Inference</a>. Chi phí prefill/decode, decode batch nhỏ bị chi phối bởi thời gian đọc weights (mục 3.4, 4.3).</li>
-  <li>Ainslie et al., 2023 — <a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a> (mục 5.2, câu hỏi phỏng vấn).</li>
+  <li>Ainslie et al., 2023 — <a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a> (mục 3.5, 5.2, câu hỏi phỏng vấn).</li>
   <li>Kwon et al., 2023 — <a href="https://arxiv.org/abs/2309.06180">Efficient Memory Management for Large Language Model Serving with PagedAttention</a> (vLLM). Đọc trước phần 2–3 về KV cache.</li>
 </ul>
 <h3>Tài liệu chính thức</h3>
 <ul>
+  <li>Shazeer, 2019 — <a href="https://arxiv.org/abs/1911.02150">Fast Transformer Decoding: One Write-Head is All You Need</a> (MQA, mục 3.5).</li>
+  <li>Transformers — <a href="https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen2/modeling_qwen2.py">modeling_qwen2.py (v5.27.1)</a>: q/k/v_proj, <code>num_key_value_groups</code>, <code>repeat_kv</code> (mục 3.5).</li>
+  <li>PyTorch — <a href="https://docs.pytorch.org/docs/2.14/generated/torch.nn.functional.scaled_dot_product_attention.html">scaled_dot_product_attention (2.14)</a>: tham số <code>enable_gqa</code> (mục 3.5).</li>
   <li>Hugging Face — <a href="https://huggingface.co/docs/transformers/cache_explanation">How caching works</a> và <a href="https://huggingface.co/docs/transformers/kv_cache">Cache strategies</a> (mục 3.5, 5).</li>
   <li>PyTorch — <a href="https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution">CUDA semantics: Asynchronous execution</a>: lý do cần <code>synchronize()</code> khi đo (mục 6).</li>
   <li>NVIDIA NIM — <a href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">LLM benchmarking metrics</a>: định nghĩa TTFT, ITL/TPOT, E2E latency (mục 3.4).</li>

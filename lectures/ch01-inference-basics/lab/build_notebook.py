@@ -110,6 +110,30 @@ print("token đầu tiên:", repr(tok.decode(nxt[0])))
 print("K layer 0:", tuple(k.shape), "| V layer 0:", tuple(v.shape))
 print("số layer có cache:", cfg.num_hidden_layers)"""),
 
+("md", """### Cell 9b — Bên trong attention: head, query head, KV head
+Vector 896 chiều của mỗi token được chiếu thành **14 query head** (mỗi head 64 chiều) nhưng chỉ **2 KV head**. Mỗi nhóm 7 query head dùng chung 1 cặp K,V (GQA). Mọi shape dưới đây đọc từ **tensor thật** (bắt bằng *hook* — hàm PyTorch gọi tự động khi một lớp chạy xong). **Đoán trước:** `k_proj` có bao nhiêu hàng?"""),
+("code", """from transformers.models.qwen2.modeling_qwen2 import repeat_kv
+att = model.model.layers[0].self_attn            # lớp attention của layer 0
+print("trọng số (out, in):", {n: tuple(getattr(att, n).weight.shape) for n in ("q_proj", "k_proj", "v_proj", "o_proj")})
+print("head_dim =", att.head_dim, "| query head =", cfg.num_attention_heads, "| KV head =", cfg.num_key_value_heads,
+      "| n_rep (query head / 1 KV head) =", att.num_key_value_groups)
+
+out = {}                                          # hook: giữ TENSOR đầu ra thật của q/k/v_proj
+hooks = [getattr(att, n).register_forward_hook(lambda m, i, o, n=n: out.__setitem__(n, o)) for n in ("q_proj", "k_proj", "v_proj")]
+with torch.no_grad(): model(ids)                   # ids: prompt 7 token ở Cell 2
+for h in hooks: h.remove()
+print("\\nđầu ra projection (tensor thật):", {k: tuple(v.shape) for k, v in out.items()})
+D = att.head_dim                                   # tách head đúng như mã nguồn: view(..., -1, head_dim).transpose(1, 2)
+q = out["q_proj"].view(1, ids.shape[1], -1, D).transpose(1, 2)
+k = out["k_proj"].view(1, ids.shape[1], -1, D).transpose(1, 2)
+print("q sau khi tách head:", tuple(q.shape), "= (batch, query head, token, head_dim)")
+print("k sau khi tách head:", tuple(k.shape), "= (batch, KV head, token, head_dim)  ← dạng được lưu vào KV cache")
+
+# Ánh xạ query head -> KV head: gọi đúng hàm repeat_kv của thư viện lên một tensor chứa số thứ tự KV head
+idx = torch.arange(cfg.num_key_value_heads, dtype=torch.float32).view(1, -1, 1, 1)
+mapping = repeat_kv(idx, att.num_key_value_groups).flatten().int().tolist()
+print("\\nrepeat_kv: query head h dùng KV head", {h: j for h, j in enumerate(mapping)})"""),
+
 ("md", """### Cell 10 — Từng bước decode
 Đầu vào mỗi bước chỉ là **1 token** `(1, 1)`. Quan sát chiều "số token" trong cache tăng thêm 1 sau mỗi bước. Chạy cell này nhiều lần để sinh tiếp."""),
 ("code", """with torch.no_grad():

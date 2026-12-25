@@ -14,7 +14,7 @@
    "phase": "I",
    "title": "Bản chất của LLM inference",
    "dir": "ch01-inference-basics",
-   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, KV cache. Slide 27 trang theo trình tự sư phạm, 2 mô phỏng tương tác, số đo thật trên RTX 3060 Laptop.",
+   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, head / KV head / GQA, KV cache. 31 slide, 3 mô phỏng tương tác, số đo thật trên RTX 3060 Laptop.",
    "tags": [
     "prefill",
     "decode",
@@ -203,6 +203,10 @@
   }
  ],
  "updates": [
+  {
+   "date": "2026-12-25",
+   "text": "Chương 1: thêm mục 3.5 và 4 slide giải thích head, query head, KV head, MHA/GQA/MQA (theo phản hồi: các khái niệm này được dùng mà chưa giải thích), kèm notebook cell 9b đo shape thật, 2 hình mới và mô phỏng query head ↔ KV head."
+  },
   {
    "date": "2026-12-25",
    "text": "Chương 1 làm lại theo phương pháp sư phạm mới: storyboard, slide 27 trang (vấn đề → nền tảng → cơ chế → ví dụ tính tay → thí nghiệm → tổng kết), mô phỏng KV cache từng bước, máy tính VRAM, biểu đồ tương tác, bài giảng 11 phần."

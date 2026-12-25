@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="960" height="540" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker></defs>
+<text x="20" y="28" font-weight="700" font-size="16" fill="#0f172a">1 token đi qua attention của 1 layer (Qwen2.5-0.5B): 14 query head, nhưng chỉ 2 KV head</text>
+<rect x="20" y="215" width="110" height="70" rx="10" fill="#f1f5f9" stroke="#94a3b8"/><text x="75" y="244" text-anchor="middle" font-weight="700" fill="#0f172a">hidden</text><text x="75" y="265" text-anchor="middle" fill="#334155" font-size="13">896 số</text>
+<path d="M130 250 L166 98" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="168" y="80" width="128" height="36" rx="8" fill="#fff" stroke="#475569"/><text x="232" y="96" text-anchor="middle" font-weight="700" fill="#0f172a" font-size="13">q_proj</text><text x="232" y="110" text-anchor="middle" fill="#475569" font-size="11.5">896 → 14 × 64</text>
+<path d="M296 98L316 97" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M130 250 L166 318" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="168" y="300" width="128" height="36" rx="8" fill="#fff" stroke="#475569"/><text x="232" y="316" text-anchor="middle" font-weight="700" fill="#0f172a" font-size="13">k_proj</text><text x="232" y="330" text-anchor="middle" fill="#475569" font-size="11.5">896 → 2 × 64</text>
+<path d="M296 318L348 317" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M130 250 L166 398" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="168" y="380" width="128" height="36" rx="8" fill="#fff" stroke="#475569"/><text x="232" y="396" text-anchor="middle" font-weight="700" fill="#0f172a" font-size="13">v_proj</text><text x="232" y="410" text-anchor="middle" fill="#475569" font-size="11.5">896 → 2 × 64</text>
+<path d="M296 398L348 397" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="320" y="70" font-size="12.5" fill="#334155">14 query head — mỗi head là 64 số (896 = 14 × 64)</text>
+<rect x="320" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="333.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q0</text>
+<rect x="351" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="364.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q1</text>
+<rect x="382" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="395.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q2</text>
+<rect x="413" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="426.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q3</text>
+<rect x="444" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="457.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q4</text>
+<rect x="475" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="488.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q5</text>
+<rect x="506" y="80" width="27" height="34" rx="5" fill="#dbeafe" stroke="#3478f6" stroke-width="2"/><text x="519.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q6</text>
+<rect x="537" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="550.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q7</text>
+<rect x="568" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="581.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q8</text>
+<rect x="599" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="612.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q9</text>
+<rect x="630" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="643.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q10</text>
+<rect x="661" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="674.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q11</text>
+<rect x="692" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="705.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q12</text>
+<rect x="723" y="80" width="27" height="34" rx="5" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><text x="736.5" y="102" text-anchor="middle" font-size="12" fill="#0f172a">q13</text>
+<path d="M320 122 V130 H533 V122" stroke="#3478f6" stroke-width="2" fill="none"/>
+<text x="426.5" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3478f6">nhóm A: q0–q6</text>
+<path d="M426.5 154 L427 276" stroke="#3478f6" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="418.75" y="218" text-anchor="end" font-size="12" fill="#3478f6">cùng đọc K,V 0</text>
+<rect x="344" y="280" width="166" height="152" rx="12" fill="none" stroke="#3478f6" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="427" y="296" text-anchor="middle" font-size="12" font-weight="700" fill="#3478f6">KV head 0</text>
+<rect x="352" y="302" width="150" height="34" rx="6" fill="#dbeafe" stroke="#3478f6" stroke-width="2.5"/><text x="427" y="324" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">k0 — 64 số</text>
+<rect x="352" y="382" width="150" height="34" rx="6" fill="#dbeafe" stroke="#3478f6" stroke-width="2.5"/><text x="427" y="404" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">v0 — 64 số</text>
+<path d="M537 122 V130 H750 V122" stroke="#a855f7" stroke-width="2" fill="none"/>
+<text x="643.5" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#a855f7">nhóm B: q7–q13</text>
+<path d="M643.5 154 L644 276" stroke="#a855f7" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="651.75" y="218" text-anchor="start" font-size="12" fill="#a855f7">cùng đọc K,V 1</text>
+<rect x="561" y="280" width="166" height="152" rx="12" fill="none" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="644" y="296" text-anchor="middle" font-size="12" font-weight="700" fill="#a855f7">KV head 1</text>
+<rect x="569" y="302" width="150" height="34" rx="6" fill="#f3e8ff" stroke="#a855f7" stroke-width="2.5"/><text x="644" y="324" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">k1 — 64 số</text>
+<rect x="569" y="382" width="150" height="34" rx="6" fill="#f3e8ff" stroke="#a855f7" stroke-width="2.5"/><text x="644" y="404" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">v1 — 64 số</text>
+<text x="352" y="452" font-size="12.5" fill="#334155">2 KV head × (k và v) — <tspan font-weight="700">chỉ phần này được lưu vào KV cache</tspan></text>
+<path d="M752 97 H773" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="775" y="70" width="170" height="150" rx="10" fill="#fef9c3" stroke="#ca8a04"/>
+<text x="787" y="94" font-size="13" fill="#0f172a" font-weight="700">Mỗi query head h:</text>
+<text x="787" y="118" font-size="13" fill="#0f172a">j = ⌊h / 7⌋ (KV head)</text>
+<text x="787" y="142" font-size="13" fill="#0f172a">điểm = q_h · k_j / √64</text>
+<text x="787" y="166" font-size="13" fill="#0f172a">softmax → trọng số</text>
+<text x="787" y="190" font-size="13" fill="#0f172a">× v_j → 64 số</text>
+<path d="M860 220V256" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="775" y="258" width="170" height="56" rx="10" fill="#f1f5f9" stroke="#94a3b8"/><text x="860" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">nối 14 × 64 = 896</text><text x="860" y="302" text-anchor="middle" font-size="12.5" fill="#334155">rồi o_proj: 896 → 896</text>
+<text x="20" y="476" font-size="12.5" fill="#334155">Shape thật (notebook cell 9b): q_proj (896, 896) · k_proj (128, 896) · v_proj (128, 896) — 128 = 2 KV head × 64.</text>
+<text x="20" y="493" font-size="12.5" fill="#334155">q của 7 token: (1, 14, 7, 64) · k, v: (1, 2, 7, 64) = (batch, head, token, head_dim). KV cache mỗi layer: (1, 2, số token, 64).</text>
+<text x="20" y="510" font-size="12.5" fill="#334155">Ánh xạ query head → KV head (repeat_kv / enable_gqa): h = 0…6 → 0; h = 7…13 → 1. Nguồn: Transformers v5.27.1, PyTorch SDPA.</text>
+<text x="20" y="527" font-size="12.5" fill="#334155">Nếu là MHA (mỗi query head có K,V riêng) thì cần 14 KV head → KV cache lớn gấp 14 ÷ 2 = 7 lần.</text>
+</svg>

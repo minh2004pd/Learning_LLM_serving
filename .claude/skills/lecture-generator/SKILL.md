@@ -27,6 +27,11 @@ Kèm **mô phỏng tương tác** (`interactive/`) khi cơ chế khó hình dung
 ## Cấu trúc lecture notes (điều chỉnh theo độ khó)
 1 Vấn đề & mục tiêu · 2 Kiến thức nền · 3 Khái niệm cốt lõi · 4 Cách hoạt động (sơ đồ, luồng) · 5 Toán + ví dụ tính tay (worked example) · 6 Code · 7 Thí nghiệm (số đo thật) · 8 Ứng dụng thực tế + hiểu sai hay gặp + giới hạn · 9 Bài tập (dễ → khó) · 10 Kiểm tra kiến thức · 11 Tổng kết (sơ đồ tổng hợp, 5 điều nhớ, checklist) · Glossary · Nguồn.
 
+## Chuỗi khái niệm (bắt buộc, rút ra từ phản hồi Chương 1)
+- Trước khi viết storyboard: liệt kê mọi khái niệm mà công thức, shape tensor, hình vẽ của chương **dựa vào** (vd KV cache → K,V → attention → head → query head / KV head → GQA).
+- Khái niệm nào được dùng để lập luận (trong công thức, shape, so sánh) phải có **bước dạy riêng** trước đó: là gì → hoạt động thế nào → shape/số thật → hiểu sai hay gặp. Tooltip chỉ đủ cho thuật ngữ phụ, không đủ cho khái niệm nền.
+- Lỗi Chương 1: dùng "KV head", "GQA" trong công thức KV cache mà chưa dạy head là gì → người học không hiểu. Đã sửa bằng mục 3.5 + 4 slide + cell 9b + mô phỏng gqa-heads.
+
 ## Quy tắc nội dung (bắt buộc, xem CLAUDE.md)
 - WHY trước HOW, HOW trước code. Mỗi khái niệm quan trọng: 1 giải thích trực giác + 1 giải thích kỹ thuật.
 - Thuật ngữ: giải thích **ngay tại chỗ** lần đầu xuất hiện (cả trên slide), không bắt người học tra glossary.

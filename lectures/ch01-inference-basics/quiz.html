@@ -33,7 +33,7 @@
 <header>
   <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
   <h1>Quiz Chương 1 — Bản chất LLM Inference</h1>
-  <div class="sub">13 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+  <div class="sub">14 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
 </header>
 <main id="quiz"></main>
 <div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
@@ -65,6 +65,10 @@ const Q = [
 {q:"Llama-2-7B dùng MHA (32 KV head), Llama-3.1-8B dùng GQA (8 KV head); cả hai đều 32 layer, head_dim 128. Ở cùng số token, KV cache của Llama-2-7B gấp mấy lần?",
  o:["Bằng nhau vì cùng số layer","2 lần","4 lần","32 lần"],
  a:2, e:"KV cache tỷ lệ với số <b>KV head</b>, không phải số query head: 32 / 8 = 4 lần (512 KiB vs 128 KiB mỗi token). Đây là lý do gần như mọi model mới đều dùng GQA: giảm KV cache → phục vụ được nhiều request hơn hoặc context dài hơn."},
+{q:"Qwen2.5-0.5B có 14 query head và 2 KV head (GQA). Query head số 9 dùng K,V của KV head nào, và KV cache lưu K,V của bao nhiêu head mỗi layer?",
+ o:["KV head 9; cache lưu 14 head","KV head 1; cache lưu 2 head","KV head 0; cache lưu 14 head vì GQA chép K,V cho từng query head","Không dùng KV head nào — query head tự tạo K,V riêng"],
+ a:1, e:"Mỗi KV head phục vụ 14 ÷ 2 = 7 query head; query head h dùng KV head ⌊h ÷ 7⌋ → ⌊9 ÷ 7⌋ = 1. Việc cho cả nhóm dùng chung K,V (<code>enable_gqa</code> / <code>pack_gqa</code> / <code>repeat_kv</code>) chỉ xảy ra <i>lúc tính</i> attention; KV cache vẫn chỉ lưu 2 KV head: shape <code>(1, 2, số token, 64)</code> (notebook cell 9b, 9–10). Đáp án 4 sai: cả MHA lẫn GQA đều dùng KV head (MHA: mỗi query head một KV head riêng).",
+ img:"assets/fig8_heads.svg"},
 {q:"Prompt dài 10 token đưa vào model có vocab 151 936. Logits trả về có shape gì, và hàng nào dùng để chọn token tiếp theo?",
  o:["(1, 151936) — chỉ có một hàng","(1, 10, 151936) — dùng hàng cuối cùng","(1, 10, 896) — dùng hàng đầu tiên","(10, 10) — ma trận attention"],
  a:1, e:"Model trả logits cho <i>mọi</i> vị trí (khi training, mọi vị trí đều được dùng để tính loss). Khi inference ta chỉ cần hàng cuối. Vì vậy các engine thường chỉ tính LM head cho token cuối (trong Transformers là tham số <code>logits_to_keep=1</code>) — ở BF16 (2 byte), logits của 10 vị trí là 10 × 151 936 × 2 byte ≈ 3 MB, nhưng với prompt 4000 token sẽ lên ≈ 1.2 GB — chỉ để bỏ đi gần hết."},

@@ -1,5 +1,7 @@
 # Storyboard — Chương 1: Bản chất của LLM inference
 
+> Cập nhật 2026-12-25: thêm cụm 9b–9e (head, query head, KV head, GQA) theo phản hồi người học: các khái niệm này được dùng mà chưa giải thích. Slide thực tế: 10–13; sampling chuyển lên slide 7.
+
 Trình tự sư phạm: **Vấn đề → Kiến thức nền → Nguyên lý → Giải pháp (KV cache) → Ví dụ tính tay → Thí nghiệm → Ứng dụng → Tổng kết**.
 Mỗi slide một thông điệp. Số liệu: chỉ lấy từ `results/*.txt`, notebook đã chạy, hoặc nguồn trong `knowledge_base/sources.md`.
 
@@ -13,6 +15,10 @@ Mỗi slide một thông điệp. Số liệu: chỉ lấy từ `results/*.txt`,
 | 6 | Cơ chế | figure | Một lần forward chỉ cho ra 1 token | fig1 + 3 chú thích | config Qwen2.5-0.5B |
 | 7 | Cơ chế | concept | Autoregressive: bước sau cần token của bước trước | chuỗi token thật | notebook cell 8 |
 | 8 | Cơ chế | figure | Prefill song song (→ TTFT), decode tuần tự (→ TPOT) | fig2 | định nghĩa: NVIDIA NIM docs |
+| 9b | Cơ chế | concept | Attention chia thành nhiều head: 896 = 14 × 64; query head vs KV head | thanh 14 head + 2 KV head | config, Vaswani 2017 §3.2.2 |
+| 9c | Cơ chế | figure | 14 query head nhưng chỉ 2 KV head; nhóm 7 head đọc chung 1 cặp K,V | fig8 (vẽ tay) | cell 9b, repeat_kv, enable_gqa |
+| 9d | Code | code | k_proj chỉ có 128 hàng = 2 KV head × 64 | cell 9b | notebook |
+| 9e | So sánh | compare | MHA / GQA / MQA: KV cache ∝ số KV head (84 → 12 KiB) | fig9 (vẽ tay) | Shazeer 2019, Ainslie 2023 |
 | 9 | Vấn đề | figure | Không cache: tính lại cả chuỗi mỗi bước (18 vs 6 ô) | fig4 | phép đếm |
 | 10 | Giải pháp | concept | KV cache = lưu K,V của token cũ, chính xác vì causal mask | sơ đồ HTML 3 thao tác | HF "How caching works" |
 | 11 | Cơ chế | figure | Bên trong 1 bước decode: chỉ tính q,k,v của token mới | fig3 + 3 chú thích | notebook cell 9–10 |

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mô phỏng: query head, KV head và GQA — Chương 1</title>
+<style>
+  :root{--deck:#0B1422;--bg:#14243A;--panel:#1B3050;--line:#2B4568;--ink:#F3F5F8;--mute:#A9B8CC;--blue:#3478F6;--blue-ink:#7FAAF9;--teal:#19A88A;--teal-ink:#4FD1B2;--red:#F06A6A;--warn:#F5A524}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--deck);color:var(--ink);font:16px/1.55 "Inter","Segoe UI",Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
+  a{color:var(--blue-ink)}
+  h1{font-size:26px;margin:4px 0}
+  .sub{color:var(--mute);margin:0 0 12px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 12px}
+  select,button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer}
+  button:hover,select:hover{border-color:var(--blue)} button.primary{background:var(--blue);border-color:var(--blue)}
+  .kvsel button.on{background:var(--teal);border-color:var(--teal)}
+  .panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}
+  .heads{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+  .qh{width:44px;height:38px;border-radius:7px;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;user-select:none;background:#0f1d31}
+  .qh.dim{opacity:.25}
+  .qh.sel{outline:3px solid #fff;outline-offset:1px}
+  .kvh{min-width:92px;height:46px;border-radius:9px;border:2.5px solid;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700;padding:0 8px}
+  .kvh.dim{opacity:.25}
+  .lbl{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 0 4px}
+  .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat div{background:var(--panel);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-family:"JetBrains Mono",Consolas,monospace;font-size:21px}
+  .note{background:#2a2410;border-left:4px solid var(--warn);border-radius:8px;padding:10px 12px;font-size:14.5px;margin-top:12px}
+  .src{color:var(--mute);font-size:13.5px;margin-top:14px}
+  kbd{background:var(--panel);border-radius:4px;padding:0 5px;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="font-size:14px"><a href="../../../index.html">Trang chủ</a> · <a href="../lecture.html#heads">Bài giảng mục 3.5</a> · <a href="../slides.html">Slide</a> · <a href="kv-cache.html">Mô phỏng KV cache</a> · <a href="vram-calculator.html">Máy tính VRAM</a></div>
+  <h1>Mô phỏng: query head, KV head và GQA</h1>
+  <p class="sub"><b>MHA</b> = multi-head attention (mỗi query head có K,V riêng) · <b>GQA</b> = grouped-query attention (mỗi nhóm query head dùng chung 1 cặp K,V) · <b>MQA</b> = multi-query attention (tất cả dùng chung 1 cặp). Mỗi ô nhỏ là một <b>query head</b> (một “người hỏi” riêng, có vector q của mình). Mỗi ô lớn là một <b>KV head</b> (một cặp K,V — thứ được lưu vào KV cache). Bấm vào một query head để xem nó đọc K,V của KV head nào. Đổi số KV head để thấy MHA → GQA → MQA.</p>
+
+  <div class="bar">
+    <label>Model: <select id="preset"></select></label>
+    <span class="kvsel" id="kvsel"></span>
+  </div>
+  <div class="bar">
+    <button id="reset">⟲ Reset</button><button id="prev">← Query head trước</button><button id="next" class="primary">Query head tiếp →</button><button id="play">▶ Tự chạy</button>
+    <span class="mono" id="pos" style="color:var(--mute)"></span>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="lbl" id="qlbl"></div><div class="heads" id="qheads"></div>
+      <div class="lbl" id="kvlbl"></div><div class="heads" id="kvheads"></div>
+      <div class="lbl">Bước này</div><div id="explain"></div>
+    </div>
+    <div class="panel">
+      <div class="stat">
+        <div>Kiểu attention<b id="kind" style="font-family:Inter,Segoe UI,Arial,sans-serif;font-size:19px"></b></div>
+        <div>n_rep = số query head mỗi KV head phục vụ<b id="grp"></b></div>
+        <div>KV cache / token<b id="kvtok"></b><span class="mono" id="kvf" style="color:var(--mute)"></span></div>
+        <div>So với MHA cùng số query head<b id="ratio"></b><span class="mono" id="ratiof" style="color:var(--mute)"></span></div>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+  <p class="src">Cơ chế: query head h dùng KV head j = ⌊h ÷ n_rep⌋ với n_rep = số query head ÷ số KV head — tương đương toán học với <code>repeat_kv</code> trong <a href="https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen2/modeling_qwen2.py">Transformers v5.27.1 (modeling_qwen2.py)</a> và <code>enable_gqa</code> (repeat_interleave) trong <a href="https://docs.pytorch.org/docs/2.14/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch SDPA</a>. Số head lấy từ config.json (Qwen chính thức; Llama qua bản mirror vì repo Meta bị khóa). KV cache / token = 2 (K và V) × layer × KV head × head_dim × 2 byte (BF16). Paper: <a href="https://arxiv.org/abs/1706.03762">MHA — Vaswani 2017</a> · <a href="https://arxiv.org/abs/1911.02150">MQA — Shazeer 2019</a> · <a href="https://arxiv.org/abs/2305.13245">GQA — Ainslie 2023</a>. Phím: <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd>.</p>
+</div>
+<script>
+const MODELS = {
+  "Qwen2.5-0.5B-Instruct (14 query head)": {Hq: 14, Hkv: 2, L: 24, d: 64},
+  "Qwen2.5-1.5B-Instruct (12 query head)": {Hq: 12, Hkv: 2, L: 28, d: 128},
+  "Llama-3.1-8B (32 query head)": {Hq: 32, Hkv: 8, L: 32, d: 128},
+  "Llama-2-7B (32 query head)": {Hq: 32, Hkv: 32, L: 32, d: 128},
+};
+const PAL = ["#3478F6", "#A855F7", "#19A88A", "#F59E0B", "#EF4444", "#0EA5E9", "#84CC16", "#EC4899"];
+const $ = id => document.getElementById(id);
+for (const k in MODELS) $("preset").add(new Option(k, k));
+let M, Hkv, real, sel = 0, timer = null;
+const color = j => Hkv === 1 ? "#94A3B8" : PAL[j % PAL.length];
+const fmt = b => b >= 1024 ? (b / 1024).toFixed(b % 1024 ? 1 : 0) + " KiB" : b + " B";
+function divisors(n) { return [...Array(n).keys()].map(i => i + 1).filter(i => n % i === 0); }
+function setModel() {
+  M = MODELS[$("preset").value]; Hkv = real = M.Hkv; sel = 0;
+  $("kvsel").innerHTML = "Số KV head: " + divisors(M.Hq).map(k => `<button data-k="${k}">${k}${k === M.Hkv ? " (thật)" : ""}</button>`).join(" ");
+  $("kvsel").querySelectorAll("button").forEach(b => b.onclick = () => { Hkv = +b.dataset.k; draw(); });
+  draw();
+}
+function draw() {
+  const nrep = M.Hq / Hkv, myKv = Math.floor(sel / nrep);
+  $("kvsel").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.k === Hkv));
+  $("qlbl").textContent = `${M.Hq} query head (mỗi head ${M.d} số)`;
+  $("kvlbl").textContent = `${Hkv} KV head — được lưu trong KV cache`;
+  $("qheads").innerHTML = [...Array(M.Hq).keys()].map(h => {
+    const j = Math.floor(h / nrep), c = color(j);
+    return `<div class="qh ${h === sel ? "sel" : ""} ${j === myKv ? "" : "dim"}" data-h="${h}" style="border-color:${c};color:${c === "#94A3B8" ? "#F3F5F8" : c}">q${h}</div>`;
+  }).join("");
+  $("qheads").querySelectorAll(".qh").forEach(e => e.onclick = () => { stop(); sel = +e.dataset.h; draw(); });
+  $("kvheads").innerHTML = [...Array(Hkv).keys()].map(j =>
+    `<div class="kvh ${j === myKv ? "" : "dim"}" style="border-color:${color(j)};background:${color(j)}22">K,V ${j}</div>`).join("");
+  $("pos").textContent = `đang xem q${sel} (head thứ ${sel + 1} / ${M.Hq})`;
+  const kind = Hkv === M.Hq ? "MHA" : Hkv === 1 ? "MQA" : "GQA";
+  $("kind").textContent = kind + (Hkv === real ? " (cấu hình thật)" : " (giả định)");
+  $("grp").textContent = nrep;
+  const kvTok = 2 * M.L * Hkv * M.d * 2, mha = 2 * M.L * M.Hq * M.d * 2;
+  $("kvtok").textContent = fmt(kvTok); $("kvf").textContent = `2 × ${M.L} × ${Hkv} × ${M.d} × 2 byte`;
+  $("ratio").textContent = (kvTok / mha * 100).toFixed(1).replace(".0", "") + "%"; $("ratiof").textContent = `${Hkv} ÷ ${M.Hq} KV head`;
+  const first = myKv * nrep, last = first + nrep - 1;
+  $("explain").innerHTML = `<p style="margin:0 0 6px">Query head <b>q${sel}</b>: n_rep = ${M.Hq} ÷ ${Hkv} = ${nrep}, nên KV head j = ⌊${sel} ÷ ${nrep}⌋ = <b>${myKv}</b>.</p>` +
+    `<p style="margin:0">q${sel} tính điểm với <b>K của KV head ${myKv}</b> (của mọi token trước và chính nó), qua softmax, rồi lấy trung bình có trọng số của <b>V của KV head ${myKv}</b>. ` +
+    (nrep > 1 ? `Các query head q${first}–q${last} dùng <i>cùng</i> K,V này nhưng mỗi head có q riêng, nên vẫn “hỏi” khác nhau và cho kết quả khác nhau.` : `Ở MHA, mỗi query head có cặp K,V riêng — không chia sẻ.`) + `</p>`;
+  $("note").innerHTML = Hkv === real
+    ? `Đây là cấu hình thật của model. Ít KV head hơn → KV cache nhỏ hơn → cùng VRAM phục vụ được nhiều token / nhiều người hơn, và mỗi bước decode đọc ít dữ liệu hơn.`
+    : `<b>Giả định:</b> model này thật ra có ${real} KV head. Sửa config không đổi được số KV head (trọng số k_proj/v_proj sai shape, không load được). Paper GQA chuyển MHA → GQA bằng cách gộp (lấy trung bình) K,V head mỗi nhóm rồi huấn luyện thêm (uptraining) ~5% compute; paper chỉ mô tả chiều <i>giảm</i> số KV head.`;
+}
+function go(h) { sel = (h + M.Hq) % M.Hq; draw(); }
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "▶ Tự chạy"; }
+$("next").onclick = () => { stop(); go(sel + 1); }; $("prev").onclick = () => { stop(); go(sel - 1); };
+$("reset").onclick = () => { stop(); Hkv = real; sel = 0; draw(); };
+$("play").onclick = () => { if (timer) return stop(); $("play").textContent = "⏸ Dừng"; timer = setInterval(() => go(sel + 1), 900); };
+$("preset").onchange = () => { stop(); setModel(); };
+addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); stop(); go(sel + 1); } if (e.key === "ArrowLeft") { stop(); go(sel - 1); } });
+setModel();
+</script>
+</body>
+</html>

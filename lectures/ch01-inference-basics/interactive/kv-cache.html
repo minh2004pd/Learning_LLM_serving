@@ -67,7 +67,7 @@
     </div>
   </div>
 
-  <p class="src">Công thức KV cache: 2 (K và V) × 24 layer × 2 KV head × 64 (head_dim) × 2 byte (BF16) = 12 288 byte = 12 KiB mỗi token — config <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json">Qwen2.5-0.5B-Instruct</a>, khớp với số đo ở lab 4. “Token đã đưa qua model” đếm số token chạy qua các lớp tuyến tính, cộng qua mọi lần forward (giống Hình 5 trong bài giảng). Vì sao lưu K,V là chính xác: <a href="https://huggingface.co/docs/transformers/cache_explanation">HF — How caching works</a>. Phím tắt: <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd>.</p>
+  <p class="src">Công thức KV cache: 2 (K và V) × 24 layer × 2 KV head × 64 (head_dim) × 2 byte (BF16) = 12 288 byte = 12 KiB mỗi token — config <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json">Qwen2.5-0.5B-Instruct</a>, khớp với số đo ở lab 4. “Token đã đưa qua model” đếm số token chạy qua các lớp tuyến tính, cộng qua mọi lần forward (giống Hình 7 trong bài giảng). Vì sao lưu K,V là chính xác: <a href="https://huggingface.co/docs/transformers/cache_explanation">HF — How caching works</a>. Phím tắt: <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd>.</p>
 </div>
 
 <script>

@@ -8334,11 +8334,76 @@ số layer có cache: 24
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Cell-10-%E2%80%94-T%E1%BB%ABng-b%C6%B0%E1%BB%9Bc-decode">Cell 10 — Từng bước decode<a class="anchor-link" href="#Cell-10-%E2%80%94-T%E1%BB%ABng-b%C6%B0%E1%BB%9Bc-decode">¶</a></h3><p>Đầu vào mỗi bước chỉ là <strong>1 token</strong> <code>(1, 1)</code>. Quan sát chiều "số token" trong cache tăng thêm 1 sau mỗi bước. Chạy cell này nhiều lần để sinh tiếp.</p>
+<h3 id="Cell-9b-%E2%80%94-B%C3%AAn-trong-attention:-head,-query-head,-KV-head">Cell 9b — Bên trong attention: head, query head, KV head<a class="anchor-link" href="#Cell-9b-%E2%80%94-B%C3%AAn-trong-attention:-head,-query-head,-KV-head">¶</a></h3><p>Vector 896 chiều của mỗi token được chiếu thành <strong>14 query head</strong> (mỗi head 64 chiều) nhưng chỉ <strong>2 KV head</strong>. Mỗi nhóm 7 query head dùng chung 1 cặp K,V (GQA). Mọi shape dưới đây đọc từ <strong>tensor thật</strong> (bắt bằng <em>hook</em> — hàm PyTorch gọi tự động khi một lớp chạy xong). <strong>Đoán trước:</strong> <code>k_proj</code> có bao nhiêu hàng?</p>
 </div>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c23">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers.models.qwen2.modeling_qwen2</span><span class="w"> </span><span class="kn">import</span> <span class="n">repeat_kv</span>
+<span class="n">att</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">self_attn</span>            <span class="c1"># lớp attention của layer 0</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"trọng số (out, in):"</span><span class="p">,</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">att</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"q_proj"</span><span class="p">,</span> <span class="s2">"k_proj"</span><span class="p">,</span> <span class="s2">"v_proj"</span><span class="p">,</span> <span class="s2">"o_proj"</span><span class="p">)})</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"head_dim ="</span><span class="p">,</span> <span class="n">att</span><span class="o">.</span><span class="n">head_dim</span><span class="p">,</span> <span class="s2">"| query head ="</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">num_attention_heads</span><span class="p">,</span> <span class="s2">"| KV head ="</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">num_key_value_heads</span><span class="p">,</span>
+      <span class="s2">"| n_rep (query head / 1 KV head) ="</span><span class="p">,</span> <span class="n">att</span><span class="o">.</span><span class="n">num_key_value_groups</span><span class="p">)</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>                                          <span class="c1"># hook: giữ TENSOR đầu ra thật của q/k/v_proj</span>
+<span class="n">hooks</span> <span class="o">=</span> <span class="p">[</span><span class="nb">getattr</span><span class="p">(</span><span class="n">att</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span><span class="o">.</span><span class="n">register_forward_hook</span><span class="p">(</span><span class="k">lambda</span> <span class="n">m</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">o</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">n</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">o</span><span class="p">))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"q_proj"</span><span class="p">,</span> <span class="s2">"k_proj"</span><span class="p">,</span> <span class="s2">"v_proj"</span><span class="p">)]</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span> <span class="n">model</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span>                   <span class="c1"># ids: prompt 7 token ở Cell 2</span>
+<span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hooks</span><span class="p">:</span> <span class="n">h</span><span class="o">.</span><span class="n">remove</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">đầu ra projection (tensor thật):"</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+<span class="n">D</span> <span class="o">=</span> <span class="n">att</span><span class="o">.</span><span class="n">head_dim</span>                                   <span class="c1"># tách head đúng như mã nguồn: view(..., -1, head_dim).transpose(1, 2)</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="s2">"q_proj"</span><span class="p">]</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">ids</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">D</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">k</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="s2">"k_proj"</span><span class="p">]</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">ids</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">D</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"q sau khi tách head:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span> <span class="s2">"= (batch, query head, token, head_dim)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"k sau khi tách head:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span> <span class="s2">"= (batch, KV head, token, head_dim)  ← dạng được lưu vào KV cache"</span><span class="p">)</span>
+
+<span class="c1"># Ánh xạ query head -&gt; KV head: gọi đúng hàm repeat_kv của thư viện lên một tensor chứa số thứ tự KV head</span>
+<span class="n">idx</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">num_key_value_heads</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">mapping</span> <span class="o">=</span> <span class="n">repeat_kv</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">att</span><span class="o">.</span><span class="n">num_key_value_groups</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span><span class="o">.</span><span class="n">int</span><span class="p">()</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">repeat_kv: query head h dùng KV head"</span><span class="p">,</span> <span class="p">{</span><span class="n">h</span><span class="p">:</span> <span class="n">j</span> <span class="k">for</span> <span class="n">h</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">mapping</span><span class="p">)})</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>trọng số (out, in): {'q_proj': (896, 896), 'k_proj': (128, 896), 'v_proj': (128, 896), 'o_proj': (896, 896)}
+head_dim = 64 | query head = 14 | KV head = 2 | n_rep (query head / 1 KV head) = 7
+
+đầu ra projection (tensor thật): {'q_proj': (1, 7, 896), 'k_proj': (1, 7, 128), 'v_proj': (1, 7, 128)}
+q sau khi tách head: (1, 14, 7, 64) = (batch, query head, token, head_dim)
+k sau khi tách head: (1, 2, 7, 64) = (batch, KV head, token, head_dim)  ← dạng được lưu vào KV cache
+
+repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1}
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c24">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="Cell-10-%E2%80%94-T%E1%BB%ABng-b%C6%B0%E1%BB%9Bc-decode">Cell 10 — Từng bước decode<a class="anchor-link" href="#Cell-10-%E2%80%94-T%E1%BB%ABng-b%C6%B0%E1%BB%9Bc-decode">¶</a></h3><p>Đầu vào mỗi bước chỉ là <strong>1 token</strong> <code>(1, 1)</code>. Quan sát chiều "số token" trong cache tăng thêm 1 sau mỗi bước. Chạy cell này nhiều lần để sinh tiếp.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c25">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8375,7 +8440,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c24">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c26">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8385,7 +8450,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c25">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c27">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8439,7 +8504,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c26">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c28">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8449,7 +8514,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c27">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c29">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8526,7 +8591,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c28">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c30">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8536,7 +8601,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c29">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c31">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8568,7 +8633,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c30">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c32">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8578,7 +8643,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c31">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c33">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8634,7 +8699,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c32">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c34">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8644,7 +8709,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c33">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c35">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8685,7 +8750,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c34">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c36">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

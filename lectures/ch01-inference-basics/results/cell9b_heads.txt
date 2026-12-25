@@ -1,0 +1,16 @@
+device: cuda | dtype: torch.bfloat16
+layers=24  hidden=896  heads=14  kv_heads=2  vocab=151936
+số tham số: 494 M
+ids   : [39, 6362, 128685, 37915, 128799, 130287, 59735]
+mảnh  : ['H', 'à', ' Nội', ' là', ' thủ', ' đô', ' của']
+shape : (1, 7) = (batch, số token)
+trọng số (out, in): {'q_proj': (896, 896), 'k_proj': (128, 896), 'v_proj': (128, 896), 'o_proj': (896, 896)}
+head_dim = 64 | query head = 14 | KV head = 2 | n_rep (query head / 1 KV head) = 7
+
+đầu ra projection (tensor thật): {'q_proj': (1, 7, 896), 'k_proj': (1, 7, 128), 'v_proj': (1, 7, 128)}
+q sau khi tách head: (1, 14, 7, 64) = (batch, query head, token, head_dim)
+k sau khi tách head: (1, 2, 7, 64) = (batch, KV head, token, head_dim)  ← dạng được lưu vào KV cache
+
+repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1}
+
+cells: 36 | empty code cells: 0
