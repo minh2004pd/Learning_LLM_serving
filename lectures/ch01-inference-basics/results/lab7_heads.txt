@@ -1,0 +1,76 @@
+Model: Qwen/Qwen2.5-0.5B-Instruct | 24 layer x 14 query head = 336 head | eager, FP32
+
+1) PREVIOUS-TOKEN: trọng số trung bình từ token i tới token i-1, i >= 2 (3 câu, gồm 1 câu tiếng Việt)
+     L8H7: 0.85  0.85  0.86
+     L1H9: 0.72  0.75  0.75
+    L0H11: 0.69  0.65  0.64
+   (đối chứng) trung bình mọi head: 0.10
+   token của câu tiếng Việt: ['H', 'ôm', ' qua', ',', ' cô', ' giáo', ' mà', ' các', ' em', ' học', ' sinh', ' rất', ' yêu', ' quý', ' đã', ' nghỉ', ' h', 'ưu', '.'] 
+
+2) INDUCTION: 30 token ngẫu nhiên lặp 2 lần; ở lần 2, trọng số tới token ngay sau lần xuất hiện trước (3 seed)
+    L16H3: 0.95  0.98  0.99
+    L9H13: 0.95  0.98  0.97
+   L11H12: 0.94  0.96  0.97
+   (đối chứng) trung bình mọi head: 0.07
+   head L8H7 (previous-token ở mục 1) trên 3 chuỗi ngẫu nhiên này: 0.89  0.90  0.92 → vẫn nhìn token trước dù chuỗi vô nghĩa
+
+3) CHỦ NGỮ: lọc head mà ở CẢ 6 câu, từ động từ, chủ ngữ là token được nhìn nhiều nhất: 1/336 head qua lọc
+   chọn L19H4 (trọng số tới chủ ngữ ở câu tệ nhất cao nhất). 6/6 là TIÊU CHÍ CHỌN, chưa phải bằng chứng:
+    động từ |   chủ ngữ |   danh từ gần | xa (token)
+        are |   keys 0.42 |   cabinet 0.13 | 6
+        was |  doctor 0.27 |  grandmother 0.10 | 5
+       bark |   dogs 0.39 |     house 0.05 | 7
+         is |  teacher 0.52 |       row 0.04 | 8
+       were |  boxes 0.32 |    window 0.02 | 7
+     smiles |   girl 0.63 |  umbrella 0.02 | 5
+   KIỂM TRA TRÊN 4 CÂU MỚI (không dùng để chọn head):
+        are |  flowers 0.26 |   school 0.00 | nhìn nhiều nhất: 'The' 0.41
+        was |      man 0.53 |     dogs 0.02 | nhìn nhiều nhất: ' man' 0.53
+       hang |  pictures 0.11 |   summer 0.01 | nhìn nhiều nhất: ' hang' 0.36
+       were |     cars 0.44 |   church 0.01 | nhìn nhiều nhất: ' cars' 0.44
+   → câu mới: chủ ngữ là token được nhìn nhiều nhất ở 2/4 câu
+   lưu ý: từ các token KHÔNG phải động từ, head này cũng nhìn chủ ngữ trung bình 0.29 → nó là 'head hay nhìn về danh từ chủ ngữ', không chỉ dùng cho động từ.
+
+4) ATTENTION SINK: phần trọng số đổ vào token ĐẦU TIÊN (trung bình 14 head, 6 câu tiếng Anh ở mục 3)
+   token đầu của 6 câu: ['The', 'In', 'Every', 'As', 'This', 'Under']
+   layer:     0    3    6    9   12   15   18   21
+   token0: 0.10 0.67 0.58 0.80 0.51 0.59 0.65 0.75
+   trung bình layer 2-23: 0.59
+   induction head trên câu tiếng Việt KHÔNG có gì lặp lại — trọng số vào token đầu (trung bình hàng 2..cuối): L16H3 0.99  L9H13 0.97  L11H12 0.99
+5) CON SỐ TRONG Ô: tự tính softmax(q·k/√64) cho L19H4 (q của query head 4, k của KV head 0)
+   chênh lệch lớn nhất so với trọng số model trả ra: 0.0e+00
+   hàng ' are':  token | điểm q·k/√64 | trọng số sau softmax
+          The |   1.00 | 0.17
+         keys |   1.94 | 0.42
+           to |   0.48 | 0.10
+          the |  -2.58 | 0.00
+          old |  -2.44 | 0.01
+       wooden |  -1.26 | 0.02
+      cabinet |   0.73 | 0.13
+          are |   0.95 | 0.16
+   → trọng số chỉ dùng q và k. v dùng ở bước SAU: đầu ra head = Σ trọng số × v.
+
+6) NHÂN QUẢ: tắt head rồi đo lại (chuỗi 30 token ngẫu nhiên lặp 2 lần, TB 3 seed)
+                 tắt head |  L16H3 |  L9H13 | L11H12 | đoán đúng: lần 2 (/87) | lần 1 (/84)
+                không tắt |   0.98 |   0.97 |   0.96 |  83/87 = 95% | 0/84
+                     L8H7 |   0.86 |   0.12 |   0.14 |  70/87 = 80% | 0/84
+         L8H4 (đối chứng) |   0.98 |   0.97 |   0.96 |  83/87 = 95% | 0/84
+         L8H3 (đối chứng) |   0.97 |   0.96 |   0.95 |  80/87 = 92% | 0/84
+         L8H6 (đối chứng) |   0.98 |   0.97 |   0.96 |  83/87 = 95% | 0/84
+          L8H7+L1H9+L0H11 |   0.85 |   0.11 |   0.13 |  65/87 = 75% | 0/84
+   → head dùng để minh họa (giảm nhiều nhất khi tắt L8H7): L9H13
+
+7) CÙNG NHÓM GQA: layer 8, query head 7-13 dùng chung KV head 1 (câu: 'The keys to the old wooden cabinet are on the table.')
+   L8H7: nhìn token trước 0.85 | nhìn token đầu 0.05
+   L8H8: nhìn token trước 0.22 | nhìn token đầu 0.36
+   L8H9: nhìn token trước 0.02 | nhìn token đầu 0.65
+   L8H10: nhìn token trước 0.17 | nhìn token đầu 0.39
+   L8H11: nhìn token trước 0.13 | nhìn token đầu 0.50
+   L8H12: nhìn token trước 0.18 | nhìn token đầu 0.41
+   L8H13: nhìn token trước 0.17 | nhìn token đầu 0.44
+   → chung K,V nhưng q khác nên kiểu nhìn khác.
+
+8) CHUỖI TỪ LẶP LẠI (dùng trong hình): ['apple', 'river', 'seven', 'chair', 'music', 'green', 'window', 'doctor'] x 2
+   head L9H13 ở lần 2, trọng số trung bình tới 'từ ngay sau lần trước': 0.98
+   model đoán token kế ở lần 2: ' apple'→' tree', ' river'→' seven', ' seven'→' chair', ' chair'→' music', ' music'→' green', ' green'→' window', ' window'→' doctor'
+đã ghi lab7_heads.json (331 KiB)

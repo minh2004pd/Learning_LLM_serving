@@ -134,6 +134,24 @@ idx = torch.arange(cfg.num_key_value_heads, dtype=torch.float32).view(1, -1, 1, 
 mapping = repeat_kv(idx, att.num_key_value_groups).flatten().int().tolist()
 print("\\nrepeat_kv: query head h dùng KV head", {h: j for h, j in enumerate(mapping)})"""),
 
+("md", """### Cell 9c — Mỗi head nhìn vào đâu? (trọng số attention thật)
+Trọng số attention = **softmax(q·k/√64)** — chỉ dùng q và k, **chưa có v** (v dùng ở bước sau: đầu ra head = Σ trọng số × v). Đường SDPA mặc định không trả ma trận trọng số, nên cell này nạp thêm 1 bản model với `attn_implementation="eager"`, FP32 (ước tính ~2 GB weights, xóa ngay sau khi dùng). Lab đầy đủ: `07_head_patterns.py` (mục 3.5 e của bài giảng).
+**Đoán trước:** ở câu “The keys to the old wooden cabinet are on the table.”, token “ are” sẽ nhìn “ keys” hay “ cabinet” nhiều hơn?"""),
+("code", """from transformers import AutoModelForCausalLM
+from common import MODEL_ID
+m32 = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.float32, attn_implementation="eager").to(DEVICE).eval()
+sent = tok("The keys to the old wooden cabinet are on the table.", return_tensors="pt").input_ids.to(DEVICE)
+toks = [tok.decode([i]) for i in sent[0]]
+with torch.no_grad():
+    A = m32(sent, output_attentions=True).attentions      # 24 tensor, mỗi cái (batch, query head, token hỏi, token được nhìn)
+print("shape trọng số 1 layer:", tuple(A[0].shape), "| mỗi hàng cộng lại =", round(A[8][0, 7, 5].sum().item(), 3))
+are = toks.index(" are")
+for L, H, kind in [(8, 7, "nhìn token ngay trước"), (19, 4, "nhìn về chủ ngữ")]:
+    row = A[L][0, H, are]
+    top = row.argsort(descending=True)[:3]
+    print(f"L{L}H{H} ({kind}): ' are' nhìn ->", ", ".join(f"{toks[i]!r} {row[i]:.2f}" for i in top))
+del m32, A; torch.cuda.empty_cache()                 # trả VRAM cho các cell đo thời gian phía sau"""),
+
 ("md", """### Cell 10 — Từng bước decode
 Đầu vào mỗi bước chỉ là **1 token** `(1, 1)`. Quan sát chiều "số token" trong cache tăng thêm 1 sau mỗi bước. Chạy cell này nhiều lần để sinh tiếp."""),
 ("code", """with torch.no_grad():

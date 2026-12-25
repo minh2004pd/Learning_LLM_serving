@@ -11,6 +11,11 @@ Không có ở đây = chưa kiểm chứng → không dùng làm khẳng địn
 - Efficient Memory Management for Large Language Model Serving with PagedAttention (Kwon et al., 2023) — https://arxiv.org/abs/2309.06180 — 2026-12-23
 - The Llama 3 Herd of Models (Grattafiori et al., 2024) — https://arxiv.org/abs/2407.21783 — chỉ xác minh tiêu đề/tác giả — 2026-12-23
 - Llama 2 (Touvron et al., 2023) — https://arxiv.org/abs/2307.09288 — 2026-12-23
+- What Does BERT Look At? (Clark et al., 2019) — https://arxiv.org/abs/1906.04341 — abstract: heads attend to "delimiter tokens, specific positional offsets"; "heads that attend to the direct objects of verbs, determiners of nouns, objects of prepositions, and coreferent mentions" — 2026-12-25
+- In-context Learning and Induction Heads (Olsson et al., 2022) — https://arxiv.org/abs/2209.11895 — "[A][B] ... [A] -> [B]"; "strong, causal evidence" cho model nhỏ chỉ có attention, "correlational evidence" cho model lớn có MLP — 2026-12-25
+- Efficient Streaming Language Models with Attention Sinks (Xiao et al., 2023) — https://arxiv.org/abs/2309.17453 — attention sink: "strong attention scores towards initial tokens as a 'sink' even if they are not semantically important"; giữ KV token đầu phục hồi window attention — 2026-12-25
+- Attention is not Explanation (Jain & Wallace, 2019) — https://arxiv.org/abs/1902.10186 — giới hạn khi coi trọng số attention là lời giải thích — 2026-12-25
+- RoFormer (Su et al., 2021) — https://arxiv.org/abs/2104.09864 — RoPE: tích q·k phụ thuộc vị trí tương đối — 2026-12-25
 
 ## Model configs
 - Qwen2.5-0.5B-Instruct — https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct (config.json) — 24 layer, hidden 896, 14 head, 2 KV head, vocab 151 936, tie_word_embeddings=true, bfloat16; 0.49B tham số, 0.36B không tính embedding — 2026-12-23

@@ -33,7 +33,7 @@
 <header>
   <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
   <h1>Quiz Chương 1 — Bản chất LLM Inference</h1>
-  <div class="sub">14 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+  <div class="sub">16 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
 </header>
 <main id="quiz"></main>
 <div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
@@ -65,6 +65,13 @@ const Q = [
 {q:"Llama-2-7B dùng MHA (32 KV head), Llama-3.1-8B dùng GQA (8 KV head); cả hai đều 32 layer, head_dim 128. Ở cùng số token, KV cache của Llama-2-7B gấp mấy lần?",
  o:["Bằng nhau vì cùng số layer","2 lần","4 lần","32 lần"],
  a:2, e:"KV cache tỷ lệ với số <b>KV head</b>, không phải số query head: 32 / 8 = 4 lần (512 KiB vs 128 KiB mỗi token). Đây là lý do gần như mọi model mới đều dùng GQA: giảm KV cache → phục vụ được nhiều request hơn hoặc context dài hơn."},
+{q:"Trong heatmap attention (Hình 6, bài giảng mục 3.5 e), con số ở ô hàng “are”, cột “keys” (0.42) được tính từ gì?",
+ o:["q của “are” · v của “keys”","softmax của q<sub>are</sub>·k<sub>i</sub>/√64 trên mọi token i ≤ “are” — chỉ dùng q và k","q · k · v của “keys”, nhân với nhau","Độ dài vector v của “keys” sau khi chuẩn hóa"],
+ a:1, e:"Trọng số = softmax(q·k/√64): chỉ có q của token đang hỏi và k của các token được nhìn (đã xoay bằng RoPE). Lab 7 tự tính lại từ q_proj, k_proj và RoPE và khớp tuyệt đối (chênh 0.0); điểm của “keys” là 1.94 → 0.42 sau softmax. v chỉ dùng ở bước <i>sau</i>: đầu ra head = Σ trọng số × v. Nên “nhìn keys 0.42” nghĩa là: trong tổng Σ trọng số × v, v của “keys” được nhân với 0.42.",
+ img:"assets/fig10_head_patterns.svg"},
+{q:"Lab 7 tắt previous-token head L8H7 (đặt đầu ra về 0). Induction head L9H13 giảm từ 0.97 xuống 0.12; tắt 3 head khác cùng layer (đối chứng) thì gần như không đổi. Kết luận nào đúng nhất?",
+ o:["L9H13 cần thông tin “token trước tôi là gì” mà L8H7 chép vào vector — khớp với cơ chế 2 bước của induction","L8H7 và L9H13 là cùng một head","Mọi head trong layer 8 đều quan trọng như nhau","Chỉ nhìn trọng số attention là đủ để biết head nào cần cho hành vi nào, không cần tắt head"],
+ a:0, e:"Bước 1: previous-token head chép “token trước tôi là A” vào vector của B. Bước 2: gặp lại A, q của induction head tìm token có “token trước là A” → khớp k của B. Tắt L8H7 làm L9H13 sụp, còn tắt 3 head đối chứng thì gần như không đổi. Đó là bằng chứng nhân quả, mạnh hơn việc chỉ nhìn trọng số (đáp án 4 sai). Lưu ý: induction head L16H3 chỉ giảm 0.98 → 0.86 và model vẫn đoán đúng 70/87 token — có thể nhờ một đường dự phòng như L16H3 (suy luận, lab chưa tắt L16H3 để kiểm tra)."},
 {q:"Qwen2.5-0.5B có 14 query head và 2 KV head (GQA). Query head số 9 dùng K,V của KV head nào, và KV cache lưu K,V của bao nhiêu head mỗi layer?",
  o:["KV head 9; cache lưu 14 head","KV head 1; cache lưu 2 head","KV head 0; cache lưu 14 head vì GQA chép K,V cho từng query head","Không dùng KV head nào — query head tự tạo K,V riêng"],
  a:1, e:"Mỗi KV head phục vụ 14 ÷ 2 = 7 query head; query head h dùng KV head ⌊h ÷ 7⌋ → ⌊9 ÷ 7⌋ = 1. Việc cho cả nhóm dùng chung K,V (<code>enable_gqa</code> / <code>pack_gqa</code> / <code>repeat_kv</code>) chỉ xảy ra <i>lúc tính</i> attention; KV cache vẫn chỉ lưu 2 KV head: shape <code>(1, 2, số token, 64)</code> (notebook cell 9b, 9–10). Đáp án 4 sai: cả MHA lẫn GQA đều dùng KV head (MHA: mỗi query head một KV head riêng).",

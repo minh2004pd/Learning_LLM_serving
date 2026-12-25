@@ -90,6 +90,9 @@ if __name__ == "__main__":
     outdir = ch / "assets" / "dark"
     outdir.mkdir(exist_ok=True)
     for f in sorted((ch / "assets").glob("*.svg")):
+        if "<!-- no-auto-dark -->" in f.read_text()[:300]:
+            print("skip (tự sinh bản tối riêng)", f.name)   # vd heatmap: đảo độ sáng sẽ làm sai thang màu
+            continue
         (outdir / f.name).write_text(convert_svg(f.read_text()))
         print("wrote", outdir / f.name)
     dark_chart(ch)

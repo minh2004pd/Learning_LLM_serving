@@ -73,7 +73,7 @@
 <span class="pill p-est">Ước tính</span> tính toán gần đúng, dùng để định hướng, không phải số đo.</p>
 
 <!-- ============================================================ -->
-<div class="box fact"><p><b>Học theo 3 lớp:</b> <a href="slides.html">slide</a> để nắm ý chính bằng hình (31 slide, phím N xem ghi chú) → bài giảng này để hiểu sâu, có công thức và nguồn → <a href="lab/ch01_lab.html">notebook</a> + <a href="interactive/kv-cache.html">mô phỏng KV cache</a> + <a href="interactive/vram-calculator.html">máy tính VRAM</a> để tự làm và tự thấy.</p></div>
+<div class="box fact"><p><b>Học theo 3 lớp:</b> <a href="slides.html">slide</a> để nắm ý chính bằng hình (35 slide, phím N xem ghi chú) → bài giảng này để hiểu sâu, có công thức và nguồn → <a href="lab/ch01_lab.html">notebook</a> + <a href="interactive/kv-cache.html">mô phỏng KV cache</a> + <a href="interactive/vram-calculator.html">máy tính VRAM</a> để tự làm và tự thấy.</p></div>
 
 <h2 id="s1">1. Vấn đề và mục tiêu</h2>
 <h3>1.1 Vấn đề: chữ đầu tiên đến nhanh, cả câu trả lời thì chậm</h3>
@@ -161,10 +161,10 @@
 
 <h4>a) Head là gì, và vì sao cần nhiều head?</h4>
 <p>Một <b>head</b> (đầu attention) là một bản attention hoàn chỉnh nhưng làm việc trên một vector <b>nhỏ hơn</b>. Ở Qwen2.5-0.5B, vector hidden 896 số của mỗi token được chiếu thành <b>14 vector con, mỗi vector 64 số</b> (14 × 64 = 896). Mỗi vector con là “q của một head”. Số 64 gọi là <code>head_dim</code>.</p>
-<p>Vì sao không dùng một attention lớn 896 chiều? Vì mỗi head có trọng số riêng nên có thể học <b>chú ý tới một kiểu quan hệ khác nhau</b> (ví dụ minh họa: một head có thể để ý từ đứng ngay trước, head khác để ý chủ ngữ ở xa). Paper gốc mô tả: multi-head attention cho phép model cùng lúc lấy thông tin từ nhiều “không gian biểu diễn con” khác nhau ở nhiều vị trí khác nhau (<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>, mục 3.2.2). Mỗi head học gì cụ thể thì không được thiết kế sẵn — nó do huấn luyện quyết định.</p>
+<p>Vì sao không dùng một attention lớn 896 chiều? Vì mỗi head có trọng số riêng nên có thể học <b>chú ý tới một kiểu quan hệ khác nhau</b> (mục e, cuối phần này, có ví dụ đo thật trên Qwen2.5-0.5B: một head luôn nhìn token đứng ngay trước, một head giúp chép lại đoạn đã xuất hiện). Paper gốc mô tả: multi-head attention cho phép model cùng lúc lấy thông tin từ nhiều “không gian biểu diễn con” khác nhau ở nhiều vị trí khác nhau (<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>, mục 3.2.2). Mỗi head học gì cụ thể thì không được thiết kế sẵn — nó do huấn luyện quyết định.</p>
+<h4>b) Query head và KV head</h4>
 <p><b>Thiết kế gốc (MHA — multi-head attention):</b> mỗi head có <b>cả q, k, v riêng</b>, mỗi cái 64 số — 14 head thì có 14 bộ q, k, v. Các model mới cho <b>nhiều head dùng chung một bộ k, v</b> để tiết kiệm bộ nhớ. Vì vậy số head có q và số bộ k,v không còn bằng nhau, nên phải đếm riêng: <b>query head</b> và <b>KV head</b>.</p>
 
-<h4>b) Query head và KV head</h4>
 <ul>
   <li><b>Query head</b>: mỗi head có vector <b>q</b> riêng — câu hỏi riêng của head đó. Qwen2.5-0.5B có <b>14 query head</b> (<code>num_attention_heads = 14</code> trong config).</li>
   <li><b>KV head</b>: một cặp vector <b>k, v</b> mà các query head dùng để so khớp và lấy thông tin. Qwen2.5-0.5B chỉ có <b>2 KV head</b> (<code>num_key_value_heads = 2</code>).</li>
@@ -203,9 +203,85 @@ repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
   <tr><td><b>MQA</b> — multi-query attention</td><td>Mọi query head dùng chung 1 cặp K,V</td><td>1 ÷ số query head</td><td>Đề xuất trong <a href="https://arxiv.org/abs/1911.02150">Shazeer 2019</a></td></tr>
 </table>
 <p><b>Vì sao GQA quan trọng cho serving?</b> KV cache chỉ lưu KV head, nên nó tỉ lệ thuận với số KV head. Với Qwen2.5-0.5B: nếu là MHA (14 KV head), KV cache mỗi token = 2 (K và V) × 24 layer × 14 KV head × 64 head_dim × 2 byte (BF16) = 86 016 byte = 84 KiB; với GQA 2 KV head chỉ 12 KiB — nhỏ hơn đúng 7 lần. Cùng VRAM thì phục vụ được nhiều token / nhiều người hơn, và mỗi bước decode phải đọc ít dữ liệu hơn. Đánh đổi: các query head trong một nhóm phải dùng chung K,V, nên model có ít “bộ nhớ riêng” hơn cho từng head. Paper GQA báo cáo chất lượng gần MHA và tốc độ gần MQA (<a href="https://arxiv.org/abs/2305.13245">Ainslie et al. 2023</a>).</p>
-<div class="box warn"><p><b>Hiểu sai hay gặp:</b> (1) “GQA chép 1 cặp K,V cho cả nhóm nên các head trong nhóm giống nhau” — sai: mỗi query head vẫn có q riêng, nên hỏi khác nhau và ra kết quả khác nhau; chỉ “tài liệu” (K,V) là dùng chung. (2) “Có thể bật GQA cho một model MHA bằng cách sửa config” — sai: số KV head quyết định kích thước ma trận <code>k_proj</code>/<code>v_proj</code>; sửa config thì trọng số không còn khớp shape, không load được. Paper GQA chuyển checkpoint MHA bằng cách <b>gộp (lấy trung bình) các K,V head</b> của mỗi nhóm rồi <abbr class="t" title="uptraining: tiếp tục huấn luyện một checkpoint có sẵn sau khi đổi kiến trúc">huấn luyện thêm</abbr> với khoảng 5% compute ban đầu — và paper chỉ mô tả chiều <i>giảm</i> số KV head. (3) Tính KV cache bằng số query head (14) thay vì số KV head (2) — ra 84 KiB, sai 7 lần.</p></div>
+<div class="box warn"><p><b>Hiểu sai hay gặp:</b> (1) “GQA chép 1 cặp K,V cho cả nhóm nên các head trong nhóm giống nhau” — sai: mỗi query head vẫn có q riêng, nên hỏi khác nhau và ra kết quả khác nhau; chỉ “tài liệu” (K,V) là dùng chung. <span class="pill p-meas">Số đo</span> Lab 7 (mục 7 của output): ở layer 8, query head 7–13 cùng đọc KV head 1. Vậy mà chỉ head 7 nhìn token ngay trước (0.85); 6 head còn lại chỉ 0.02–0.22. Chung k, khác q → khác hẳn kiểu nhìn (mục e). Tự xem trong <a href="interactive/attention-heads.html">mô phỏng</a>: layer 8, bấm lần lượt head 7 → 13. (2) “Có thể bật GQA cho một model MHA bằng cách sửa config” — sai: số KV head quyết định kích thước ma trận <code>k_proj</code>/<code>v_proj</code>; sửa config thì trọng số không còn khớp shape, không load được. Paper GQA chuyển checkpoint MHA bằng cách <b>gộp (lấy trung bình) các K,V head</b> của mỗi nhóm rồi <abbr class="t" title="uptraining: tiếp tục huấn luyện một checkpoint có sẵn sau khi đổi kiến trúc">huấn luyện thêm</abbr> với khoảng 5% compute ban đầu — và paper chỉ mô tả chiều <i>giảm</i> số KV head. (3) Tính KV cache bằng số query head (14) thay vì số KV head (2) — ra 84 KiB, sai 7 lần.</p></div>
 <p><b>Ví dụ đời thường</b> (và chỗ nó sai): 14 sinh viên (query head) mỗi người có câu hỏi riêng; thư viện chỉ có 2 bộ tài liệu (KV head), mỗi bộ cho 7 người dùng chung. MHA = mỗi sinh viên một bộ riêng (tốn chỗ); MQA = cả lớp chung 1 bộ. Chỗ ví dụ sai: 2 bộ tài liệu <i>không</i> giống nhau — mỗi KV head là một phép chiếu khác nhau do huấn luyện học ra.</p>
 <div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/gqa-heads.html">mô phỏng query head ↔ KV head</a> — bấm vào từng query head để xem nó đọc KV head nào, đổi số KV head để thấy MHA → GQA → MQA và KV cache thay đổi theo.</p></div>
+
+<h4 id="head-examples">e) Ví dụ thật: mỗi head nhìn vào đâu?</h4>
+<p>Ở mục a, ta nói mỗi head có thể học một kiểu chú ý riêng. Giờ ta kiểm tra bằng số thật. <span class="pill p-meas">Số đo</span> Lab 7 (<code>lab/07_head_patterns.py</code>) cho Qwen2.5-0.5B đọc vài câu. Với mỗi head, lab ghi lại: token đang xét “nhìn” vào token nào, nhìn nhiều bao nhiêu. Model có 24 layer × 14 query head = <b>336 head</b>. Ta gọi tắt <b>L8H7</b> = layer 8, query head 7.</p>
+
+<div class="box fact"><p><b>Trước hết: con số trong mỗi ô màu là gì?</b> Nó chỉ dùng <b>q và k</b>, <b>chưa có v</b>. Attention của một head làm 2 bước:</p>
+<ol>
+  <li><b>Bước 1 — chấm điểm, ra trọng số.</b> Lấy q của token đang xét, nhân với k của từng token đứng trước nó (và chính nó). Chia cho √64 (64 = head_dim; chia để số không quá lớn, xem mục 5.1). Rồi qua softmax để thành <b>trọng số</b>: các số dương, cộng lại bằng 1. <b>Đây là con số được tô màu.</b></li>
+  <li><b>Bước 2 — lấy nội dung.</b> Nhân v của từng token với trọng số của nó, rồi cộng lại. Đó là đầu ra của head. Vậy “nhìn token i nhiều” nghĩa là: v của token i được nhân với hệ số lớn trong phép cộng này.</li>
+</ol>
+<p>Ví dụ thật, head L19H4, token đang xét là “are” trong câu “The keys to the old wooden cabinet are on the table.”:</p>
+<pre><code>token   | điểm q·k/√64 | trọng số (sau softmax)
+The     |   1.00       | 0.17
+keys    |   1.94       | 0.42   ← điểm cao nhất
+to      |   0.48       | 0.10
+the     |  -2.58       | 0.00
+old     |  -2.44       | 0.01
+wooden  |  -1.26       | 0.02
+cabinet |   0.73       | 0.13
+are     |   0.95       | 0.16   (chính nó)</code></pre>
+<p>Softmax làm chênh lệch lớn hơn. Điểm của “keys” chỉ hơn “cabinet” 1.21, nhưng trọng số gấp khoảng 3 lần, vì e<sup>1.21</sup> ≈ 3.4 (0.42 ÷ 0.13 ≈ 3.2; lệch chút vì đã làm tròn). <span class="pill p-meas">Số đo</span> Để chắc chắn, lab tự tính lại bước 1 từ <code>q_proj</code>, <code>k_proj</code> và <abbr class="t" title="Rotary Position Embedding: xoay q và k một góc theo vị trí của token, để model biết thứ tự">RoPE</abbr> (phép xoay q, k theo vị trí), rồi so với trọng số model trả ra: khớp hoàn toàn (chênh 0.0).</p></div>
+
+<figure><img src="assets/fig10_head_patterns.svg" alt="Heatmap trọng số attention thật của 3 head">
+<figcaption>Hình 6. Trọng số attention thật của 3 head (số đo lab 7). Mỗi hàng là một token đang xét; mỗi cột là token được nhìn; ô càng đậm, trọng số càng lớn. Ô trống phía trên đường chéo: token không được nhìn token đứng sau nó (causal). ① L8H7: hầu như hàng nào cũng nhìn token ngay trước. ② L9H13: 8 từ lặp lại 2 lần; ở lần 2, “chair” nhìn “music” (0.99) — từ đã đứng ngay sau “chair” ở lần 1. ③ L19H4: “are” nhìn chủ ngữ “keys” (0.42) nhiều hơn “cabinet” (0.13).</figcaption></figure>
+
+<p><b>Kiểu ① — L8H7 nhìn token ngay trước</b> (<abbr class="t" title="Head mà mỗi token chủ yếu nhìn token đứng ngay trước nó.">previous-token head</abbr>).</p>
+<ul>
+  <li><b>Thấy gì:</b> <span class="pill p-meas">Số đo</span> trung bình 0.85 trọng số rơi vào token ngay trước, ở cả 3 câu thử (có 1 câu tiếng Việt). Trung bình của cả 336 head chỉ 0.10. (Lab tính từ token thứ 3. Token thứ 2 chỉ có token đầu đứng trước, mà token đầu lại là “chỗ đổ” trọng số — xem attention sink ở dưới — nên sẽ làm điểm cao giả.)</li>
+  <li><b>Vì sao:</b> trên chuỗi token ngẫu nhiên, vô nghĩa, head này vẫn cho 0.89–0.92. Vậy nó không dựa vào nghĩa của từ, mà dựa vào <b>vị trí</b>. <span class="pill p-est">Suy luận</span> RoPE xoay q và k theo vị trí, nên q·k phụ thuộc vào khoảng cách giữa hai token (<a href="https://arxiv.org/abs/2104.09864">Su et al. 2021</a>). Head này đã học cách cho điểm cao nhất ở khoảng cách 1.</li>
+  <li><b>Để làm gì:</b> <span class="pill p-est">Suy luận</span> mỗi token biết token bên trái nó là gì. Điều này có ích khi tokenizer cắt một từ thành nhiều mảnh, ví dụ “hưu” thành “ h” + “ưu” (lab 7 in ra). <span class="pill p-meas">Số đo</span> Trên câu tiếng Việt này, hầu hết token đặt 0.83–0.99 vào token trước (ví dụ “ h” → “ nghỉ” 0.99). Riêng “ưu” chia đôi: 0.39 vào “ h”, 0.40 vào “ nghỉ”. Head không hoàn hảo; bạn có thể tự xem trong mô phỏng. Công dụng quan trọng hơn nằm ở kiểu ②.</li>
+</ul>
+
+<p><b>Kiểu ② — L9H13: <abbr class="t" title="Head thực hiện quy tắc [A][B] … [A] → [B]: gặp lại A thì nhìn vào B từng đứng sau A, để chép B ra (Olsson et al. 2022).">induction head</abbr>, chép lại đoạn đã gặp.</b> Quy tắc: nếu trước đó đã có “A rồi B”, thì khi gặp lại A, đoán tiếp theo là B.</p>
+<ul>
+  <li><b>Thấy gì:</b> <span class="pill p-meas">Số đo</span> lab đưa vào 30 token ngẫu nhiên, lặp lại 2 lần. Ở lần 2, L9H13 đặt 0.95–0.98 trọng số đúng vào “token đứng sau lần trước” (trung bình 336 head: 0.07). Ở Hình 6 ②: lần 1, head chưa có gì để tìm nên đổ hết trọng số vào token đầu. Lần 2, “chair” nhìn “music”.</li>
+  <li><b>Vì sao “chair” nhìn “music” chứ không nhìn “chair” cũ?</b> Theo cơ chế 2 bước mà <a href="https://arxiv.org/abs/2209.11895">Olsson et al. 2022</a> mô tả:
+    <ol>
+      <li>Ở layer trước, previous-token head (như L8H7) chép vào vector của “music” một thông tin: “token trước tôi là chair”.</li>
+      <li>Khi gặp “chair” lần 2, q của induction head có nghĩa là “tìm token có token trước là chair”. k của “music” khớp, vì đã mang thông tin ở bước 1. Nên trọng số rơi vào “music”.</li>
+    </ol></li>
+  <li><b>Kiểm tra cơ chế bằng thí nghiệm:</b> nếu cơ chế đúng, bỏ bước 1 thì bước 2 phải hỏng. <span class="pill p-meas">Số đo</span> Lab <abbr class="t" title="Tắt head = đặt đầu ra của head đó về 0, rồi đo lại. Đây là thí nghiệm nhân quả.">tắt</abbr> L8H7 (đặt đầu ra của nó về 0) rồi đo lại, trung bình 3 chuỗi ngẫu nhiên:
+<pre><code>tắt head              | L9H13 | L11H12 | L16H3 | đoán đúng token kế (lần 2)
+không tắt             | 0.97  | 0.96   | 0.98  | 83/87 = 95%
+L8H7                  | 0.12  | 0.14   | 0.86  | 70/87 = 80%
+L8H4 (đối chứng)      | 0.97  | 0.96   | 0.98  | 83/87 = 95%
+L8H3 (đối chứng)      | 0.96  | 0.95   | 0.97  | 80/87 = 92%
+L8H6 (đối chứng)      | 0.97  | 0.96   | 0.98  | 83/87 = 95%
+L8H7 + L1H9 + L0H11   | 0.11  | 0.13   | 0.85  | 65/87 = 75%</code></pre>
+    Tắt L8H7 thì L9H13 và L11H12 <b>sụp</b>. Tắt 3 head khác cùng layer (chọn ngẫu nhiên, để <abbr class="t" title="Phép thử giống hệt nhưng chỉ đổi 1 thứ, để so sánh.">đối chứng</abbr>) thì gần như không đổi. Vậy L9H13 và L11H12 thật sự cần L8H7 — khớp với cơ chế 2 bước. (L9H13 được chọn để vẽ Hình 6 vì nó giảm nhiều nhất; L11H12 cũng sụp, nên kết luận không chỉ dựa vào 1 head.)</li>
+  <li><b>Nhưng không phải induction head nào cũng vậy.</b> <span class="pill p-meas">Số đo</span> L16H3 chỉ giảm từ 0.98 xuống 0.86. Tắt thêm 2 previous-token head mạnh tiếp theo (L1H9, L0H11) thì vẫn còn 0.85.</li>
+  <li><span class="pill p-est">Suy luận</span> L16H3 lấy thông tin “token trước” từ chỗ khác, lab chưa tìm ra. Model vẫn đoán đúng 70/87 token, có thể nhờ L16H3 — một <b>đường dự phòng</b>. Lab chưa tắt L16H3 để kiểm tra điều này.</li>
+  <li><b>Để làm gì:</b> chép lại tên riêng, đoạn code, câu đã có trong prompt. Ở lần 1 của chuỗi ngẫu nhiên, model đoán đúng 0/84 token; ở lần 2, đúng 83/87. Với chuỗi 8 từ ở Hình 6, ở lần 2 model đoán đúng 6/7 từ kế tiếp (ví dụ sau “chair” đoán “music”). <span class="pill p-est">Suy luận</span> Khả năng đoán đúng này đến từ việc chép lại, vì nó chỉ xuất hiện khi đã có bản trước. Olsson et al. đưa ra bằng chứng sơ bộ và gián tiếp rằng induction head có thể là cơ chế chính của <abbr class="t" title="In-context learning: model làm tốt hơn nhờ thông tin hay ví dụ nằm ngay trong prompt, không cần huấn luyện lại.">in-context learning</abbr>. Bằng chứng mạnh (nhân quả) chỉ có ở model nhỏ chỉ có attention.</li>
+</ul>
+
+<p><b>Kiểu ③ — L19H4 nhìn về chủ ngữ. Đây là ví dụ <i>chưa chắc chắn</i>, và lý do đáng học.</b></p>
+<ul>
+  <li><b>Thấy gì:</b> <span class="pill p-meas">Số đo</span> trong câu ví dụ, “are” nhìn “keys” 0.42, chỉ nhìn “cabinet” 0.13, dù “cabinet” đứng gần hơn. Động từ “are” chia theo “keys” (số nhiều), không theo “cabinet”. Nên trông như head này “biết” chủ ngữ là gì.</li>
+  <li><b>Nhưng cách tìm ra head này có vấn đề.</b> Lab lọc trong 336 head, giữ head nào mà ở <i>cả 6 câu</i> thử, từ động từ nhìn nhiều nhất vào chủ ngữ. Chỉ 1 head qua lọc: L19H4. Vì 6 câu đó dùng để <b>chọn</b> head, việc “đúng 6/6” không còn là bằng chứng. <span class="pill p-meas">Số đo</span> Thử trên <b>4 câu mới</b>: chủ ngữ là token được nhìn nhiều nhất ở <b>2/4</b> câu (“man” 0.53, “cars” 0.44). Ở 2 câu kia, head nhìn “The” hoặc chính động từ nhiều hơn.</li>
+  <li><b>Kết luận:</b> L19H4 <i>có xu hướng</i> nhìn về chủ ngữ, nhưng không ổn định. Từ các token khác, nó cũng hay nhìn chủ ngữ (trung bình 0.29). <span class="pill p-est">Suy luận</span> Sau 19 layer phía trước (layer 0–18), k của “keys” có thể đã mang thông tin “đây là chủ ngữ”, nên dễ khớp với q. Lab chưa chứng minh điều này, và chưa chứng minh model dùng nó để chia động từ.</li>
+  <li><b>Bài học:</b> chọn ra “head đẹp nhất” từ hàng trăm head thì luôn tìm được một head trông đẹp, kể cả do may mắn. Phải kiểm tra lại trên dữ liệu mới, và tốt hơn nữa là tắt head đi như ở kiểu ②.</li>
+</ul>
+
+<p><b>Một hiện tượng nữa, quan trọng cho serving: <abbr class="t" title="Hiện tượng nhiều head dồn rất nhiều trọng số vào token đầu tiên, dù token đó không quan trọng về nghĩa (Xiao et al. 2023).">attention sink</abbr>.</b></p>
+<ul>
+  <li><b>Thấy gì:</b> <span class="pill p-meas">Số đo</span> từ layer 2 tới 23, trung bình <b>0.59</b> trọng số rơi vào <b>token đầu tiên</b> (đo trên 6 câu, token đầu là “The”, “In”, “Every”… — không quan trọng về nghĩa). Cả 3 induction head, khi đọc một câu tiếng Việt không có gì lặp lại, dồn 0.97–0.99 vào token đầu. Ở Hình 6 ②, 8 hàng đầu cũng vậy.</li>
+  <li><b>Vì sao:</b> softmax luôn cho tổng bằng 1. Head không thể “không nhìn gì”. Khi không có gì để tìm, trọng số phải rơi vào đâu đó. Token đầu là token duy nhất mà <i>mọi</i> token sau đều nhìn thấy, nên model học dùng nó làm “chỗ đổ”. <a href="https://arxiv.org/abs/2309.17453">Xiao et al. 2023</a> gọi đây là attention sink: token đầu được nhìn nhiều không phải vì nó quan trọng về nghĩa.</li>
+  <li><b>Hệ quả cho serving:</b> với hội thoại rất dài, một cách tiết kiệm VRAM là chỉ giữ K,V của các token gần nhất trong KV cache (KV cache: mục 3.6 ngay sau) (gọi là window attention). Xiao et al. cho thấy nếu bỏ luôn K,V của vài token đầu thì chất lượng sập; giữ lại chúng thì chất lượng phục hồi phần lớn. Cách này tên là StreamingLLM. Các chương về quản lý KV cache sẽ quay lại chuyện này.</li>
+</ul>
+
+<div class="box warn"><p><b>Đọc kết quả cho đúng:</b></p>
+<ul>
+  <li>Trọng số cho biết head <b>lấy thông tin từ đâu</b>, chưa cho biết model <b>dùng</b> thông tin đó làm gì. Trọng số attention không phải lúc nào cũng là lời giải thích đáng tin (<a href="https://arxiv.org/abs/1902.10186">Jain &amp; Wallace 2019</a>). Muốn biết head có cần không, phải tắt nó rồi đo lại, như ở kiểu ②.</li>
+  <li>Ba head trên được chọn ra vì nổi bật. Phần lớn head trông lộn xộn, hoặc chủ yếu nhìn token đầu.</li>
+  <li>Các kiểu head tương tự cũng đã được tìm thấy ở model BERT: head nhìn token kề bên, head nhìn tân ngữ của động từ… (<a href="https://arxiv.org/abs/1906.04341">Clark et al. 2019</a>).</li>
+  <li>Cách đo: lab dùng <code>attn_implementation="eager"</code> (cách tính attention từng bước bằng PyTorch thường) vì cách mặc định <abbr class="t" title="scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch, nhanh nhưng không trả ra ma trận trọng số">SDPA</abbr> không trả ra ma trận trọng số; và dùng FP32 để số chính xác hơn BF16.</li>
+</ul></div>
+<div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/attention-heads.html">mô phỏng “mỗi head nhìn vào đâu?”</a> có dữ liệu thật của cả 336 head. Chọn layer, chọn head, bấm vào một token để xem nó nhìn đâu. Thử: layer 8, bấm lần lượt head 7 → 13 (cùng một KV head) để thấy chúng nhìn khác nhau.</p></div>
 
 <h3>3.6 KV cache</h3>
 <p>Trong attention, mỗi token tạo ra 3 vector từ hidden state của nó: <b>q</b> (query — “tôi đang tìm gì”), <b>k</b> (key — “tôi chứa gì”), <b>v</b> (value — “thông tin tôi đưa ra”). Token mới so q của nó với k của mọi token trước để ra trọng số, rồi lấy trung bình có trọng số của các v.</p>
@@ -222,19 +298,19 @@ repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
 
 <h3>4.1 Bên trong một bước decode</h3>
 <figure><img src="assets/fig3_attention_kv.svg" alt="Attention với KV cache">
-<figcaption>Hình 6. Decode bước 1 của ví dụ thật: token thứ 8 (“ Việt”) đi vào một layer, một head. Nó chỉ tính q₈, k₈, v₈ của chính nó; k₁…k₇ và v₁…v₇ của 7 token prompt đã có trong cache từ lúc prefill. Trong model thật, việc này lặp lại ở cả 24 layer, và mỗi layer có nhiều head.</figcaption></figure>
+<figcaption>Hình 7. Decode bước 1 của ví dụ thật: token thứ 8 (“ Việt”) đi vào một layer, một head. Nó chỉ tính q₈, k₈, v₈ của chính nó; k₁…k₇ và v₁…v₇ của 7 token prompt đã có trong cache từ lúc prefill. Trong model thật, việc này lặp lại ở cả 24 layer, và mỗi layer có nhiều head.</figcaption></figure>
 <p><b>Ví dụ đời thường:</b> bạn là thư ký cuộc họp. Mỗi người phát biểu xong, bạn ghi vào sổ một dòng “chủ đề” (k) và một dòng “nội dung” (v). Khi người thứ 8 đặt câu hỏi (q₈), bạn dò cột chủ đề để xem phát biểu nào liên quan (q·k), rồi tổng hợp nội dung theo mức liên quan (Σ w·v). Bạn không cần mời 7 người trước phát biểu lại — sổ ghi chép chính là KV cache. Và bạn không cần ghi lại câu hỏi của họ (Q), vì không ai dùng lại câu hỏi cũ.</p>
 
 <div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/kv-cache.html">mô phỏng KV cache từng bước</a> — bấm “Bước tiếp” để xem token mới được tính q, k, v, cache dài thêm 1 cột, và bật “Không cache” để thấy phần tính lại thừa. Token và shape lấy từ output thật của notebook.</p></div>
 <h3>4.2 Có cache tiết kiệm được gì?</h3>
 <figure><img src="assets/fig4_cache_work.svg" alt="Không cache vs có cache">
-<figcaption>Hình 7. Mỗi ô là một token phải chạy qua các lớp tuyến tính (projection, MLP) của model. Không cache: 3+4+5+6 = 18 ô. Có cache: 3+1+1+1 = 6 ô.</figcaption></figure>
+<figcaption>Hình 8. Mỗi ô là một token phải chạy qua các lớp tuyến tính (projection, MLP) của model. Không cache: 3+4+5+6 = 18 ô. Có cache: 3+1+1+1 = 6 ô.</figcaption></figure>
 <p>Với prompt P token và sinh G token, không cache tốn khoảng P·G + G(G−1)/2 token-forward; có cache chỉ P + G − 1. Prompt 1000, sinh 500: 500 000 + 124 750 = <b>624 750</b> so với <b>1 499</b> — chênh khoảng 417 lần cho phần linear (projection, MLP). Lab 2 sẽ cho thấy một điều bất ngờ: trên laptop này, với prompt ngắn, khoảng chênh lệch về thời gian gần như bằng 0. Đọc mục 7 để biết vì sao.</p>
 <div class="box warn"><p><b>Đừng hiểu quá đà:</b> có cache rồi thì mỗi bước decode vẫn phải <b>đọc</b> K,V của tất cả token trước đó để tính attention. Chuỗi càng dài, bước decode càng chậm dần — chỉ là chậm dần tuyến tính chứ không bùng nổ như khi không có cache.</p></div>
 
 <h3>4.3 Sampling: từ logits ra token</h3>
 <figure><img src="assets/fig5_temperature.svg" alt="Temperature">
-<figcaption>Hình 8. Số thật từ Qwen2.5-0.5B với prompt “Hà Nội là thủ đô của” (lab 1, cell 6). Cùng logits, chỉ đổi T: xác suất của “ Việt” là 0.984 (T = 0.5), 0.562 (T = 1.0), 0.103 (T = 1.5).</figcaption></figure>
+<figcaption>Hình 9. Số thật từ Qwen2.5-0.5B với prompt “Hà Nội là thủ đô của” (lab 1, cell 6). Cùng logits, chỉ đổi T: xác suất của “ Việt” là 0.984 (T = 0.5), 0.562 (T = 1.0), 0.103 (T = 1.5).</figcaption></figure>
 <ul>
   <li><b>Greedy</b>: luôn chọn token có logit lớn nhất. Ổn định, lặp lại được, nhưng dễ lặp ý.</li>
   <li><b>Temperature T</b>: chia logits cho T trước <abbr class="t" title="Hàm biến danh sách điểm số thành xác suất: luôn dương và có tổng bằng 1.">softmax</abbr>. T &lt; 1 làm phân phối nhọn hơn; T &gt; 1 làm phẳng hơn.</li>
@@ -259,7 +335,7 @@ KV tổng = KV bytes / token × số token × số request</div>
 </ul>
 <p><b>Ví dụ tính tay — Qwen2.5-0.5B:</b> 2 × 24 × 2 × 64 × 2 = 12 288 byte = <b>12 <abbr class="t" title="1 KiB = 1024 byte, 1 MiB = 1024 KiB, 1 GiB = 1024 MiB. Khác KB/MB/GB hệ 10 (1 GB = 10⁹ byte). PyTorch báo theo hệ 1024.">KiB</abbr>/token</b>. Context 32 768 token → 384 MiB cho một request.</p>
 <figure><img src="assets/fig6_kv_size.svg" alt="KV cache theo model">
-<figcaption>Hình 9. So sánh KV cache mỗi token. Llama-2-7B (MHA) và Llama-3.1-8B (GQA) cùng 32 layer, head_dim 128, nhưng số KV head chênh 4 lần → KV cache chênh đúng 4 lần.</figcaption></figure>
+<figcaption>Hình 10. So sánh KV cache mỗi token. Llama-2-7B (MHA) và Llama-3.1-8B (GQA) cùng 32 layer, head_dim 128, nhưng số KV head chênh 4 lần → KV cache chênh đúng 4 lần.</figcaption></figure>
 
 <div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/vram-calculator.html">máy tính VRAM</a> — chọn model (Qwen2.5-0.5B/1.5B, Llama-3.1-8B, Llama-2-7B), đổi số token, số request, precision và xem weights + KV cache so với GPU 6 GB. Số tham số chính xác đọc từ header file safetensors trên Hugging Face.</p></div>
 <h3>5.3 Chi phí tính toán và đọc bộ nhớ <span class="pill p-est">ước tính bậc nhất</span></h3>
@@ -318,7 +394,9 @@ uv run python 02_generate_loop.py
 uv run python 03_prefill_vs_decode.py
 uv run python 04_kv_cache_memory.py
 uv run python 05_overhead_probe.py
-uv run python 06_logits_to_keep.py</code></pre>
+uv run python 06_logits_to_keep.py
+uv run python 07_head_patterns.py      # head nhìn vào đâu (mục 3.5 e) — FP32, ước tính ~2 GB weights
+uv run python make_head_figure.py      # vẽ Hình 6 + mô phỏng từ kết quả lab 7</code></pre>
 
 <h3>Lab 1 — Mổ xẻ một bước inference</h3>
 <p>Kết quả khi tôi chạy <span class="pill p-meas">số đo</span>:</p>
@@ -378,7 +456,7 @@ Kết quả:  Việt Nam, có nhiều địa điểm du lịch hấp dẫn. Tuy 
    4096 |      415.3 |          9864 |         70.72 |         14.1
 
 Đã lưu results/prefill_decode.csv và results/prefill_decode.png</code></pre>
-<figure><img src="results/prefill_decode.png" alt="Biểu đồ prefill decode"><figcaption>Hình 10. Số đo thật trên RTX 3060 Laptop (median của 3 lần chạy; decode lấy median của 32 bước). Trục x dạng log₂. Prompt là token ngẫu nhiên vì chỉ cần đo tốc độ.</figcaption></figure>
+<figure><img src="results/prefill_decode.png" alt="Biểu đồ prefill decode"><figcaption>Hình 11. Số đo thật trên RTX 3060 Laptop (median của 3 lần chạy; decode lấy median của 32 bước). Trục x dạng log₂. Prompt là token ngẫu nhiên vì chỉ cần đo tốc độ.</figcaption></figure>
 <p class="src">Xem bản tương tác (rê chuột để thấy từng số, có cả 2 lần đo): <a href="results/prefill_decode_interactive.html">biểu đồ Plotly</a>.</p>
 <p><b>Phân tích:</b></p>
 <ol>
@@ -419,9 +497,11 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
 (median 5 lần mỗi ô; logits BF16 = 2 byte; vocab = 151936 )</code></pre>
 <p><b>Kết luận từ số đo:</b> (1) Tính logits cho mọi vị trí làm prefill chậm thêm <b>1.22–1.30 lần</b>, vì phải tạo thêm tới 1187 MiB logits (4096 × 151 936 × 2 byte) rồi bỏ đi — các engine serving luôn chỉ tính hàng cuối. (2) Nhưng chỉ riêng phương pháp không giải thích hết: lần chạy này, cùng cách tính mọi vị trí như lab 3, prefill 4096 token chỉ mất <b>248 ms</b> so với 415 ms ở lab 3. Nghĩa là trên laptop này <b>dao động giữa các lần chạy có thể tới ~1.7 lần</b> (xung nhịp GPU/CPU thay đổi theo nhiệt độ, chế độ nguồn; lúc đo lab 3 GPU báo trạng thái nguồn P3, lúc ghi env.txt là P0 — chưa ghi lại trạng thái ở từng lần đo).</p>
 <div class="box fact"><p><b>Bài học đo lường.</b> Decode cũng dao động (46–49 ms ở notebook so với 55–71 ms ở script). Vì vậy: (a) so sánh hai cấu hình phải đo <b>trong cùng một lần chạy</b>, cùng phương pháp; (b) đo nhiều lần, báo median; (c) ghi điều kiện đo, kể cả trạng thái nguồn GPU; (d) chỉ kết luận khi khoảng chênh lớn hơn nhiều so với mức dao động (vd 2–3× so với 1× ở lab 2). Chương 3 sẽ cố định chế độ nguồn và ghi xung nhịp khi đo.</p></div>
+<h3>Lab 7 — Mỗi head nhìn vào đâu?</h3>
+<p>Kết quả và cách đọc đã trình bày ở <a href="#head-examples">mục 3.5 e</a>. Output đầy đủ: <code>results/lab7_heads.txt</code>; dữ liệu cho Hình 6 và mô phỏng: <code>results/lab7_heads.json</code>. Lab gồm 8 phần: (1) tìm previous-token head, (2) tìm induction head, (3) tìm head nhìn về chủ ngữ và kiểm tra trên 4 câu mới, (4) đo attention sink, (5) tự tính lại trọng số từ q và k, (6) tắt head để kiểm tra nhân quả, (7) so các head cùng nhóm GQA, (8) chuỗi 8 từ dùng trong Hình 6.</p>
 <h3>Việc bạn cần tự làm</h3>
 <ol>
-  <li>Chạy cả 6 lab trên máy bạn. Đặt số của bạn cạnh số trong bài — lệch 10–30% là bình thường (nhiệt độ, chế độ nguồn, phiên bản driver). Nếu lệch gấp nhiều lần, tìm nguyên nhân (đã cắm sạc chưa? GPU có đang ở chế độ tiết kiệm điện?).</li>
+  <li>Chạy cả 7 lab trên máy bạn. Đặt số của bạn cạnh số trong bài — lệch 10–30% là bình thường (nhiệt độ, chế độ nguồn, phiên bản driver). Nếu lệch gấp nhiều lần, tìm nguyên nhân (đã cắm sạc chưa? GPU có đang ở chế độ tiết kiệm điện?).</li>
   <li>Trong <code>01_anatomy.py</code>, đổi câu prompt sang tiếng Anh có cùng ý nghĩa. Số token thay đổi thế nào? Điều đó ảnh hưởng gì tới chi phí của người dùng tiếng Việt?</li>
   <li>Trong <code>02_generate_loop.py</code>, tăng <code>N_NEW</code> lên 128, 256. Thời gian “không cache” tăng theo kiểu gì so với “có cache”? Vẽ biểu đồ.</li>
   <li>Đổi <code>MODEL_ID</code> trong <code>common.py</code> sang <code>Qwen/Qwen2.5-1.5B-Instruct</code> (~3.1 GB BF16, vẫn vừa 6 GB). Chạy lab 3. Decode chậm đi khoảng bao nhiêu lần? So với tỉ lệ kích thước weights (≈3.1×) thì sao? Ghi lại giả thuyết của bạn — chúng ta sẽ kiểm chứng ở Chương 3.</li>
@@ -471,7 +551,7 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
 
 <!-- ============================================================ -->
 <h2 id="s10">10. Kiểm tra kiến thức</h2>
-<p>Làm quiz tương tác: <a href="quiz.html"><b>quiz.html</b></a> (14 câu, có giải thích).</p>
+<p>Làm quiz tương tác: <a href="quiz.html"><b>quiz.html</b></a> (16 câu, có giải thích).</p>
 <h3>Câu hỏi phỏng vấn thường gặp</h3>
 <details><summary>“Giải thích KV cache trong 30 giây.”</summary>
 <p>Trong decoder, K và V của một token không đổi sau khi tính, vì attention là causal. Nên khi sinh token mới, ta lưu K,V của các token trước ở mọi layer và chỉ tính K,V cho token mới. Nhờ vậy mỗi bước decode chỉ xử lý 1 token thay vì cả chuỗi. Đổi lại tốn VRAM tăng tuyến tính theo số token và số request: 2 × layer × KV head × head_dim × byte mỗi token.</p></details>
@@ -485,7 +565,7 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
 <!-- ============================================================ -->
 <h2 id="s11">11. Tổng kết chương</h2>
 <figure><img src="assets/fig7_concept_map.svg" alt="Sơ đồ tổng hợp chương 1">
-<figcaption>Hình 11. Sơ đồ tổng hợp: Request đi qua Prefill (tạo KV cache, quyết định TTFT) rồi Decode (đọc + ghi thêm KV cache, mỗi bước gọi sampling, quyết định TPOT); KV cache chiếm VRAM theo công thức; cả TTFT và TPOT phải đo đúng cách (thanh dưới cùng).</figcaption></figure>
+<figcaption>Hình 12. Sơ đồ tổng hợp: Request đi qua Prefill (tạo KV cache, quyết định TTFT) rồi Decode (đọc + ghi thêm KV cache, mỗi bước gọi sampling, quyết định TPOT); KV cache chiếm VRAM theo công thức; cả TTFT và TPOT phải đo đúng cách (thanh dưới cùng).</figcaption></figure>
 <div class="box key">
 <p><b>5 điều bắt buộc nhớ</b></p>
 <ol>
@@ -590,6 +670,14 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
   <tr><td><b>Quantize / quantization</b></td><td>Lưu số với ít bit hơn (vd 16 bit → 8 hoặc 4 bit) để giảm bộ nhớ, đổi lại sai số. Học ở Chương 4.</td></tr>
   <tr><td><b>Chunked prefill</b></td><td>Chia prompt dài thành nhiều đoạn để prefill từng đoạn, giảm đỉnh activation và không chặn request khác. Học ở Chương 7.</td></tr>
   <tr><td><b>RAG</b></td><td>Retrieval-Augmented Generation: tìm tài liệu liên quan rồi nhét vào prompt để model trả lời dựa trên đó. Làm prompt dài ra.</td></tr>
+  <tr><td><b>Trọng số attention</b></td><td>w = softmax(q·k/√d): token đang hỏi chia 100% sự chú ý cho các token trước nó và chính nó. Chỉ dùng q và k; v dùng ở bước sau (đầu ra = Σ w × v).</td></tr>
+  <tr><td><b>Heatmap</b></td><td>Bảng màu: mỗi ô là một con số, màu càng đậm số càng lớn. Ở mục 3.5 e: hàng = token đang hỏi, cột = token được nhìn.</td></tr>
+  <tr><td><b>Previous-token head</b></td><td>Head mà mỗi token chủ yếu nhìn token đứng ngay trước nó. Ở Qwen2.5-0.5B: L8H7 (0.85).</td></tr>
+  <tr><td><b>Induction head</b></td><td>Head thực hiện quy tắc [A][B] … [A] → [B]: gặp lại A thì nhìn vào B từng đứng sau A, để chép B ra (Olsson et al. 2022).</td></tr>
+  <tr><td><b>Attention sink</b></td><td>Hiện tượng nhiều head dồn rất nhiều trọng số vào token đầu tiên dù nó không quan trọng về nghĩa. Giữ K,V của token đầu khi cắt KV cache giúp model không sập (StreamingLLM, Xiao et al. 2023).</td></tr>
+  <tr><td><b>Window attention / StreamingLLM</b></td><td>Window attention: chỉ giữ K,V của các token gần nhất trong KV cache để tiết kiệm bộ nhớ. StreamingLLM: giữ thêm K,V của vài token đầu (attention sink) để model không sập khi hội thoại rất dài.</td></tr>
+  <tr><td><b>Tắt head (ablation)</b></td><td>Đặt đầu ra của một head về 0 rồi đo lại, để biết head đó có thật sự cần cho một hành vi hay không — thí nghiệm nhân quả, khác với chỉ nhìn trọng số.</td></tr>
+  <tr><td><b>In-context learning</b></td><td>Model làm tốt hơn nhờ thông tin hoặc ví dụ nằm ngay trong prompt, không cần huấn luyện lại.</td></tr>
   <tr><td><b>nvidia-smi</b></td><td>Công cụ dòng lệnh của NVIDIA, xem GPU đang dùng bao nhiêu VRAM, xung nhịp, nhiệt độ, tiến trình nào đang chạy.</td></tr>
 </table>
 
@@ -601,6 +689,11 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
   <li>Kaplan et al., 2020 — <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a>. Phương trình 2.2: chi phí forward ≈ 2N (mục 5.3).</li>
   <li>Pope et al., 2022 — <a href="https://arxiv.org/abs/2211.05102">Efficiently Scaling Transformer Inference</a>. Chi phí prefill/decode, decode batch nhỏ bị chi phối bởi thời gian đọc weights (mục 3.4, 4.3).</li>
   <li>Ainslie et al., 2023 — <a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a> (mục 3.5, 5.2, câu hỏi phỏng vấn).</li>
+  <li>Clark et al., 2019 — <a href="https://arxiv.org/abs/1906.04341">What Does BERT Look At? An Analysis of BERT's Attention</a>. Head chuyên biệt: nhìn vị trí kề bên, tân ngữ của động từ, từ đồng chỉ (mục 3.5 e).</li>
+  <li>Olsson et al., 2022 — <a href="https://arxiv.org/abs/2209.11895">In-context Learning and Induction Heads</a>. Induction head [A][B] … [A] → [B] (mục 3.5 e).</li>
+  <li>Xiao et al., 2023 — <a href="https://arxiv.org/abs/2309.17453">Efficient Streaming Language Models with Attention Sinks</a> (StreamingLLM, mục 3.5 e).</li>
+  <li>Jain &amp; Wallace, 2019 — <a href="https://arxiv.org/abs/1902.10186">Attention is not Explanation</a>. Giới hạn khi đọc trọng số attention như lời giải thích (mục 3.5 e).</li>
+  <li>Su et al., 2021 — <a href="https://arxiv.org/abs/2104.09864">RoFormer: Enhanced Transformer with Rotary Position Embedding</a>. RoPE: q·k phụ thuộc khoảng cách tương đối (mục 3.5 e).</li>
   <li>Kwon et al., 2023 — <a href="https://arxiv.org/abs/2309.06180">Efficient Memory Management for Large Language Model Serving with PagedAttention</a> (vLLM). Đọc trước phần 2–3 về KV cache.</li>
 </ul>
 <h3>Tài liệu chính thức</h3>

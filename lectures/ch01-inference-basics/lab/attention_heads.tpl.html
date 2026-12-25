@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mô phỏng: mỗi head nhìn vào đâu? — Chương 1</title>
+<!-- File này được sinh bởi lab/make_head_figure.py từ lab/attention_heads.tpl.html + results/lab7_heads.json. Đừng sửa tay. -->
+<style>
+  :root{--deck:#0B1422;--bg:#14243A;--panel:#1B3050;--line:#2B4568;--ink:#F3F5F8;--mute:#A9B8CC;--blue:#3478F6;--blue-ink:#7FAAF9;--teal:#19A88A;--teal-ink:#4FD1B2;--hi:#FB923C;--warn:#F5A524}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--deck);color:var(--ink);font:16px/1.55 "Inter","Segoe UI",Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
+  a{color:var(--blue-ink)}
+  h1{font-size:26px;margin:4px 0}
+  .sub{color:var(--mute);margin:0 0 12px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+  select,button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+  button:hover,select:hover{border-color:var(--blue)}
+  button.on{background:var(--blue);border-color:var(--blue)}
+  .hb{width:40px;padding:6px 0;border-width:2px}
+  .hb.g0{border-color:var(--blue-ink)} .hb.g1{border-color:var(--teal-ink)}
+  .hb.on.g1{background:var(--teal);border-color:var(--teal)}
+  input[type=range]{width:260px;accent-color:var(--blue)}
+  .panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:12px;align-items:start}
+  .lbl{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+  .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .stat div{background:var(--panel);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--mute)}
+  .stat b{display:block;font-family:"JetBrains Mono",Consolas,monospace;font-size:20px;color:var(--ink)}
+  .note{background:#2a2410;border-left:4px solid var(--warn);border-radius:8px;padding:10px 12px;font-size:14.5px;margin-top:12px}
+  .src{color:var(--mute);font-size:13.5px;margin-top:14px}
+  svg text{font-family:"Inter","Segoe UI",Arial,sans-serif}
+  svg .tk{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="font-size:14px"><a href="../../../index.html">Trang chủ</a> · <a href="../lecture.html#head-examples">Bài giảng mục 3.5</a> · <a href="../slides.html">Slide</a> · <a href="gqa-heads.html">Mô phỏng query head ↔ KV head</a></div>
+  <h1>Mô phỏng: mỗi head nhìn vào đâu?</h1>
+  <p class="sub">Đây là <b>trọng số attention thật</b> của Qwen2.5-0.5B (24 layer × 14 query head = 336 head), đo trên laptop bằng <span class="mono">lab/07_head_patterns.py</span>. Mỗi ô là <b>trọng số</b> w = softmax(q·k/√64): chỉ dùng q của token đang hỏi và k của token được nhìn, <b>chưa có v</b>; mỗi hàng cộng lại = 1. Sau đó đầu ra của head = Σ w × v, nên “nhìn token i” = lấy về phần lớn nội dung v của token i. Chọn ví dụ, layer, head. Bấm vào một token bên phải để xem nó nhìn vào đâu.</p>
+
+  <div class="bar"><b style="color:var(--mute);font-size:14px">Ví dụ:</b> <select id="ex"></select>
+    <b style="color:var(--mute);font-size:14px;margin-left:10px">Head tìm được ở lab 7:</b> <span id="presets"></span></div>
+  <div class="bar"><b style="color:var(--mute);font-size:14px">Layer</b> <input type="range" id="layer" min="0" max="23" value="8"> <span class="mono" id="lval"></span></div>
+  <div class="bar"><b style="color:var(--mute);font-size:14px">Query head</b> <span id="heads"></span></div>
+  <div style="font-size:13.5px;color:var(--mute)">Viền <span style="color:var(--blue-ink)">xanh dương</span>: head 0–6 dùng chung KV head 0 · viền <span style="color:var(--teal-ink)">xanh lục</span>: head 7–13 dùng chung KV head 1 (GQA). Thử so 2 head cùng nhóm: chung K,V nhưng q khác nên kiểu nhìn khác nhau.</div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="lbl" id="hmlbl"></div>
+      <svg id="hm" width="100%" viewBox="0 0 520 520"></svg>
+    </div>
+    <div class="panel">
+      <div class="lbl" id="arclbl"></div>
+      <svg id="arc" width="100%" viewBox="0 0 460 520"></svg>
+      <div class="stat">
+        <div>Token này nhìn nhiều nhất<b id="top"></b></div>
+        <div>Head này, cả câu: nhìn token ngay trước (từ token thứ 3)<b id="sprev"></b></div>
+        <div>Head này, cả câu: nhìn token đầu tiên<b id="ssink"></b></div>
+        <div>Head này, cả câu: nhìn chính mình<b id="sself"></b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note"><b>Đọc cho đúng:</b> (1) Trọng số attention cho biết head <i>lấy thông tin từ đâu</i>, chưa chứng minh head đó <i>dùng</i> thông tin để làm gì (xem <a href="https://arxiv.org/abs/1902.10186">Jain &amp; Wallace 2019</a>). (2) Phần lớn head trông “lộn xộn” hoặc dồn trọng số vào token đầu (attention sink, <a href="https://arxiv.org/abs/2309.17453">Xiao et al. 2023</a>); chỉ một số head có kiểu rõ ràng. (3) Kết luận về một head chỉ đáng tin khi lặp lại trên câu mới. Ví dụ head ③ đúng ở 6 câu dùng để chọn nó, nhưng chỉ đúng 2/4 câu mới — bằng chứng yếu.</div>
+  <p class="src">Số đo: <span class="mono">results/lab7_heads.txt</span>. Trọng số được làm tròn tới 0.01. Model <span class="mono">Qwen/Qwen2.5-0.5B-Instruct</span>, <span class="mono">attn_implementation="eager"</span>, FP32. Nguồn đọc thêm: <a href="https://arxiv.org/abs/1906.04341">Clark et al. 2019</a> (head chuyên biệt trong BERT), <a href="https://arxiv.org/abs/2209.11895">Olsson et al. 2022</a> (induction head).</p>
+</div>
+<script>
+const D = /*DATA*/null;
+const RAMP = [[0,"#1a2332"],[0.25,"#1e4b8f"],[0.6,"#3478f6"],[1,"#cfe1ff"]];
+const PRESET = {previous_token:"① nhìn token trước", induction:"② induction", subject:"③ nhìn chủ ngữ (chưa chắc)"};
+const PRESET_EX = {previous_token:"subject", subject:"subject", induction:"repeat"};
+let ex = 0, L = 8, H = 7, q = null;
+const $ = id => document.getElementById(id);
+const hex = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
+function color(w){ for(let i=0;i<RAMP.length-1;i++){ const [p0,c0]=RAMP[i],[p1,c1]=RAMP[i+1];
+  if(w<=p1){ const t=(w-p0)/(p1-p0), a=hex(c0), b=hex(c1); return `rgb(${a.map((x,k)=>Math.round(x+(b[k]-x)*t)).join(",")})`; } } return RAMP.at(-1)[1]; }
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"⏎").trim() || "␣";
+const E = () => D.examples[ex];
+const W = () => E().attn[L][H];          // W()[qi][ki], đơn vị %
+
+D.examples.forEach((e,i) => $("ex").add(new Option(e.label + ` (${e.tokens.length} token)`, i)));
+for (const [k, lab] of Object.entries(PRESET)) {
+  const b = document.createElement("button"); b.textContent = `${lab}: ${D.heads_found[k]}`; b.style.marginRight = "6px";
+  b.onclick = () => { const [l,h] = D.heads_found[k].slice(1).split("H").map(Number);
+    ex = D.examples.findIndex(e => e.id === PRESET_EX[k]); L = l; H = h;
+    const e = E(); q = e.query ?? (k === "induction" ? e.tokens.length/2 + 3 : null); sync(); };
+  $("presets").append(b);
+}
+for (let h = 0; h < 14; h++) { const b = document.createElement("button"); b.className = "hb " + (h < 7 ? "g0" : "g1");
+  b.textContent = h; b.onclick = () => { H = h; draw(); }; $("heads").append(b); }
+$("ex").onchange = e => { ex = +e.target.value; q = null; draw(); };
+$("layer").oninput = e => { L = +e.target.value; draw(); };
+function sync(){ $("ex").value = ex; $("layer").value = L; draw(); }
+
+function draw(){
+  const e = E(), n = e.tokens.length, A = W();
+  if (q === null || q >= n) q = e.query ?? n - 1;
+  $("lval").textContent = `L${L}`;
+  [...$("heads").children].forEach((b,h) => b.classList.toggle("on", h === H));
+  $("hmlbl").textContent = `Heatmap L${L}H${H} — hàng = token hỏi, cột = token được nhìn`;
+  // heatmap
+  const pad = 92, cell = Math.min(26, (520 - pad - 8) / n);
+  let s = "";
+  e.tokens.forEach((t,k) => {
+    s += `<text transform="translate(${pad + k*cell + cell/2 + 4},${pad - 6}) rotate(-60)" font-size="11.5" fill="${k===q?"#FB923C":"#A9B8CC"}">${esc(t)}</text>`;
+    s += `<text class="tk" data-q="${k}" x="${pad - 6}" y="${pad + k*cell + cell/2 + 4}" text-anchor="end" font-size="11.5" fill="${k===q?"#FB923C":"#A9B8CC"}" font-weight="${k===q?700:400}">${esc(t)}</text>`;
+  });
+  for (let r = 0; r < n; r++) for (let c = 0; c <= r; c++)
+    s += `<rect class="tk" data-q="${r}" x="${pad + c*cell}" y="${pad + r*cell}" width="${cell-1}" height="${cell-1}" fill="${color(A[r][c]/100)}"><title>${esc(e.tokens[r])} → ${esc(e.tokens[c])}: ${(A[r][c]/100).toFixed(2)}</title></rect>`;
+  s += `<rect x="${pad-1}" y="${pad + q*cell - 1}" width="${(q+1)*cell+1}" height="${cell+1}" fill="none" stroke="#FB923C" stroke-width="2"/>`;
+  $("hm").setAttribute("viewBox", `0 0 520 ${pad + n*cell + 8}`); $("hm").innerHTML = s;
+  // arc view: cột trái = token hỏi, cột phải = token được nhìn
+  const rowH = Math.min(26, 500 / n), x1 = 150, x2 = 310;
+  let a = `<text x="${x1}" y="12" text-anchor="end" font-size="12" fill="#A9B8CC">token hỏi</text><text x="${x2}" y="12" font-size="12" fill="#A9B8CC">token được nhìn</text>`;
+  const y = k => 30 + k*rowH + rowH/2;
+  for (let c = 0; c <= q; c++) { const w = A[q][c]/100; if (w < 0.01) continue;
+    a += `<path d="M${x1+6} ${y(q)} C ${(x1+x2)/2} ${y(q)}, ${(x1+x2)/2} ${y(c)}, ${x2-6} ${y(c)}" stroke="#7FAAF9" stroke-opacity="${0.25 + 0.75*w}" stroke-width="${1 + 14*w}" fill="none"/>`;
+    a += `<text x="${x2 + 70}" y="${y(c)+4}" font-size="12" fill="#A9B8CC" class="mono">${w.toFixed(2)}</text>`; }
+  e.tokens.forEach((t,k) => {
+    a += `<text class="tk" data-q="${k}" x="${x1}" y="${y(k)+4}" text-anchor="end" font-size="13" fill="${k===q?"#FB923C":"#F3F5F8"}" font-weight="${k===q?700:400}" opacity="${k===q?1:0.75}">${esc(t)}</text>`;
+    a += `<text x="${x2}" y="${y(k)+4}" font-size="13" fill="${k>q?"#4b5a70":"#F3F5F8"}">${esc(t)}</text>`;
+  });
+  $("arc").setAttribute("viewBox", `0 0 460 ${30 + n*rowH + 8}`); $("arc").innerHTML = a;
+  $("arclbl").textContent = `Token “${esc(e.tokens[q])}” (vị trí ${q}) nhìn vào đâu? Bấm token khác để đổi`;
+  const best = A[q].indexOf(Math.max(...A[q]));
+  $("top").textContent = `“${esc(e.tokens[best])}” ${(A[q][best]/100).toFixed(2)}`;
+  const mean = (f, r0 = 1) => { let t = 0; for (let r = r0; r < n; r++) t += f(r); return (t / (n-r0) / 100).toFixed(2); };
+  $("sprev").textContent = mean(r => A[r][r-1], 2);   // từ hàng 2: hàng 1 chỉ có token 0 đứng trước, mà token 0 là sink → điểm cao giả
+  $("ssink").textContent = mean(r => A[r][0]);
+  $("sself").textContent = mean(r => A[r][r]);
+  document.querySelectorAll(".tk").forEach(el => el.onclick = () => { q = +el.dataset.q; draw(); });
+}
+sync();
+</script>
+</body>
+</html>
