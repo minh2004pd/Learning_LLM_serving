@@ -1,0 +1,6 @@
+ prompt | mọi vị trí (ms) | chỉ vị trí cuối (ms) |  chênh | logits bỏ đi (MiB)
+   1024 |            68.0 |                 52.2 |  1.30x |      297
+   2048 |           121.2 |                 99.6 |  1.22x |      594
+   4096 |           247.6 |                201.7 |  1.23x |     1187
+
+(median 5 lần mỗi ô; logits BF16 = 2 byte; vocab = 151936 )

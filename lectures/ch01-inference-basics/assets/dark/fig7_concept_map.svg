@@ -1,0 +1,62 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16"><rect width="960" height="640" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="20" y="30" font-weight="700" font-size="18" fill="#d5ddf0">Chương 1 trong một hình: các khái niệm và quan hệ giữa chúng</text>
+<rect x="392" y="54" width="176" height="68" rx="12" fill="#17222c" stroke="#51637b" stroke-width="2"/>
+<text x="480" y="81" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">Request</text>
+<text x="480" y="106" text-anchor="middle" font-size="15.5" fill="#aab8cc">prompt → token id</text>
+<rect x="88" y="166" width="264" height="68" rx="12" fill="#0c2445" stroke="#094dcb" stroke-width="2"/>
+<text x="220" y="193" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">Prefill</text>
+<text x="220" y="218" text-anchor="middle" font-size="15.5" fill="#aab8cc">cả prompt, 1 lần, song song</text>
+<rect x="630" y="166" width="220" height="68" rx="12" fill="#0c2445" stroke="#094dcb" stroke-width="2"/>
+<text x="740" y="193" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">Decode</text>
+<text x="740" y="218" text-anchor="middle" font-size="15.5" fill="#aab8cc">1 token / lần, tuần tự</text>
+<rect x="25" y="291" width="170" height="68" rx="12" fill="#17222c" stroke="#51637b" stroke-width="2"/>
+<text x="110" y="318" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">TTFT</text>
+<text x="110" y="343" text-anchor="middle" font-size="15.5" fill="#aab8cc">chờ chữ đầu tiên</text>
+<rect x="267" y="291" width="246" height="68" rx="12" fill="#114e41" stroke="#57e6c8" stroke-width="2"/>
+<text x="390" y="318" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">KV cache</text>
+<text x="390" y="343" text-anchor="middle" font-size="15.5" fill="#aab8cc">K,V mọi token × mọi layer</text>
+<rect x="558" y="291" width="193" height="68" rx="12" fill="#17222c" stroke="#51637b" stroke-width="2"/>
+<text x="655" y="318" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">TPOT</text>
+<text x="655" y="343" text-anchor="middle" font-size="15.5" fill="#aab8cc">khoảng giữa 2 token</text>
+<rect x="780" y="291" width="170" height="68" rx="12" fill="#17222c" stroke="#51637b" stroke-width="2"/>
+<text x="865" y="318" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">Sampling</text>
+<text x="865" y="343" text-anchor="middle" font-size="15.5" fill="#aab8cc">logits → 1 token</text>
+<rect x="223" y="411" width="334" height="68" rx="12" fill="#114e41" stroke="#57e6c8" stroke-width="2"/>
+<text x="390" y="438" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">VRAM</text>
+<text x="390" y="463" text-anchor="middle" font-size="15.5" fill="#aab8cc">2·layer·KV head·head_dim·byte·token</text>
+<rect x="30" y="521" width="900" height="68" rx="12" fill="#17222c" stroke="#51637b" stroke-width="2"/>
+<text x="480" y="548" text-anchor="middle" font-weight="700" font-size="18" fill="#d5ddf0">Đo đúng TTFT và TPOT</text>
+<text x="480" y="573" text-anchor="middle" font-size="15.5" fill="#aab8cc">synchronize GPU · warm-up · lặp nhiều lần, báo median · ghi điều kiện đo</text>
+<path d="M397 124L303 164" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="296" y="132" width="108" height="23" rx="5" fill="#111827"/>
+<text x="350" y="149" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">đi qua trước</text>
+<path d="M356 200L626 200" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="425" y="188" width="132" height="23" rx="5" fill="#111827"/>
+<text x="491" y="205" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">rồi chuyển sang</text>
+<path d="M187 237L143 288" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="119" y="250" width="92" height="23" rx="5" fill="#111827"/>
+<text x="165" y="268" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">quyết định</text>
+<path d="M269 236L341 289" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="275" y="250" width="60" height="23" rx="5" fill="#111827"/>
+<text x="305" y="268" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">tạo ra</text>
+<path d="M641 235L489 290" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="503" y="250" width="124" height="23" rx="5" fill="#111827"/>
+<text x="565" y="268" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">đọc + ghi thêm</text>
+<path d="M715 237L680 288" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="652" y="250" width="92" height="23" rx="5" fill="#111827"/>
+<text x="698" y="268" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">quyết định</text>
+<path d="M777 237L828 288" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="748" y="250" width="108" height="23" rx="5" fill="#111827"/>
+<text x="802" y="268" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">mỗi bước gọi</text>
+<path d="M390 363L390 407" stroke="#96a4b8" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="364" y="373" width="52" height="23" rx="5" fill="#111827"/>
+<text x="390" y="390" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">chiếm</text>
+<path d="M110 363L110 517" stroke="#96a4b8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="76" y="428" width="68" height="23" rx="5" fill="#111827"/>
+<text x="110" y="445" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">đo bằng</text>
+<path d="M655 363L655 517" stroke="#96a4b8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="621" y="428" width="68" height="23" rx="5" fill="#111827"/>
+<text x="655" y="445" text-anchor="middle" font-size="15" fill="#aab5c5" font-style="italic">đo bằng</text>
+<text x="20" y="612" fill="#acb6c3" font-size="14">Xanh dương = 2 giai đoạn của một request · Xanh ngọc = KV cache và bộ nhớ nó chiếm · Đọc: “A → (quan hệ) → B”.</text>
+<text x="20" y="632" fill="#acb6c3" font-size="14">VRAM của KV cache = 2 (K và V) × số layer × số KV head × head_dim × số byte mỗi số × số token.</text>
+</svg>

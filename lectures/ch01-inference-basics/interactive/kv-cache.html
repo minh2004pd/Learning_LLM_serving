@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mô phỏng KV cache từng bước — Chương 1</title>
+<style>
+  :root{--deck:#0B1422;--bg:#14243A;--panel:#1B3050;--line:#2B4568;--ink:#F3F5F8;--mute:#A9B8CC;--blue:#3478F6;--blue-ink:#7FAAF9;--teal:#19A88A;--teal-ink:#4FD1B2;--red:#F06A6A;--warn:#F5A524}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--deck);color:var(--ink);font:16px/1.55 "Inter","Segoe UI",Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
+  a{color:var(--blue-ink)}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--mute);margin:0 0 14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px}
+  button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 14px;cursor:pointer}
+  button:hover{border-color:var(--blue)} button.primary{background:var(--blue);border-color:var(--blue)}
+  .mode{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-left:auto}
+  .mode button{border:0;border-radius:0} .mode button.on{background:var(--teal)} .mode button.on.nc{background:var(--red)}
+  .panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  svg text{font-family:"Inter","Segoe UI",Arial,sans-serif}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:14px}
+  .explain h3{margin:0 0 6px;font-size:18px} .explain p{margin:0 0 8px}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat div{background:var(--panel);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-family:"JetBrains Mono",Consolas,monospace;font-size:22px}
+  .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--mute);font-size:14px;margin-top:8px}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+  .src{color:var(--mute);font-size:13.5px;margin-top:14px}
+  kbd{background:var(--panel);border-radius:4px;padding:0 5px;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="font-size:14px"><a href="../../../index.html">Trang chủ</a> · <a href="../lecture.html">Bài giảng Chương 1</a> · <a href="../slides.html">Slide</a></div>
+  <h1>Mô phỏng: KV cache lớn dần qua từng bước sinh token</h1>
+  <p class="sub">Request thật: prompt “Hà Nội là thủ đô của” (7 token) với Qwen2.5-0.5B, greedy. Token và shape lấy từ output thật của notebook (cell 2, 8, 9, 10). Mỗi cột = 1 token; hình vẽ 1 layer — model thật lặp lại y hệt ở cả 24 layer.</p>
+
+  <div class="bar">
+    <button id="reset">⟲ Reset</button>
+    <button id="prev">← Bước trước</button>
+    <button id="next" class="primary">Bước tiếp →</button>
+    <button id="play">▶ Tự chạy</button>
+    <span class="mono" id="stepno" style="color:var(--mute)"></span>
+    <div class="mode"><button id="mCache" class="on">Có KV cache</button><button id="mNo" class="nc">Không cache</button></div>
+  </div>
+
+  <div class="panel"><svg id="viz" viewBox="0 0 1130 330" width="100%"></svg>
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>tính mới trong bước này</span>
+      <span><i style="background:var(--teal)"></i>lấy lại từ cache (không tính lại)</span>
+      <span><i style="background:var(--red)"></i>tính lại thừa (khi không có cache)</span>
+      <span><i style="background:#22344f"></i>chưa có</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel explain"><h3 id="eh"></h3><div id="eb"></div></div>
+    <div class="panel">
+      <div class="stat">
+        <div>Token đã đưa qua model (cộng dồn)<b id="work"></b><span class="mono" id="workf" style="color:var(--mute)"></span></div>
+        <div>Shape K của 1 layer<b id="shape" style="font-size:18px"></b><span style="color:var(--mute);font-size:14px">(batch, KV head, số token, head_dim)</span></div>
+        <div>KV cache của cả model<b id="mem"></b><span class="mono" id="memf" style="color:var(--mute)"></span></div>
+        <div>Token vừa sinh<b id="out"></b><span style="color:var(--mute);font-size:14px">greedy = chọn token có xác suất cao nhất</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="src">Công thức KV cache: 2 (K và V) × 24 layer × 2 KV head × 64 (head_dim) × 2 byte (BF16) = 12 288 byte = 12 KiB mỗi token — config <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json">Qwen2.5-0.5B-Instruct</a>, khớp với số đo ở lab 4. “Token đã đưa qua model” đếm số token chạy qua các lớp tuyến tính, cộng qua mọi lần forward (giống Hình 5 trong bài giảng). Vì sao lưu K,V là chính xác: <a href="https://huggingface.co/docs/transformers/cache_explanation">HF — How caching works</a>. Phím tắt: <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd>.</p>
+</div>
+
+<script>
+const PROMPT = ["H","à"," Nội"," là"," thủ"," đô"," của"];          // notebook cell 2
+const GEN = [" Việt"," Nam",","," có"," nhiều"," địa"," điểm"," du"];  // notebook cell 8 / generate (greedy)
+const P = PROMPT.length, MAXSTEP = GEN.length;   // bước 0 = mới tokenize; bước 1 = prefill; bước 2..8 = decode
+const BYTES_PER_TOKEN = 2 * 24 * 2 * 64 * 2;      // 12 288
+let step = 0, cache = true, timer = null;
+
+const C = {blue:"#3478F6", teal:"#19A88A", red:"#F06A6A", empty:"#22344f", ink:"#F3F5F8", mute:"#A9B8CC", line:"#2B4568"};
+const svg = document.getElementById("viz");
+const fmtB = b => b < 1024 ? b + " B" : (b / 1024).toFixed(0) + " KiB";   // bội số của 12 KiB nên luôn nguyên
+
+function state(s) {
+  // số token đã biết (prompt + đã sinh) TRƯỚC bước s, và số token có trong cache SAU bước s
+  const known = s === 0 ? P : P + (s - 1);         // token đầu vào có sẵn khi bắt đầu bước s
+  const cached = s === 0 ? 0 : P + (s - 1);        // sau prefill: 7; sau decode bước k: 7+k
+  return {known, cached};
+}
+function workTotal(s, withCache) {
+  let w = 0;
+  for (let k = 1; k <= s; k++) w += withCache ? (k === 1 ? P : 1) : P + (k - 1);
+  return w;
+}
+function draw() {
+  const {cached} = state(step);
+  const allTok = PROMPT.concat(GEN);
+  const ncol = P + MAXSTEP, cw = 64, x0 = 150, rows = [["Token", 48], ["Tính q,k,v", 118], ["K cache", 188], ["V cache", 248]];
+  let h = "";
+  rows.forEach(([lab, y]) => h += `<text x="10" y="${y + 24}" fill="${C.mute}" font-size="15" font-weight="600">${lab}</text>`);
+  for (let i = 0; i < ncol; i++) {
+    const x = x0 + i * cw;
+    const isPrompt = i < P;
+    const exists = step === 0 ? i < P : i < P + step;   // token i đã có (prompt hoặc vừa sinh) sau bước
+    const inputThisStep = step === 1 ? i < P : (step >= 2 && (cache ? i === P + step - 2 : i <= P + step - 2));
+    // token
+    const tok = allTok[i].trim();
+    const newOut = step >= 1 && i === P + step - 1;
+    h += `<rect x="${x}" y="48" width="${cw - 6}" height="36" rx="7" fill="${exists ? (newOut ? "#1f3f2f" : "#1B3050") : C.empty}" stroke="${newOut ? C.teal : C.line}" stroke-width="${newOut ? 2 : 1}"/>`;
+    if (exists) h += `<text x="${x + (cw - 6) / 2}" y="71" text-anchor="middle" fill="${C.ink}" font-size="14">${tok}</text>`;
+    h += `<text x="${x + (cw - 6) / 2}" y="40" text-anchor="middle" fill="${isPrompt ? C.mute : C.teal}" font-size="11">${isPrompt ? "prompt " : "sinh "}${i + 1}</text>`;
+    // compute row
+    let comp = C.empty;
+    if (inputThisStep) comp = (step === 1 || (cache) || i === P + step - 2) ? C.blue : C.red;
+    h += `<rect x="${x}" y="118" width="${cw - 6}" height="36" rx="7" fill="${comp}"/>`;
+    // K/V rows
+    [188, 248].forEach(y => {
+      let f = C.empty;
+      if (cache && i < cached) f = (inputThisStep ? C.blue : C.teal);
+      if (!cache && step >= 1 && inputThisStep) f = (i === P + step - 2 || step === 1) ? C.blue : C.red;
+      h += `<rect x="${x}" y="${y}" width="${cw - 6}" height="36" rx="7" fill="${f}"/>`;
+    });
+  }
+  if (!cache && step >= 1) h += `<text x="${x0}" y="306" fill="${C.red}" font-size="14">Không cache: K,V chỉ tồn tại trong lần forward này rồi bị bỏ; bước sau phải tính lại toàn bộ.</text>`;
+  if (cache && step >= 1) h += `<text x="${x0}" y="306" fill="${C.teal}" font-size="14">Có cache: K,V của token cũ nằm lại trong VRAM; bước sau chỉ thêm 1 cột.</text>`;
+  svg.innerHTML = h;
+
+  // text panels
+  const shapeTok = cache ? cached : (step === 0 ? 0 : P + step - 1);
+  document.getElementById("stepno").textContent = `bước ${step} / ${MAXSTEP}`;
+  document.getElementById("shape").textContent = step === 0 ? "—" : `(1, 2, ${shapeTok}, 64)`;
+  const wc = workTotal(step, true), wn = workTotal(step, false);
+  document.getElementById("work").textContent = cache ? wc : wn;
+  document.getElementById("workf").textContent = step === 0 ? "chưa chạy forward" : `có cache ${wc} · không cache ${wn}`;
+  const mb = cache ? cached * BYTES_PER_TOKEN : 0;
+  document.getElementById("mem").textContent = cache ? fmtB(mb) : "0 (không giữ)";
+  document.getElementById("memf").textContent = cache && step ? `${cached} token × 12 288 byte` : "12 288 byte mỗi token";
+  document.getElementById("out").textContent = step === 0 ? "—" : JSON.stringify(GEN[step - 1]);
+
+  const eh = document.getElementById("eh"), eb = document.getElementById("eb");
+  if (step === 0) { eh.textContent = "Bước 0 — Tokenize"; eb.innerHTML = `<p>Tokenizer (chạy trên CPU) cắt câu thành <b>7 token</b>: “Hà” bị tách thành “H” + “à”. Chưa có forward nào, cache còn trống.</p><p>Bấm <b>Bước tiếp</b> để chạy prefill.</p>`; }
+  else if (step === 1) { eh.textContent = "Bước 1 — Prefill: cả prompt trong 1 lần forward"; eb.innerHTML = `<p>Cả 7 token đi qua model cùng lúc. Mỗi token tạo q, k, v ở mọi layer (ô xanh dương).</p><p>${cache ? "K,V của 7 token được <b>ghi vào cache</b>: shape <span class=mono>(1, 2, 7, 64)</span> mỗi layer." : "Không giữ K,V lại sau khi tính xong."}</p><p>Hàng logits cuối cho token đầu tiên: <b>“ Việt”</b> (xác suất 0.562, notebook cell 5). Thời điểm này = TTFT (time to first token: thời gian chờ chữ đầu tiên).</p>`; }
+  else {
+    const k = step - 1, inTok = GEN[step - 2], outTok = GEN[step - 1];
+    eh.textContent = `Bước ${step} — Decode thứ ${k}: vào “${inTok.trim() || inTok}”, ra “${outTok.trim() || outTok}”`;
+    eb.innerHTML = cache
+      ? `<p>Đầu vào chỉ là <b>1 token</b> (shape <span class=mono>(1, 1)</span>): token vừa sinh ở bước trước.</p><p>Chỉ tính q, k, v cho token đó (xanh dương). K,V của ${P + k - 1} token trước <b>đọc lại từ cache</b> (xanh ngọc) để tính attention, rồi thêm k,v mới → cache có <b>${P + k}</b> token.</p><p>Lưu ý: dù không tính lại, mỗi bước vẫn phải <i>đọc</i> toàn bộ cache — chuỗi càng dài, đọc càng nhiều.</p>`
+      : `<p>Không có cache nên phải đưa lại <b>cả ${P + k} token</b> vào model (shape <span class=mono>(1, ${P + k})</span>). Phần đỏ là tính lại thừa: kết quả K,V của các token cũ y hệt lần trước.</p><p>Tổng token đã đưa qua model tới giờ: <b>${wn}</b>, so với <b>${wc}</b> nếu có cache. Trên laptop, với prompt ngắn khoảng chênh này chưa thành thời gian thấy được (lab 2), vì mỗi bước bị chi phí gửi lệnh của CPU chi phối (lab 5).</p>`;
+  }
+}
+function go(s) { step = Math.max(0, Math.min(MAXSTEP, s)); draw(); }
+document.getElementById("next").onclick = () => go(step + 1);
+document.getElementById("prev").onclick = () => go(step - 1);
+document.getElementById("reset").onclick = () => { stop(); go(0); };
+function stop() { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶ Tự chạy"; }
+document.getElementById("play").onclick = () => {
+  if (timer) return stop();
+  if (step === MAXSTEP) go(0);
+  document.getElementById("play").textContent = "⏸ Dừng";
+  timer = setInterval(() => { if (step >= MAXSTEP) stop(); else go(step + 1); }, 1300);
+};
+function setMode(c) { cache = c; document.getElementById("mCache").classList.toggle("on", c); document.getElementById("mNo").classList.toggle("on", !c); draw(); }
+document.getElementById("mCache").onclick = () => setMode(true);
+document.getElementById("mNo").onclick = () => setMode(false);
+addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(step + 1); } if (e.key === "ArrowLeft") go(step - 1); });
+draw();
+</script>
+</body>
+</html>

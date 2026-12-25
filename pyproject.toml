@@ -12,6 +12,7 @@ dependencies = [
     "huggingface_hub",
     "ipykernel>=7.4.0",
     "nbconvert>=7.18.0",
+    "plotly>=7.3.0",
 ]
 
 [tool.uv]

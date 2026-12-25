@@ -3,372 +3,366 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slide Chương 1 — Bản chất LLM Inference</title>
-<style>
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#030712;font-family:"Inter","Segoe UI",Arial,sans-serif}
-  .deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  .slide{display:none;width:min(96vw,calc(96vh*16/9));aspect-ratio:16/9;background:#111827;color:#e5e7eb;border-radius:14px;border:1px solid #1f2937;padding:3.2% 4.5%;position:relative;overflow:hidden;flex-direction:column}
-  .slide.on{display:flex}
-  .slide h2{font-size:clamp(18px,2.6vw,38px);margin:0 0 2%}
-  .slide p,.slide li{font-size:clamp(12px,1.55vw,23px);line-height:1.5}
-  .slide ul{margin:0;padding-left:1.2em}
-  .slide img{max-width:100%;max-height:62%;object-fit:contain;align-self:center;margin-top:1%}
-  .slide .k{color:#60a5fa;font-weight:700}
-  .slide .w{color:#f87171;font-weight:700}
-  .formula{font-family:Consolas,monospace;background:#1f2937;color:#f3f4f6;border-radius:10px;padding:1.2% 2%;font-size:clamp(12px,1.6vw,24px);margin:1.5% 0}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:4%}
-  .box{border:2px solid #374151;border-radius:12px;padding:3%}
-  .title{justify-content:center;background:linear-gradient(135deg,#172554,#0b1120);color:#f3f4f6}
-  .title h1{font-size:clamp(26px,4vw,60px);margin:0}
-  .title p{color:#9ca3af}
-  .foot{position:absolute;bottom:2.5%;right:3%;font-size:clamp(10px,1vw,15px);color:#6b7280}
-  .nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#6b7280;font-size:13px}
-  table{border-collapse:collapse;font-size:clamp(11px,1.35vw,20px)} td,th{border:1px solid #374151;padding:.35em .7em;text-align:left} th{background:#1f2937}
-  .slide.code{padding:2.2% 3%}
-  .slide.code h2{font-size:clamp(16px,2vw,30px);margin-bottom:.6%}
-  .nb{font-size:.5em;background:#1e1b4b;color:#c7d2fe;border-radius:99px;padding:2px 10px;vertical-align:middle;font-weight:600}
-  .desc{margin:0 0 1%;color:#cbd5e1}
-  .cg{display:grid;grid-template-columns:1.15fr 1fr;gap:1.5%;flex:1;min-height:0}
-  .cg pre{margin:0;border-radius:10px;padding:1.4%;overflow:auto;font:clamp(8px,0.95vw,15px)/1.45 Consolas,monospace;white-space:pre-wrap}
-  .cg .src{background:#030712;color:#e5e7eb;border:1px solid #1f2937}
-  .cg .out{background:#052e1a;color:#bbf7d0;border:1px solid #14532d}
-  .ol{display:block;font-family:Inter,Arial,sans-serif;font-weight:700;color:#4ade80;margin-bottom:6px}
-.slide .srcnote{font-size:clamp(9px,0.95vw,14px);color:#9ca3af;margin-top:auto}
-  .slide code{background:#1f2937;color:#f3f4f6;padding:0 .3em;border-radius:4px}
-  .cg pre code{background:none;padding:0}
-  .slide img{border-radius:10px}
-</style>
+<title>Slide Chương 1 — Bản chất của LLM inference</title>
+<link rel="stylesheet" href="../../design-system/slides.css">
 </head>
 <body>
-<div class="deck">
-
-<section class="slide title on">
-  <p>LLM Inference &amp; Serving Engineering · Chương 1</p>
-  <h1>Bản chất của LLM Inference</h1>
-  <p>Một request đi qua model như thế nào — và vì sao nó chậm ở chỗ nó chậm</p>
-</section>
-
-<section class="slide">
-  <h2>Mục tiêu chương</h2>
-  <ul>
-    <li>Kể lại được đường đi: <span class="k">text → token → embedding → N block → logits → sampling</span></li>
-    <li>Phân biệt <span class="k">prefill</span> (song song) và <span class="k">decode</span> (tuần tự)</li>
-    <li>Giải thích <span class="k">KV cache</span>: lưu gì, vì sao cần, tốn bao nhiêu</li>
-    <li>Tự viết vòng lặp sinh token, đo được TTFT và thời gian/token trên laptop</li>
-  </ul>
-</section>
-
-<section class="slide">
-  <h2>Training khác Inference ở đâu?</h2>
-  <table>
-    <tr><th></th><th>Training</th><th>Inference</th></tr>
-    <tr><td>Đầu vào</td><td>Cả chuỗi đáp án có sẵn</td><td>Chỉ prompt, đáp án tự sinh dần</td></tr>
-    <tr><td>Tính toán</td><td>Forward + backward + optimizer</td><td>Chỉ forward</td></tr>
-    <tr><td>Song song theo token</td><td>Toàn bộ chuỗi</td><td>Prompt: có · Output: <span class="w">không</span></td></tr>
-    <tr><td>Bộ nhớ chính</td><td>Weights + gradient + optimizer state + activation</td><td>Weights + <span class="k">KV cache</span> + activation tạm</td></tr>
-    <tr><td>Thước đo</td><td>Loss, thời gian/epoch</td><td>Latency (TTFT, TPOT), throughput, chi phí</td></tr>
-  </table>
-</section>
-
-<section class="slide">
-  <h2>Đường đi của một bước inference</h2>
-  <img src="assets/dark/fig1_pipeline.svg" alt="pipeline">
-</section>
-
-<section class="slide">
-  <h2>Prefill vs Decode</h2>
-  <img src="assets/dark/fig2_prefill_decode.svg" alt="prefill decode">
-</section>
-
-<section class="slide">
-  <h2>Vì sao decode phải tuần tự?</h2>
-  <div class="formula">P(y₁…y_T | x) = Π<sub>t</sub> P(y<sub>t</sub> | x, y₁ … y<sub>t−1</sub>)</div>
-  <ul>
-    <li>Muốn tính token t → cần biết các token 1 … t−1</li>
-    <li>Token t−1 chỉ có sau khi sampling xong ở bước trước</li>
-    <li>GPU vẫn song song <i>bên trong</i> 1 bước (theo hidden, head, batch) — chỉ các bước là nối tiếp</li>
-    <li>Hệ quả: N token output = N lần forward → <span class="w">decode thường chiếm phần lớn thời gian</span></li>
-  </ul>
-  <p class="srcnote">P(a | b) = xác suất của a khi đã biết b · x = prompt · y<sub>t</sub> = token output thứ t · Π = tích.</p>
-</section>
-
-<section class="slide">
-  <h2>KV cache bên trong attention</h2>
-  <img src="assets/dark/fig3_attention_kv.svg" alt="attention kv">
-</section>
-
-<section class="slide">
-  <h2>Không cache vs có cache</h2>
-  <img src="assets/dark/fig4_cache_work.svg" alt="cache work">
-</section>
-
-<section class="slide">
-  <h2>KV cache tốn bao nhiêu bộ nhớ?</h2>
-  <div class="formula">bytes/token = 2 × n_layers × n_kv_heads × head_dim × bytes_per_elem</div>
-  <img src="assets/dark/fig6_kv_size.svg" alt="kv size" style="max-height:55%">
-  <p class="srcnote">2 = K và V · n_kv_heads = số KV head (không phải query head) · bytes = 2 với BF16. Config: Hugging Face config.json của từng model (link trong lecture.html).</p>
-</section>
-
-<section class="slide">
-  <h2>Logits → token: sampling</h2>
-  <div class="formula">p<sub>i</sub> = softmax(z / T)<sub>i</sub> = exp(z<sub>i</sub>/T) / Σ<sub>j</sub> exp(z<sub>j</sub>/T)</div>
-  <img src="assets/dark/fig5_temperature.svg" alt="temperature" style="max-height:52%">
-  <p class="srcnote">z = logits · T = temperature · số trong hình: notebook cell 6, Qwen2.5-0.5B-Instruct.</p>
-</section>
-
+<div id="prog"></div>
+<div id="stage">
 <section class="slide title">
-  <p>Phần thực hành</p>
-  <h1>Chạy từng block code</h1>
-  <p>Mở <code>lab/ch01_lab.ipynb</code> trong VS Code → chọn kernel <b>.venv</b> → Shift+Enter từng cell.<br>Mỗi slide dưới đây = 1 cell: code bên trái, output thật bên phải.</p>
+  <div class="kicker">LLM Inference &amp; Serving Engineering · Chương 1</div>
+  <h1>Bản chất của<br>LLM inference</h1>
+  <p class="mute" style="font-size:22px">Một request đi qua model như thế nào — và vì sao nó chậm ở chỗ nó chậm.</p>
+  <p class="q">❓ Vì sao chatbot luôn hiện chữ ra từng chút một, thay vì cả câu trả lời cùng lúc?</p>
+  <aside class="notes">Câu hỏi mở đầu là sợi chỉ xuyên suốt chương. Đến slide 6–9 bạn sẽ trả lời được: mỗi lần chạy model chỉ cho ra một token, và token sau phụ thuộc token trước. Phím N để bật/tắt ghi chú này; ← → để chuyển slide.</aside>
 </section>
-<section class="slide code">
-  <h2>Cell 2 — Tokenization (CPU) <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Chuỗi → danh sách số nguyên. <b>Đoán trước:</b> câu tiếng Việt 5 từ “Hà Nội là thủ đô của” sẽ thành bao nhiêu token?</p>
-  <div class="cg"><pre class="src">text = &quot;Hà Nội là thủ đô của&quot;
+<section class="slide l-problem">
+  <div class="kicker">Vấn đề</div><h2>Chữ đầu tiên đến nhanh, nhưng cả câu trả lời thì rất chậm</h2>
+  <div class="fig"><img src="assets/sketch-dark/fig0_streaming.svg" alt="token hiện ra theo thời gian" style="max-height:380px"></div><p style="font-size:20px;margin-top:8px">Trên laptop này: chờ chữ đầu khoảng <b>0.05 s</b>, nhưng 500 token cần <b>23–35 s</b> (= 500 × 46–71 ms). Phần chậm nằm ở việc <b class="blue">sinh từng token một</b>.</p>
+  <div class="src">Số đo: lab/03_prefill_vs_decode.py, lab/05_overhead_probe.py, notebook cell 12 · token = mảnh chữ model xử lý; <abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr> / <abbr class="t" title="Time Per Output Token: khoảng cách giữa 2 token liên tiếp">TPOT</abbr></div>
+  <aside class="notes">Số đo thật trên RTX 3060 Laptop, model Qwen2.5-0.5B-Instruct, BF16, 1 request. TTFT ≈ 51–57 ms là thời gian prefill prompt 16 token (lab 3: 57.4 ms; notebook cell 12: 50.6 ms). TPOT 46–71 ms là khoảng giữa hai token ở giai đoạn decode (lab 3: 54.6–70.7 ms; lab 5: 45.6 ms; cell 12: 45.7–49.1 ms) — dao động giữa các lần chạy là bình thường trên laptop. 500 token: 500 × 45.7 ms ≈ 22.9 s đến 500 × 70.7 ms ≈ 35.4 s. Model nhỏ (0.5B) nên đây là trường hợp nhanh; model lớn hơn còn chậm hơn.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Mục tiêu</div><h2>Sau chương này bạn làm được 5 việc</h2>
+  
+<div class="steps" style="gap:12px">
+  <div class="step"><span class="num">1</span><span><b>Kể lại đường đi của 1 request:</b> text → token → <abbr class="t" title="bảng tra: mỗi token id → một vector số">embedding</abbr> → các block → <abbr class="t" title="điểm số thô cho từng token trong từ điển; cao → dễ được chọn">logits</abbr> → chọn token, kèm shape tensor.</span></div>
+  <div class="step"><span class="num">2</span><span><b>Giải thích vì sao inference phải sinh tuần tự</b>, khác training ở đâu.</span></div>
+  <div class="step"><span class="num">3</span><span><b>Phân biệt <abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">prefill</abbr> và <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr>:</b> cái nào song song, cái nào quyết định <abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr>, cái nào quyết định <abbr class="t" title="Time Per Output Token: khoảng cách giữa 2 token liên tiếp">TPOT</abbr>.</span></div>
+  <div class="step"><span class="num">4</span><span><b>Giải thích và tự tính <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr></b> từ config.json; biết khi nào nó giúp nhanh hơn.</span></div>
+  <div class="step"><span class="num">5</span><span><b>Tự viết vòng sinh token và đo đúng</b> trên GPU (<abbr class="t" title="bắt CPU chờ GPU làm xong trước khi đọc đồng hồ">synchronize</abbr>, <abbr class="t" title="chạy thử vài lần trước khi đo để bỏ chi phí khởi tạo">warm-up</abbr>, <abbr class="t" title="giá trị ở giữa khi xếp các lần đo; ít bị ảnh hưởng bởi lần đo bất thường">median</abbr>).</span></div>
+</div>
+  
+  <aside class="notes">5 mục tiêu này trùng với mục 1.2 của bài giảng và checklist tự đánh giá ở slide cuối. Mỗi mục ứng với một phần thực hành trong notebook ch01_lab.ipynb và một nhóm câu trong quiz.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Kiến thức nền</div><h2>4 điều cần nhớ trước khi đi tiếp</h2>
+  
+<div class="grid2">
+  <div class="card"><h4>① <abbr class="t" title="kiến trúc Transformer chỉ gồm khối decoder, sinh chữ từ trái sang phải">Decoder-only</abbr> Transformer</h4><p>Model là <b>N block giống nhau</b> xếp chồng; mỗi block = <abbr class="t" title="phép tính cho mỗi token lấy thông tin từ các token trước nó">self-attention</abbr> + <abbr class="t" title="mạng vài lớp tuyến tính, biến đổi riêng từng token">MLP</abbr>. Qwen2.5-0.5B có 24 block.</p></div>
+  <div class="card"><h4>② Attention bằng q, k, v</h4><p>Mỗi token tạo 3 vector: <b>q</b> (đang tìm gì), <b>k</b> (nhãn của mình), <b>v</b> (nội dung). Điểm = q·k → <abbr class="t" title="biến điểm số thành xác suất (dương, tổng = 1)">softmax</abbr> → trung bình có trọng số của các v.</p></div>
+  <div class="card"><h4>③ Softmax</h4><p>Biến danh sách điểm số thành <b>xác suất</b>: mọi giá trị dương và tổng bằng 1.</p></div>
+  <div class="card"><h4>④ GPU chạy bất đồng bộ</h4><p>CPU gửi lệnh tính (gọi là <b><abbr class="t" title="một hàm chạy trên GPU">kernel</abbr></b>) cho GPU rồi chạy tiếp ngay, không chờ. Muốn đo đúng phải chờ GPU xong (<code>synchronize</code>).</p></div>
+</div>
+  <div class="src">Học thêm: <a href="https://www.youtube.com/watch?v=eMlx5fFNoYc">3Blue1Brown — Attention</a> · <a href="https://jalammar.github.io/illustrated-transformer/">Illustrated Transformer</a> · <a href="https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution">PyTorch: asynchronous execution</a></div>
+  <aside class="notes">Chưa chắc phần ②? Xem video 3Blue1Brown 'Attention in transformers, step-by-step' (~26 phút) hoặc 'The Illustrated Transformer' của Jay Alammar. Phần ④ là lý do của rất nhiều số đo sai khi mới làm benchmark — PyTorch docs: CUDA semantics, Asynchronous execution.</aside>
+</section>
+<section class="slide l-compare">
+  <div class="kicker">Nền tảng</div><h2>Inference khác training: đáp án chưa có, phải tự sinh dần</h2>
+  
+<table>
+  <tr><th style="width:24%"></th><th>Training</th><th>Inference</th></tr>
+  <tr><td>Đầu vào</td><td>Cả câu đáp án có sẵn</td><td>Chỉ có prompt</td></tr>
+  <tr><td>Tính toán</td><td>Forward + backward + cập nhật weights</td><td>Chỉ <abbr class="t" title="một lần chạy dữ liệu qua toàn bộ model">forward</abbr> (chạy xuôi qua model)</td></tr>
+  <tr><td>Song song theo token</td><td class="good">Toàn bộ chuỗi cùng lúc</td><td>Prompt: có · Phần output: <b class="red">không — từng token</b></td></tr>
+  <tr><td>Bộ nhớ chính</td><td>Weights + gradient + optimizer state</td><td>Weights + <b class="teal"><abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr></b> + <abbr class="t" title="kết quả trung gian của các lớp, chỉ giữ tạm khi chạy">activation</abbr> tạm</td></tr>
+  <tr><td>Quan tâm</td><td>Loss giảm, thời gian train</td><td>Thời gian chờ, số người phục vụ được, chi phí</td></tr>
+</table>
+<div class="callout" style="margin-top:14px">Hầu hết kỹ thuật trong khóa học (KV cache, <abbr class="t" title="gộp nhiều request vào cùng một lần forward">batching</abbr>, <abbr class="t" title="kỹ thuật của vLLM: chia KV cache thành block cố định, cấp phát theo nhu cầu">PagedAttention</abbr>…) tồn tại để xử lý hệ quả của việc <b>sinh tuần tự</b>.</div>
+  
+  <aside class="notes">Khi training dùng teacher forcing: đưa chuỗi đáp án thật làm đầu vào ở mọi vị trí, nên mọi vị trí được tính song song. Khi inference không có đáp án, token sinh ra ở bước t trở thành đầu vào của bước t+1. Activation tạm = kết quả trung gian của các lớp, chỉ cần giữ trong lúc chạy.</aside>
+</section>
+<section class="slide l-figure">
+  <div class="kicker">Cơ chế</div><h2>Một lần <abbr class="t" title="một lần chạy dữ liệu qua toàn bộ model">forward</abbr> chỉ cho ra phân phối của 1 token tiếp theo</h2>
+  <div class="fig"><img src="assets/sketch-dark/fig1_pipeline.svg" alt="pipeline" style="max-height:330px"></div>
+<div class="grid3" style="margin-top:6px">
+  <div class="card"><p><span class="num">1</span><b><abbr class="t" title="chương trình (CPU) cắt chữ thành token và đổi thành số">Tokenizer</abbr></b> (CPU): chữ → số nguyên (token id).</p></div>
+  <div class="card"><p><span class="num">2</span><b>24 block</b> biến đổi vector; shape giữ nguyên <code>(1, n, 896)</code>.</p></div>
+  <div class="card"><p><span class="num">3</span><b><abbr class="t" title="lớp cuối: biến vector thành logits có số chiều bằng từ điển">LM head</abbr></b> → <b><abbr class="t" title="điểm số thô cho từng token trong từ điển; cao → dễ được chọn">logits</abbr></b> (điểm cho 151 936 token) → chỉ dùng hàng cuối.</p></div>
+</div>
+  <div class="src">Config: Qwen2.5-0.5B-Instruct (hidden_size 896, 24 layer, vocab 151 936) · n = số token đầu vào</div>
+  <aside class="notes">Forward = một lần chạy dữ liệu từ đầu vào qua toàn bộ model. Logits = điểm số thô cho từng token trong từ điển (vocab); điểm cao → dễ được chọn. Model trả logits cho mọi vị trí (n hàng), nhưng khi sinh văn bản chỉ hàng cuối được dùng. Câu trả lời 500 token ≈ 500 lần forward. Shape lấy từ config Qwen2.5-0.5B-Instruct: hidden 896, vocab 151 936.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Khái niệm</div><h2>Chọn token: chia <abbr class="t" title="điểm số thô cho từng token trong từ điển; cao → dễ được chọn">logits</abbr> cho <abbr class="t" title="số T chia logits trước softmax; nhỏ → nhọn, lớn → phẳng">temperature</abbr> rồi <abbr class="t" title="biến điểm số thành xác suất (dương, tổng = 1)">softmax</abbr></h2>
+  
+<div class="formula">p<sub>i</sub> = exp(z<sub>i</sub>/T) / Σ<sub>j</sub> exp(z<sub>j</sub>/T)</div>
+<p style="font-size:19px;margin:-4px 0 8px">z = logits (điểm thô của từng token) · T = temperature · p = xác suất được chọn. <b><abbr class="t" title="luôn chọn token có xác suất cao nhất">Greedy</abbr></b> = luôn chọn token có p lớn nhất.</p><div class="fig"><img src="assets/dark/fig5_temperature.svg" alt="temperature" style="max-height:330px"></div>
+  <div class="src">Số trong hình: notebook cell 6 (P(“ Việt”) = 0.984 / 0.562 / 0.103 với T = 0.5 / 1.0 / 1.5)</div>
+  <aside class="notes">Cùng một vector logits, chỉ đổi T: T nhỏ → phân phối nhọn (gần greedy); T lớn → phẳng hơn (đa dạng hơn, dễ lạc đề). Top-k / top-p: chỉ giữ k token mạnh nhất hoặc nhóm token mạnh nhất có tổng xác suất ≥ p rồi mới bốc. Về hệ thống: sampling rẻ so với forward; muốn kết quả lặp lại được để test thì dùng greedy hoặc cố định seed. Structured output (JSON) chặn token không hợp lệ ở bước này — Chương 10.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Cơ chế</div><h2><abbr class="t" title="tự hồi quy: token mới dựa trên mọi token trước, kể cả token vừa sinh">Autoregressive</abbr>: bước sau cần token mà bước trước vừa chọn</h2>
+  
+<div class="row">
+  <div class="col"><div class="formula">P(y₁…y_T | x) = Π<sub>t</sub> P(y<sub>t</sub> | x, y₁…y<sub>t−1</sub>)</div>
+    <p style="font-size:19px">x = prompt · y<sub>t</sub> = token output thứ t · Π = nhân lần lượt các xác suất.</p>
+    <p>Muốn tính token thứ t phải biết token 1…t−1 → <b class="red">không thể làm các bước cùng lúc</b>.</p>
+    <p class="mute" style="font-size:18px">GPU vẫn song song <i>bên trong</i> mỗi bước (theo chiều vector, head, nhiều request) — chỉ các bước là nối tiếp.</p></div>
+  <div class="col"><p class="lbl">Output thật (notebook cell 8, không cache)</p><div class="steps"><div class="step"><span class="num">1</span><span class="mono">input (1, 7) → token &#x27; Việt&#x27;</span></div><div class="step"><span class="num">2</span><span class="mono">input (1, 8) → token &#x27; Nam&#x27;</span></div><div class="step"><span class="num">3</span><span class="mono">input (1, 9) → token &#x27;,&#x27;</span></div><div class="step"><span class="num">4</span><span class="mono">input (1, 10) → token &#x27; có&#x27;</span></div></div></div>
+</div>
+  <div class="src">Ví dụ: prompt “Hà Nội là thủ đô của” (7 token) · input (1, n) = 1 chuỗi gồm n token</div>
+  <aside class="notes">Autoregressive = tự hồi quy: mỗi token mới được sinh dựa trên tất cả token trước, kể cả token model vừa sinh. Chuỗi bên phải là output thật: không có cache nên đầu vào dài thêm 1 mỗi bước: (1,7) → (1,8) → (1,9) → (1,10).</aside>
+</section>
+<section class="slide l-figure">
+  <div class="kicker">Cơ chế</div><h2><abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">Prefill</abbr> xử lý cả prompt một lần; <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr> sinh từng token</h2>
+  <div class="fig"><img src="assets/sketch-dark/fig2_prefill_decode.svg" alt="prefill decode" style="max-height:330px"></div>
+<div class="grid2" style="margin-top:6px">
+  <div class="card"><p><b class="blue">Prefill</b> quyết định <b><abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr></b> — thời gian chờ chữ đầu tiên. Prompt càng dài, càng lâu.</p></div>
+  <div class="card"><p><b class="blue"><abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">Decode</abbr></b> quyết định <b><abbr class="t" title="Time Per Output Token: khoảng cách giữa 2 token liên tiếp">TPOT</abbr></b> — khoảng cách giữa 2 token. Output càng dài, tổng thời gian càng lâu.</p></div>
+</div>
+  <div class="src">Định nghĩa: <a href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NVIDIA NIM — LLM benchmarking metrics</a></div>
+  <aside class="notes">Định nghĩa theo NVIDIA NIM benchmarking docs: TTFT = thời gian từ lúc gửi request tới token đầu tiên; ITL (inter-token latency) = thời gian trung bình giữa các token liên tiếp, còn gọi là TPOT. Ước tính tổng: E2E ≈ TTFT + TPOT × (số token output − 1). Thực tế TTFT còn cộng thời gian chờ hàng đợi khi server bận. Về nguyên lý prefill thường bận tính toán, decode thường bận đọc bộ nhớ — nhưng trên laptop này còn một yếu tố khác (slide 21).</aside>
+</section>
+<section class="slide l-figure">
+  <div class="kicker">Vấn đề</div><h2>Không có cache: mỗi bước tính lại toàn bộ chuỗi</h2>
+  <div class="fig"><img src="assets/sketch-dark/fig4_cache_work.svg" alt="không cache vs có cache" style="max-height:360px"></div>
+<p style="font-size:19px;margin-top:6px">Prompt P token, sinh G token — số token phải chạy qua model: không cache <b class="red">P·G + G(G−1)/2</b>, có cache <b class="teal">P + G − 1</b>. Ví dụ P = 1000, G = 500: <b>624 750</b> so với <b>1 499</b> (≈ 417 lần).</p>
+  <div class="src">Hình: prompt 3 token, sinh 4 token → 3+4+5+6 = 18 ô so với 3+1+1+1 = 6 ô</div>
+  <aside class="notes">Đếm chính xác: không cache, lần forward thứ k (k = 0…G−1) đưa vào P + k token → tổng = P·G + (0+1+…+(G−1)) = P·G + G(G−1)/2 = 500 000 + 124 750 = 624 750. Có cache: prefill P token rồi G−1 bước 1 token = P + G − 1 = 1 499. Tỉ lệ 624 750 / 1 499 ≈ 416.8. Đây là số token đi qua các lớp tuyến tính (projection, MLP); phần attention vẫn phải đọc K,V của mọi token trước đó ở cả hai cách.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Giải pháp</div><h2><abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr>: lưu K, V của token cũ để không tính lại</h2>
+  
+<div class="row">
+  <div class="col">
+    <p><b class="teal">KV cache</b> = vùng nhớ trên GPU chứa vector <b>K và V</b> của mọi token đã xử lý, ở <b>mọi <abbr class="t" title="một tầng (block) của Transformer">layer</abbr></b>.</p>
+    <ul>
+      <li>Token mới chỉ tính q, k, v của <b>chính nó</b>.</li>
+      <li>K, V của token cũ <b>đọc lại từ cache</b>.</li>
+      <li>Không lưu Q: q của token cũ không bao giờ dùng lại.</li>
+    </ul>
+    <div class="callout teal" style="margin-top:8px">Vì sao kết quả <b>giống hệt</b> tính lại? Nhờ <abbr class="t" title="mặt nạ trong attention: token i chỉ nhìn được token 1…i, không nhìn token phía sau">causal mask</abbr>: token cũ không bao giờ nhìn token mới, nên K, V của nó không đổi.</div>
+  </div>
+  <div class="col" style="flex:.8">
+    <div class="steps" style="margin-top:4px">
+      <div class="step"><span class="num">1</span>Tính q, k, v cho token mới</div>
+      <div class="step"><span class="num">2</span>Ghi thêm k, v vào cache (dài thêm 1)</div>
+      <div class="step"><span class="num">3</span>Đọc toàn bộ K, V trong cache để tính attention</div>
+    </div>
+    <a class="card" href="interactive/kv-cache.html" target="_blank" style="display:block;margin-top:14px;text-decoration:none;color:var(--ink)"><b class="blue">▶ Mô phỏng tương tác</b><br><span style="font-size:17px">Bấm từng bước, bật/tắt cache để thấy khác biệt</span></a>
+  </div>
+</div>
+  <div class="src">Nguồn: <a href="https://huggingface.co/docs/transformers/cache_explanation">Hugging Face — How caching works</a></div>
+  <aside class="notes">HF Transformers docs (How caching works): 'Once a token is processed, its representation never changes with respect to future tokens.' Chính xác ở đây nghĩa là cùng phép tính; số có thể lệch ở bit cuối do làm tròn BF16 khi shape khác nhau — notebook cell 11 cho thấy hai cách sinh ra cùng chuỗi token (True). Đánh đổi: tốn VRAM, tăng tuyến tính theo số token và số request.</aside>
+</section>
+<section class="slide l-figure">
+  <div class="kicker">Cơ chế</div><h2>Bên trong 1 bước <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr>: chỉ token mới được tính</h2>
+  <div class="fig"><img src="assets/sketch-dark/fig3_attention_kv.svg" alt="attention với KV cache" style="max-height:400px"></div>
+  <div class="src">Công thức attention: Vaswani et al. 2017 · head_dim = 64 (= 896 ÷ 14 head) · token và shape: notebook cell 9–10</div>
+  <aside class="notes">Hình vẽ decode bước 1 của request thật: token thứ 8 (“ Việt”) đi vào 1 layer, 1 head. ① điểm = q₈·kᵢ/√64 với i = 1…8 (64 = head_dim; chia √d để softmax không quá 'cứng'). ② softmax → 8 trọng số tổng = 1. ③ output = Σ wᵢ·vᵢ. Qwen2.5-0.5B có 14 query head nhưng chỉ 2 cặp K,V (GQA) và lặp lại ở 24 layer. Shape K layer 0 sau bước này: (1, 2, 8, 64) — notebook cell 10.</aside>
+</section>
+<section class="slide l-steps">
+  <div class="kicker">Ví dụ tính tay</div><h2><abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> của Qwen2.5-0.5B: 12 KiB mỗi token</h2>
+  
+<div class="row">
+  <div class="col" style="flex:1.4"><div class="steps">
+    <div class="step"><span class="num">1</span><span>Đọc config: <b>24</b> <abbr class="t" title="một tầng (block) của Transformer">layer</abbr> · <b>2</b> <abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr> · <abbr class="t" title="số chiều của vector q, k, v trong mỗi head">head_dim</abbr> <b>64</b> · <abbr class="t" title="kiểu số thực 16 bit (2 byte)">BF16</abbr> = <b>2 byte</b>/số</span></div>
+    <div class="step"><span class="num">2</span><span>1 token, 1 layer: K có 2 × 64 = 128 số, V cũng 128 số → 256 số × 2 byte = <b>512 byte</b></span></div>
+    <div class="step"><span class="num">3</span><span>× 24 layer = <b>12 288 byte = 12 KiB</b> mỗi token <span class="mute">(1 KiB = 1024 byte)</span></span></div>
+    <div class="step"><span class="num">4</span><span>× 4096 token = 50 331 648 byte = <b>48 MiB</b> <span class="mute">(1 MiB = 1024 KiB)</span></span></div>
+  </div></div>
+  <div class="col"><div class="result"><div class="lbl">Công thức tổng quát</div>
+    <p class="mono" style="font-size:18px">2 × layer × KV head × head_dim × byte × token</p>
+    <div class="big">48 MiB</div><p style="font-size:18px">cho 1 request 4096 token</p>
+    <p style="font-size:17px" class="teal">✓ Khớp số đo từ tensor thật: 48.0 MiB (notebook cell 14)</p></div>
+    <a class="card" href="interactive/vram-calculator.html" target="_blank" style="display:block;margin-top:12px;text-decoration:none;color:var(--ink)"><b class="blue">▶ Máy tính VRAM</b><br><span style="font-size:17px">Đổi model, số token, batch, precision</span></a></div>
+</div>
+  <div class="src">Config: <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json">Qwen2.5-0.5B-Instruct config.json</a> · lab 4 và notebook cell 14</div>
+  <aside class="notes">Số 2 đầu công thức là vì có cả K và V. KV head là số cặp K,V mỗi layer — KHÔNG phải số query head (Qwen2.5-0.5B có 14 query head; dùng nhầm 14 sẽ ra 84 KiB, sai 7 lần). BF16 = kiểu số thực 16 bit = 2 byte. Mọi bước dùng số chính xác, không làm tròn giữa chừng.</aside>
+</section>
+<section class="slide l-steps">
+  <div class="kicker">Ví dụ tính tay</div><h2>Phục vụ thật: 20 người × 8192 token cần 20 GiB chỉ cho <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr></h2>
+  
+<div class="row">
+  <div class="col" style="flex:1.45"><div class="steps">
+    <div class="step"><span class="num">1</span><span>Llama-3.1-8B: <b>32</b> <abbr class="t" title="một tầng (block) của Transformer">layer</abbr> · <b>8</b> <abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr> · <abbr class="t" title="số chiều của vector q, k, v trong mỗi head">head_dim</abbr> <b>128</b> · <abbr class="t" title="kiểu số thực 16 bit (2 byte)">BF16</abbr></span></div>
+    <div class="step"><span class="num">2</span><span>1 token: 2 × 32 × 8 × 128 × 2 = 131 072 byte = <b>128 KiB</b></span></div>
+    <div class="step"><span class="num">3</span><span>1 người × 8192 token: 131 072 × 8192 = <b>1 GiB</b> <span class="mute">(đúng 2³⁰ byte)</span></span></div>
+    <div class="step"><span class="num">4</span><span>20 người cùng lúc: <b>20 GiB</b> ≈ 21.5 GB</span></div>
+    <div class="step"><span class="num">5</span><span>Weights: 8 030 261 248 tham số × 2 byte ≈ <b>16.06 GB</b></span></div>
+  </div></div>
+  <div class="col"><div class="result" style="border-color:var(--red);background:linear-gradient(135deg,#3a1a22,#14243A)"><div class="lbl">Tổng ước tính</div>
+    <div class="big" style="color:var(--red)">≈ 37.5 GB</div><p style="font-size:18px">vượt GPU 24 GB — chưa tính <abbr class="t" title="kết quả trung gian của các lớp, chỉ giữ tạm khi chạy">activation</abbr></p></div>
+    <p style="font-size:17px;margin-top:12px" class="mute">GB = 10⁹ byte; GiB = 2³⁰ byte. 20 GiB + 16.06 GB = 21.47 + 16.06 ≈ 37.5 GB.</p>
+    <p style="font-size:18px">Hướng xử lý: giới hạn context, giới hạn số người, <abbr class="t" title="lưu số bằng ít bit hơn (vd 16 → 8/4 bit) để giảm bộ nhớ">quantize</abbr> (Ch. 4, 6), cấp phát theo nhu cầu (<abbr class="t" title="kỹ thuật của vLLM: chia KV cache thành block cố định, cấp phát theo nhu cầu">PagedAttention</abbr>, Ch. 9).</p></div>
+</div>
+  <div class="src">Config: <a href="https://huggingface.co/unsloth/Meta-Llama-3.1-8B/blob/main/config.json">Llama-3.1-8B (mirror)</a> · <a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a> · <a href="https://arxiv.org/abs/2309.06180">PagedAttention</a></div>
+  <aside class="notes">Số tham số chính xác đọc từ header file safetensors (bản mirror vì repo Meta bị khóa). Đây là bài tập BT1 trong bài giảng. Thực tế phần lớn hội thoại không dùng hết 8192 token, nên đặt trước tối đa cho mỗi người là lãng phí — đó là động lực của PagedAttention (Kwon et al. 2023).</aside>
+</section>
+<section class="slide l-compare">
+  <div class="kicker">So sánh</div><h2><abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> tỉ lệ với số <abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr> — <abbr class="t" title="grouped-query attention: mỗi nhóm query head dùng chung 1 cặp K,V">GQA</abbr> giảm đúng 4 lần</h2>
+  <div class="fig"><img src="assets/dark/fig6_kv_size.svg" alt="KV cache theo model" style="max-height:340px"></div>
+<div class="callout teal" style="margin-top:8px"><b>GQA</b> (grouped-query attention): nhiều query head <b>dùng chung</b> một cặp K,V. Llama-2-7B (32 KV head) → Llama-3.1-8B (8 KV head): 512 → 128 KiB/token. Paper GQA: chất lượng gần <abbr class="t" title="multi-head attention: mỗi query head có K,V riêng">MHA</abbr>, tốc độ gần <abbr class="t" title="multi-query attention: mọi query head dùng chung 1 cặp K,V">MQA</abbr>.</div>
+  <div class="src">Nguồn: <a href="https://arxiv.org/abs/2305.13245">Ainslie et al. 2023 (GQA)</a> · config: <a href="https://huggingface.co/NousResearch/Llama-2-7b-hf/blob/main/config.json">Llama-2-7B (mirror)</a>, Llama-3.1-8B (mirror)</div>
+  <aside class="notes">MHA (multi-head attention): mỗi query head có K,V riêng. MQA (multi-query): mọi query head dùng chung 1 cặp K,V. GQA nằm giữa. Llama-2-7B và Llama-3.1-8B cùng 32 layer, head_dim 128 → khác biệt chỉ do số KV head 32 vs 8. Vì sao quan trọng cho serving: cùng VRAM, KV nhỏ hơn 4 lần = phục vụ nhiều request hơn hoặc context dài hơn, và mỗi bước decode đọc ít dữ liệu hơn.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Thí nghiệm</div><h2>Trước khi chạy: hãy đoán 3 kết quả</h2>
+  
+<div class="grid3">
+  <div class="card"><h4>Đoán 1</h4><p>Prompt <b>7 token</b>: có <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> nhanh hơn bao nhiêu lần? Prompt <b>1202 token</b> thì sao?</p></div>
+  <div class="card"><h4>Đoán 2</h4><p>Prompt tăng từ 16 lên <b>4096</b> token: thời gian mỗi bước <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr> tăng bao nhiêu?</p></div>
+  <div class="card"><h4>Đoán 3</h4><p>Trong 1 bước decode, GPU thực sự bận bao nhiêu % thời gian?</p></div>
+</div>
+<div class="callout warn" style="margin-top:16px">Ghi dự đoán ra giấy. So với kết quả thật ở 3 slide sau — chỗ đoán sai chính là chỗ bạn sẽ nhớ lâu nhất.</div>
+<p class="mute" style="font-size:17px;margin-top:14px">Máy đo: RTX 3060 Laptop 6 GB (driver 610.60) · Intel i7-11800H · WSL2 · PyTorch 2.14.1+cu126 · Transformers 5.27.1 · Qwen2.5-0.5B-<abbr class="t" title="model đã được tinh chỉnh để làm theo hướng dẫn / trò chuyện">Instruct</abbr>, <abbr class="t" title="kiểu số thực 16 bit (2 byte)">BF16</abbr>, batch 1</p>
+  <div class="src">Cấu hình máy: results/env.txt</div>
+  <aside class="notes">Đoán trước rồi đối chiếu (prediction → feedback) giúp phát hiện mô hình tư duy sai. Ba câu này ứng với lab 2, lab 3, lab 5 và notebook cell 11, 12, 15.</aside>
+</section>
+<section class="slide l-code">
+  <div class="kicker">Code · Notebook cell 2</div><h2>“Hà Nội là thủ đô của” = 7 token, không phải 5</h2>
+  
+<p style="font-size:19px;margin:-6px 0 10px"><b>Mục tiêu:</b> xem tokenizer cắt câu tiếng Việt thế nào.</p>
+<div class="codegrid">
+  <div><p class="lbl">Code chính</p><pre>text = &quot;Hà Nội là thủ đô của&quot;
 ids = tok(text, return_tensors=&quot;pt&quot;).input_ids.to(DEVICE)
 print(&quot;ids   :&quot;, ids[0].tolist())
-print(&quot;mảnh  :&quot;, [tok.decode([i]) for i in ids[0]])
-print(&quot;shape :&quot;, tuple(ids.shape), &quot;= (batch, số token)&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-ids   : [39, 6362, 128685, 37915, 128799, 130287, 59735]
+print(&quot;mảnh  :&quot;, [tok.decode([i]) for i in ids[0]])</pre>
+    <p class="lbl" style="margin-top:12px">Nhận xét</p><p style="font-size:18px">“Hà” bị tách thành “H” + “à”. Tiếng Việt thường tốn nhiều token hơn tiếng Anh cùng ý → <abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">prefill</abbr> lâu hơn, <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> lớn hơn.</p></div>
+  <div><p class="lbl">Output thật</p><pre class="out">ids   : [39, 6362, 128685, 37915, 128799, 130287, 59735]
 mảnh  : [&#x27;H&#x27;, &#x27;à&#x27;, &#x27; Nội&#x27;, &#x27; là&#x27;, &#x27; thủ&#x27;, &#x27; đô&#x27;, &#x27; của&#x27;]
 shape : (1, 7) = (batch, số token)</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 4 — Forward toàn bộ model → logits <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Model trả logits cho <b>mọi</b> vị trí, nhưng chỉ <b>hàng cuối</b> dùng để chọn token tiếp theo.</p>
-  <div class="cg"><pre class="src">with torch.no_grad():
-    out = model(ids)
-print(&quot;logits:&quot;, tuple(out.logits.shape), &quot;= (batch, số token, vocab) | dtype:&quot;, out.logits.dtype)
-last = out.logits[0, -1].float()          # hàng cuối: điểm số cho từng token trong vocab
-print(&quot;hàng cuối:&quot;, tuple(last.shape))</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-logits: (1, 7, 151936) = (batch, số token, vocab) | dtype: torch.bfloat16
-hàng cuối: (151936,)</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 6 — Temperature <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc"><code>p = softmax(logits / T)</code>. <b>Đoán trước:</b> T = 0.5 làm xác suất top-1 tăng hay giảm?</p>
-  <div class="cg"><pre class="src">for T in (0.5, 1.0, 1.5):
-    pT = torch.softmax(last / T, dim=-1)
-    t5 = torch.topk(pT, 5)
-    print(f&quot;T={T}: &quot; + &quot;  &quot;.join(f&quot;{tok.decode([int(i)])!r}={p:.3f}&quot; for p, i in zip(t5.values, t5.indices)))</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-T=0.5: &#x27; Việt&#x27;=0.984  &#x27; đất&#x27;=0.004  &#x27; Tr&#x27;=0.002  &#x27; cả&#x27;=0.002  &#x27; nước&#x27;=0.002
-T=1.0: &#x27; Việt&#x27;=0.562  &#x27; đất&#x27;=0.036  &#x27; Tr&#x27;=0.028  &#x27; cả&#x27;=0.025  &#x27; nước&#x27;=0.023
-T=1.5: &#x27; Việt&#x27;=0.103  &#x27; đất&#x27;=0.016  &#x27; Tr&#x27;=0.014  &#x27; cả&#x27;=0.013  &#x27; nước&#x27;=0.012</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 7b — Model Instruct cần chat template <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Đưa câu thô vào model Instruct thì nó chỉ “viết tiếp văn bản”. Bọc bằng chat template thì nó trả lời như trợ lý. Chú ý prompt dài lên bao nhiêu token.</p>
-  <div class="cg"><pre class="src">for t in [&quot;Thủ đô của Việt Nam là&quot;]:
-    x = tok(t, return_tensors=&quot;pt&quot;).input_ids.to(DEVICE)
-    with torch.no_grad(): p = torch.softmax(model(x).logits[0, -1].float(), -1)
-    print(f&quot;câu thô ({x.shape[1]} token) → token tiếp theo có p cao nhất:&quot;, repr(tok.decode([int(p.argmax())])), f&quot;p={p.max():.3f}&quot;)
-
-msgs = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Thủ đô của Việt Nam là thành phố nào?&quot;}]
-x = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors=&quot;pt&quot;, return_dict=True)[&quot;input_ids&quot;].to(DEVICE)
-print(&quot;\nprompt sau khi áp template:\n&quot; + tok.decode(x[0]))
-out = model.generate(x, max_new_tokens=20, do_sample=False)
-print(f&quot;({x.shape[1]} token) → trả lời:&quot;, tok.decode(out[0, x.shape[1]:], skip_special_tokens=True))</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-câu thô (7 token) → token tiếp theo có p cao nhất: &#x27; gì&#x27; p=0.148
-
-prompt sau khi áp template:
-&lt;|im_start|&gt;system
-You are Qwen, created by Alibaba Cloud. You are a helpful assistant.&lt;|im_end|&gt;
-&lt;|im_start|&gt;user
-Thủ đô của Việt Nam là thành phố nào?&lt;|im_end|&gt;
-&lt;|im_start|&gt;assistant
-
-(40 token) → trả lời: Thủ đô của Việt Nam là Hà Nội.</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 8 — Không KV cache <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Mỗi bước đưa <b>lại toàn bộ chuỗi</b> vào model. Chú ý shape đầu vào tăng dần.</p>
-  <div class="cg"><pre class="src">@torch.no_grad()
-def generate_no_cache(ids, n, verbose=False):
-    seq = ids
-    for step in range(n):
-        logits = model(seq, use_cache=False).logits
-        nxt = logits[:, -1:].argmax(-1)
-        if verbose: print(f&quot;bước {step+1}: input {tuple(seq.shape)} → token {tok.decode(nxt[0])!r}&quot;)
-        seq = torch.cat([seq, nxt], dim=1)
-    return seq
-
-_ = generate_no_cache(ids, 4, verbose=True)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-bước 1: input (1, 7) → token &#x27; Việt&#x27;
-bước 2: input (1, 8) → token &#x27; Nam&#x27;
-bước 3: input (1, 9) → token &#x27;,&#x27;
-bước 4: input (1, 10) → token &#x27; có&#x27;</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 9 — Prefill (có cache) <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Một lần forward cho cả prompt, nhận về token đầu tiên <b>và</b> KV cache. Shape K của layer 0: <code>(batch, kv_heads, số token, head_dim)</code>.</p>
-  <div class="cg"><pre class="src">with torch.no_grad():
-    out = model(ids, use_cache=True)                 # PREFILL
-cache = get_cache(out)
-nxt = out.logits[:, -1:].argmax(-1)
-k, v = kv_layer0(cache)
-print(&quot;token đầu tiên:&quot;, repr(tok.decode(nxt[0])))
-print(&quot;K layer 0:&quot;, tuple(k.shape), &quot;| V layer 0:&quot;, tuple(v.shape))
-print(&quot;số layer có cache:&quot;, cfg.num_hidden_layers)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-token đầu tiên: &#x27; Việt&#x27;
-K layer 0: (1, 2, 7, 64) | V layer 0: (1, 2, 7, 64)
-số layer có cache: 24</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 10 — Từng bước decode <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Đầu vào mỗi bước chỉ là <b>1 token</b> <code>(1, 1)</code>. Quan sát chiều &quot;số token&quot; trong cache tăng thêm 1 sau mỗi bước. Chạy cell này nhiều lần để sinh tiếp.</p>
-  <div class="cg"><pre class="src">with torch.no_grad():
-    for _ in range(3):
-        out = model(nxt, cache=cache, use_cache=True)   # DECODE
-        cache = get_cache(out)
-        new = out.logits[:, -1:].argmax(-1)
-        print(f&quot;input {tuple(nxt.shape)} = {tok.decode(nxt[0])!r:&gt;8} → ra {tok.decode(new[0])!r:&gt;8} | &quot;
-              f&quot;K layer0 {tuple(kv_layer0(cache)[0].shape)}&quot;)
-        nxt = new</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-input (1, 1) =  &#x27; Việt&#x27; → ra   &#x27; Nam&#x27; | K layer0 (1, 2, 8, 64)
-input (1, 1) =   &#x27; Nam&#x27; → ra      &#x27;,&#x27; | K layer0 (1, 2, 9, 64)
-input (1, 1) =      &#x27;,&#x27; → ra    &#x27; có&#x27; | K layer0 (1, 2, 10, 64)</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 11 — So sánh thời gian: không cache vs có cache, prompt ngắn và dài <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Hai hàm cho cùng kết quả (greedy), khác nhau ở lượng tính toán. <b>Đoán trước:</b> với prompt 7 token, có cache nhanh hơn bao nhiêu lần? Với prompt ~1200 token thì sao? (Kết quả trên máy soạn bài nằm trong lecture.html mục 6 — đừng xem trước.)</p>
-  <div class="cg"><pre class="src">@torch.no_grad()
-def generate_with_cache(ids, n):
-    out = model(ids, use_cache=True)
-    cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
-    seq = torch.cat([ids, nxt], dim=1)
-    for _ in range(n - 1):
-        out = model(nxt, cache=cache, use_cache=True)
-        cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
-        seq = torch.cat([seq, nxt], dim=1)
-    return seq
-
-short_ids = ids
-long_ids = tok(&quot;Hà Nội là thủ đô của Việt Nam, một thành phố có lịch sử hơn một nghìn năm. &quot; * 60,
-               return_tensors=&quot;pt&quot;).input_ids.to(DEVICE)
-generate_with_cache(short_ids, 4); generate_no_cache(short_ids, 4)     # warm-up
-for name, x in ((&quot;ngắn&quot;, short_ids), (&quot;dài&quot;, long_ids)):
-    with Timer() as a: s1 = generate_no_cache(x, 32)
-    with Timer() as b: s2 = generate_with_cache(x, 32)
-    print(f&quot;prompt {name} {x.shape[1]:&gt;5} token | không cache {a.ms:6.0f} ms | có cache {b.ms:6.0f} ms | &quot;
-          f&quot;nhanh hơn {a.ms/b.ms:4.1f}x | giống nhau: {torch.equal(s1, s2)}&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-prompt ngắn     7 token | không cache   1554 ms | có cache   1459 ms | nhanh hơn  1.1x | giống nhau: True
-prompt dài  1202 token | không cache   3867 ms | có cache   1715 ms | nhanh hơn  2.3x | giống nhau: True</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 12 — Đo theo độ dài prompt <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Prompt là token ngẫu nhiên (chỉ để đo tốc độ). Prefill tính bằng <b>token vào/giây</b>, decode bằng <b>token ra/giây</b> — đừng nhầm hai con số này. Bản đầy đủ (lặp 3 lần, lưu CSV) là <code>03_prefill_vs_decode.py</code>.</p>
-  <div class="cg"><pre class="src">import statistics
-
-@torch.no_grad()
-def bench(n_prompt, n_decode=32):
-    x = torch.randint(100, 20000, (1, n_prompt), device=DEVICE)
-    with Timer() as tp:
-        out = model(x, use_cache=True, logits_to_keep=1)
-    cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
-    ts = []
-    for _ in range(n_decode):
-        with Timer() as td:
-            out = model(nxt, cache=cache, use_cache=True)
-        cache, nxt = get_cache(out), out.logits[:, -1:].argmax(-1)
-        ts.append(td.ms)
-    return tp.ms, statistics.median(ts)
-
-bench(32)  # warm-up
-rows = []
-for n in (16, 128, 512, 2048, 4096):
-    p, d = bench(n)
-    rows.append((n, p, d))
-    print(f&quot;prompt {n:&gt;5} | prefill {p:7.1f} ms ({n/p*1000:7.0f} tok vào/s) | decode {d:5.1f} ms/token ({1000/d:5.1f} tok ra/s)&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-prompt    16 | prefill    50.6 ms (    316 tok vào/s) | decode  46.3 ms/token ( 21.6 tok ra/s)
-prompt   128 | prefill    49.3 ms (   2598 tok vào/s) | decode  46.2 ms/token ( 21.6 tok ra/s)
-prompt   512 | prefill    76.8 ms (   6670 tok vào/s) | decode  45.7 ms/token ( 21.9 tok ra/s)
-prompt  2048 | prefill   208.7 ms (   9815 tok vào/s) | decode  47.4 ms/token ( 21.1 tok ra/s)
-prompt  4096 | prefill   314.2 ms (  13038 tok vào/s) | decode  49.1 ms/token ( 20.4 tok ra/s)</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 14 — Công thức vs đo thật <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc"><code>2 × layers × kv_heads × head_dim × 2 byte</code>. <b>Tính tay trước</b> cho Qwen2.5-0.5B (24, 2, 64), rồi chạy để kiểm tra.</p>
-  <div class="cg"><pre class="src">per_tok = kv_bytes_per_token(cfg)
-print(f&quot;công thức: {per_tok} byte/token = {per_tok/1024:.0f} KiB/token\n&quot;)
-
-@torch.no_grad()
-def kv_measured(n):
-    x = torch.randint(100, 20000, (1, n), device=DEVICE)
-    c = get_cache(model(x, use_cache=True, logits_to_keep=1))
-    k, v = kv_layer0(c)
-    return (k.numel()*k.element_size() + v.numel()*v.element_size()) * cfg.num_hidden_layers
-
-for n in (1024, 4096, 16384):
-    print(f&quot;{n:&gt;6} token | công thức {n*per_tok/2**20:6.1f} MiB | đo từ tensor {kv_measured(n)/2**20:6.1f} MiB&quot;)
-torch.cuda.empty_cache()</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-công thức: 12288 byte/token = 12 KiB/token
-
-  1024 token | công thức   12.0 MiB | đo từ tensor   12.0 MiB
-  4096 token | công thức   48.0 MiB | đo từ tensor   48.0 MiB
- 16384 token | công thức  192.0 MiB | đo từ tensor  192.0 MiB</pre></div>
-</section>
-<section class="slide code">
-  <h2>Cell 15 — Tách một bước decode thành phần CPU và phần GPU <span class="nb">ch01_lab.ipynb</span></h2>
-  <p class="desc">Không dùng profiler (vì profiler tự làm chậm code). <code>t_cpu</code>: từ lúc gọi <code>model(...)</code> tới lúc Python trả về. <code>t_tail</code>: phần GPU còn phải chạy sau đó. <b>Đoán trước:</b> GPU chiếm bao nhiêu % thời gian mỗi bước?</p>
-  <div class="cg"><pre class="src">import time, statistics
-with torch.no_grad():
-    c = get_cache(model(ids, use_cache=True)); x = ids[:, -1:]
-    for _ in range(10): model(x, cache=c, use_cache=True)          # warm-up
-    cpu, tail = [], []
-    for _ in range(50):
-        torch.cuda.synchronize(); t0 = time.perf_counter()
-        model(x, cache=c, use_cache=True)
-        t1 = time.perf_counter(); torch.cuda.synchronize(); t2 = time.perf_counter()
-        cpu.append((t1 - t0) * 1000); tail.append((t2 - t1) * 1000)
-tot = statistics.median([a + b for a, b in zip(cpu, tail)])
-print(f&quot;tổng {tot:.1f} ms | CPU chạy code + launch {statistics.median(cpu):.1f} ms | GPU chạy nốt {statistics.median(tail):.2f} ms&quot;)
-print(f&quot;-&gt; CPU chiếm {100 * statistics.median(cpu) / tot:.0f}% mỗi bước decode&quot;)</pre><pre class="out"><span class="ol">output thật (RTX 3060 Laptop)</span>
-tổng 45.4 ms | CPU chạy code + launch 44.6 ms | GPU chạy nốt 0.79 ms
--&gt; CPU chiếm 98% mỗi bước decode</pre></div>
-</section>
-
-
-<section class="slide">
-  <h2>Số đo thật trên RTX 3060 Laptop</h2>
-  <div class="two" style="grid-template-columns:1.3fr 1fr">
-    <div><img src="results/prefill_decode_dark.png" alt="benchmark" style="max-height:none;width:100%"></div>
-    <div><ul>
-      <li>Decode ≈ <b>46–71 ms/token</b> (14–22 token/s), gần như không đổi theo độ dài prompt</li>
-      <li>Trần lý thuyết ≈ <b>2.9 ms/token</b> = 0.99 GB weights ÷ 336 GB/s → số đo chậm hơn ~20×</li>
-      <li>Nguyên nhân đo được (lab 5): <span class="w">GPU chờ CPU</span> — mỗi bước 45.6 ms, CPU chiếm 44.8 ms (98%), GPU chạy nốt 0.8 ms</li>
-      <li>Prefill 4096 token: 0.3–0.4 s · sinh 4096 token: ~3–4 phút</li>
-    </ul></div>
-  </div>
-  <p class="srcnote">Số đo: lab/03_prefill_vs_decode.py, lab/05_overhead_probe.py và notebook cell 12, 15 (dao động 20–30% giữa các lần chạy). Băng thông 336 GB/s: Notebookcheck (nguồn thứ cấp). Chi tiết: lecture.html mục 6.</p>
-</section>
-
-<section class="slide">
-  <h2>Ghi nhớ</h2>
-  <div class="two">
-    <div class="box"><p><b>Phải nhớ</b></p><ul>
-      <li>1 forward = 1 token mới</li>
-      <li>Prefill song song → quyết định TTFT</li>
-      <li>Decode tuần tự → quyết định tốc độ sinh</li>
-      <li>KV cache: K,V mọi token × mọi layer</li>
-      <li>KV ∝ số KV head (GQA giảm KV)</li></ul></div>
-    <div class="box"><p><b>Lỗi hay gặp</b></p><ul>
-      <li>Đo GPU không <code>synchronize</code></li>
-      <li>Không warm-up trước khi đo</li>
-      <li>Nhầm query head với KV head</li>
-      <li>Quên nhân 2 (K và V)</li>
-      <li>Nhầm prefix cache với semantic cache</li></ul></div>
-  </div>
-</section>
-
 </div>
-<div class="nav"><a href="../../index.html" style="color:#93c5fd" onclick="event.stopPropagation()">Trang chủ</a> · <a href="lecture.html" style="color:#93c5fd" onclick="event.stopPropagation()">Bài giảng</a> · ← → hoặc click để chuyển slide · <span id="pg"></span></div>
-<script>
-const S=[...document.querySelectorAll('.slide')];let i=0;
-S.forEach((s,k)=>{if(!s.classList.contains('title')){const f=document.createElement('div');f.className='foot';f.textContent=`Chương 1 · ${k+1}/${S.length}`;s.appendChild(f)}});
-function go(n){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');document.getElementById('pg').textContent=`${i+1}/${S.length}`}
-document.onkeydown=e=>{if(['ArrowRight','PageDown',' '].includes(e.key))go(i+1);if(['ArrowLeft','PageUp'].includes(e.key))go(i-1)};
-document.onclick=e=>{if(e.target.closest('a'))return;go(e.clientX>innerWidth/2?i+1:i-1)};go(0);
-</script>
+  <div class="src">Notebook: lab/ch01_lab.ipynb, cell 2</div>
+  <aside class="notes">Tokenizer chạy trên CPU. Token id là chỉ số trong từ điển 151 936 token của Qwen2.5. Dấu cách đứng trước từ được gộp vào token (“ Nội”). Bài tập: đổi sang câu tiếng Anh cùng nghĩa và đếm lại.</aside>
+</section>
+<section class="slide l-code">
+  <div class="kicker">Code · Notebook cell 10</div><h2><abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">Decode</abbr>: đầu vào luôn là 1 token, cache dài thêm 1 mỗi bước</h2>
+  
+<p style="font-size:19px;margin:-6px 0 10px"><b>Mục tiêu:</b> nhìn tận mắt shape đầu vào và shape cache qua từng bước.</p>
+<div class="codegrid" style="grid-template-columns:1fr 1fr">
+  <div><p class="lbl">Code chính</p><pre>for _ in range(3):
+    out = model(nxt, cache=cache, use_cache=True)
+    cache = out.cache        <span class="c"># K,V cũ + 1 token mới</span>
+    new = out.logits[:, -1:].argmax(-1)  <span class="c"># greedy</span>
+    nxt = new</pre>
+    <p class="lbl" style="margin-top:12px">Nhận xét</p><p style="font-size:18px">Input <code>(1, 1)</code> ở mọi bước. Chiều thứ 3 của K: 8 → 9 → 10 = số token đã cache.</p></div>
+  <div><p class="lbl">Output thật</p><pre class="out" style="font-size:13.5px">input (1, 1) =  &#x27; Việt&#x27; → ra   &#x27; Nam&#x27; | K layer0 (1, 2, 8, 64)
+input (1, 1) =   &#x27; Nam&#x27; → ra      &#x27;,&#x27; | K layer0 (1, 2, 9, 64)
+input (1, 1) =      &#x27;,&#x27; → ra    &#x27; có&#x27; | K layer0 (1, 2, 10, 64)</pre><p class="mute" style="font-size:15px;margin-top:8px">Shape K: (batch, <abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr>, số token, <abbr class="t" title="số chiều của vector q, k, v trong mỗi head">head_dim</abbr>)</p></div>
+</div>
+  <div class="src">Notebook: lab/ch01_lab.ipynb, cell 9–10</div>
+  <aside class="notes">Code chính rút gọn từ cell 10 (bỏ dòng print). Transformers 5.x dùng tham số cache= (bản cũ: past_key_values=, sắp bị bỏ ở 5.40). Cache được tạo ở cell 9 (prefill 7 token → K layer 0 = (1, 2, 7, 64)).</aside>
+</section>
+<section class="slide l-compare">
+  <div class="kicker">Kết quả · Đoán 1</div><h2>Bất ngờ: prompt ngắn thì <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> không nhanh hơn</h2>
+  
+<table>
+  <tr><th>Prompt</th><th>Sinh</th><th>Không cache</th><th>Có cache</th><th>Nhanh hơn</th><th>Nguồn</th></tr>
+  <tr><td>7 token</td><td>64 token</td><td>3 822 ms</td><td>4 145 ms</td><td class="bad"><b>0.9×</b></td><td>lab 2</td></tr>
+  <tr><td>7 token</td><td>32 token</td><td>1 554 ms</td><td>1 459 ms</td><td class="bad"><b>1.1×</b></td><td>cell 11</td></tr>
+  <tr><td>1202 token</td><td>64 token</td><td>14 426 ms</td><td>4 811 ms</td><td class="good"><b>3.0×</b></td><td>lab 2</td></tr>
+  <tr><td>1202 token</td><td>32 token</td><td>3 867 ms</td><td>1 715 ms</td><td class="good"><b>2.3×</b></td><td>cell 11</td></tr>
+</table>
+<div class="callout" style="margin-top:14px">“Nhanh hơn” = không cache ÷ có cache. Prompt ngắn: tính lại 7–70 token hay 1 token tốn gần như nhau, vì mỗi bước bị một <b>chi phí cố định</b> chi phối (slide 21). Prompt dài: GPU mới thật sự bận → cache phát huy.</div>
+  <div class="src">Số đo: results/lab2.txt (64 token) và notebook cell 11 (32 token)</div>
+  <aside class="notes">Bài học: một kỹ thuật tối ưu chỉ có tác dụng khi đánh vào đúng nút cổ chai — phải đo, đừng giả định. Hai lần chạy cho số khác nhau (0.9× vs 1.1×; 3.0× vs 2.3×) vì số token sinh khác nhau và dao động của laptop; kết luận chỉ dựa vào khoảng chênh lớn (≈1× vs 2–3×). Cả 4 lần đều cho cùng chuỗi token giữa hai cách (True).</aside>
+</section>
+<section class="slide l-result">
+  <div class="kicker">Kết quả · Đoán 2</div><h2><abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">Decode</abbr> ~46–71 ms/token, gần như không đổi theo độ dài prompt</h2>
+  
+<div class="row">
+  <div class="col" style="flex:1.5"><div class="fig"><img src="results/prefill_decode_dark.png" alt="biểu đồ" style="max-height:450px"></div></div>
+  <div class="col"><ul style="font-size:19px">
+    <li><b>Decode</b> phẳng: prompt dài gấp 256 lần nhưng mỗi bước gần như không chậm thêm.</li>
+    <li><b><abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">Prefill</abbr></b> 16 token ≈ 51–57 ms ≈ 1 bước <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr>; 4096 token: 202–415 ms tùy lần chạy và cách tính <abbr class="t" title="điểm số thô cho từng token trong từ điển; cao → dễ được chọn">logits</abbr> (lab 6).</li>
+    <li>Prefill 4096 token &lt; 0.5 s, nhưng <b>sinh</b> 4096 token ≈ 4096 × 0.046–0.071 s ≈ <b>3–5 phút</b>.</li>
+  </ul>
+  <a class="card" href="results/prefill_decode_interactive.html" target="_blank" style="display:block;margin-top:8px;text-decoration:none;color:var(--ink)"><b class="blue">▶ Biểu đồ tương tác</b><br><span style="font-size:16px">Rê chuột để xem từng số</span></a></div>
+</div>
+  <div class="src">Số đo: results/prefill_decode.csv (lab 3) + results/prefill_decode_notebook.csv (cell 12) · trục x log₂</div>
+  <aside class="notes">Hai đường là hai lần đo khác phương pháp: script 03 tính logits cho mọi vị trí (median 3 lần), notebook cell 12 chỉ tính vị trí cuối (1 lần). Lab 6 đo trong cùng một lần chạy: tính mọi vị trí chậm thêm 1.22–1.30×; ngoài ra dao động giữa các lần chạy trên laptop có thể tới ~1.7× (prefill 4096 token cùng phương pháp: 248 ms ở lab 6 so với 415 ms ở lab 3). Decode chậm nhất ở 4096 token trong cả hai lần — có thể một phần do đọc nhiều K,V hơn, dữ liệu chưa đủ để tách khỏi dao động. Vì sao decode gần như phẳng? KV cache của 4096 token chỉ 48 MiB, nhỏ so với 942 MiB weights, và như slide sau cho thấy, thời gian mỗi bước chủ yếu nằm ở phía CPU. 4096 × 45.7 ms ≈ 187 s ≈ 3.1 phút; 4096 × 70.7 ms ≈ 290 s ≈ 4.8 phút.</aside>
+</section>
+<section class="slide l-code">
+  <div class="kicker">Kết quả · Đoán 3</div><h2>98% thời gian mỗi bước <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr> nằm ở CPU gửi lệnh</h2>
+  
+<div class="row" style="flex:none">
+  <div class="col">
+    <p class="lbl">1 bước decode đo được (notebook cell 15, <abbr class="t" title="giá trị ở giữa khi xếp các lần đo; ít bị ảnh hưởng bởi lần đo bất thường">median</abbr> 50 lần)</p>
+    <div class="bar"><span style="width:98.24%;background:#7a2e3a">CPU chạy Python + launch <abbr class="t" title="một hàm chạy trên GPU">kernel</abbr>: 44.6 ms</span><span style="width:1.74%;background:var(--teal)"></span></div>
+    <p class="mono" style="font-size:15px;margin:6px 0 14px">tổng 45.4 ms = CPU 44.6 ms + GPU chạy nốt 0.79 ms (phần xanh ngọc)</p>
+    <p class="lbl">Giới hạn lý thuyết nếu chỉ bị chặn bởi băng thông <abbr class="t" title="bộ nhớ riêng của GPU (6 GB trên máy này)">VRAM</abbr> (cùng thang đo)</p>
+    <div class="bar"><span style="width:6.48%;background:var(--blue)"></span><span style="background:transparent;color:var(--mute)">2.94 ms = 988 065 536 byte weights ÷ 336 GB/s</span></div>
+  </div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="card"><p>Một bước decode gọi <code>nn.Linear</code> <b>169 lần</b> (24 <abbr class="t" title="một tầng (block) của Transformer">layer</abbr> × 7 + <abbr class="t" title="lớp cuối: biến vector thành logits có số chiều bằng từ điển">LM head</abbr>) và nhiều phép nhỏ khác; mỗi lần <abbr class="t" title="CPU gửi lệnh chạy một kernel (hàm chạy trên GPU)">launch</abbr> tốn thời gian ở CPU.</p></div>
+  <div class="card"><p>Cell 15: 45.4 ms ÷ 2.94 ms ≈ <b>15.4 lần</b> chậm hơn giới hạn băng thông. <span class="warn">Suy ra</span> (chưa đo trực tiếp): GPU phần lớn thời gian chờ CPU — Chương 3 xác nhận bằng profiler.</p></div>
+</div>
+  <div class="src">Số đo: notebook cell 15, results/lab5_overhead.txt · băng thông: Notebookcheck RTX 3060 Laptop (336 GB/s)</div>
+  <aside class="notes">Cách đo (lab 5, cell 15): t_cpu = từ lúc gọi model(...) tới lúc Python trả về; t_tail = thời gian chờ thêm tới khi GPU xong (synchronize). Không dùng profiler vì profiler tự làm chậm code. Giới hạn băng thông: mỗi bước decode batch 1 phải đọc toàn bộ weights; 494 032 768 tham số × 2 byte = 988 065 536 byte; ÷ 336 GB/s (băng thông RTX 3060 Laptop theo Notebookcheck — nguồn thứ cấp) = 2.94 ms. Các lần đo decode khác (lab 3, lab 5, cell 12) dao động 45.6–71 ms → 15.5–24 lần chậm hơn giới hạn. Cách giảm overhead: CUDA Graphs, torch.compile, engine C++ (Chương 3, 5, 8). Giả thuyết CHƯA kiểm chứng: overhead cao một phần do WSL2 hoặc chế độ nguồn laptop — Chương 3 sẽ kiểm tra. 169 = 24 × 7 (q, k, v, o, gate, up, down) + 1 LM head, đếm bằng hook trong lab 5.</aside>
+</section>
+<section class="slide l-concept">
+  <div class="kicker">Ứng dụng</div><h2>Khi nào những điều này quyết định hệ thống thật?</h2>
+  
+<div class="grid2">
+  <div class="card"><h4>📄 RAG, prompt dài</h4><p>Nhét hàng nghìn token tài liệu vào prompt (RAG = tìm tài liệu rồi đưa vào prompt) → <b><abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">prefill</abbr></b> dài → <b><abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr></b> cao. Hướng: <abbr class="t" title="dùng lại K,V của phần đầu prompt giống nhau giữa các request">prefix caching</abbr>, <abbr class="t" title="chia prompt dài thành nhiều đoạn để prefill dần">chunked prefill</abbr> (Ch. 6, 7).</p></div>
+  <div class="card"><h4>💬 Câu trả lời dài</h4><p>Tổng thời gian ≈ TTFT + <abbr class="t" title="Time Per Output Token: khoảng cách giữa 2 token liên tiếp">TPOT</abbr> × (số token − 1). 500 token ≈ 23–35 s ở đây. Hướng: giảm overhead <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr>, <abbr class="t" title="model nhỏ đoán trước vài token, model lớn kiểm tra cùng lúc">speculative decoding</abbr> (Ch. 3, 7).</p></div>
+  <div class="card"><h4>👥 Nhiều người dùng, context dài</h4><p><b><abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr></b> ăn <abbr class="t" title="bộ nhớ riêng của GPU (6 GB trên máy này)">VRAM</abbr>: Llama-3.1-8B tốn 1 GiB mỗi người ở 8192 token. Hướng: <abbr class="t" title="grouped-query attention: mỗi nhóm query head dùng chung 1 cặp K,V">GQA</abbr>, <abbr class="t" title="lưu KV cache bằng ít bit hơn">KV quantization</abbr>, <abbr class="t" title="kỹ thuật của vLLM: chia KV cache thành block cố định, cấp phát theo nhu cầu">PagedAttention</abbr> (Ch. 6, 9).</p></div>
+  <div class="card"><h4>🤖 Model chat (<abbr class="t" title="model đã được tinh chỉnh để làm theo hướng dẫn / trò chuyện">Instruct</abbr>)</h4><p>Phải áp <b><abbr class="t" title="định dạng hội thoại (vai trò, thẻ đặc biệt) mà model chat được huấn luyện">chat template</abbr></b>. Thiếu template, Qwen đoán “ gì” (p = 0.148) thay vì trả lời. Template thêm system prompt mặc định + thẻ vai trò → prompt 40 token (cell 7b).</p></div>
+</div>
+  <div class="src">Số liệu: lab 2–6, notebook cell 7b, slide 14</div>
+  <aside class="notes">Ví dụ chat template lấy từ notebook cell 7b: câu thô 'Thủ đô của Việt Nam là' → token tiếp theo có xác suất cao nhất là ' gì' (0.148); bọc bằng tok.apply_chat_template → 40 token → 'Thủ đô của Việt Nam là Hà Nội.'. Template làm prompt dài hơn, tức tốn thêm prefill — một chi phí ẩn khi serving.</aside>
+</section>
+<section class="slide l-myth">
+  <div class="kicker">Ôn tập</div><h2>5 hiểu sai hay gặp</h2>
+  
+<table class="myth">
+  <tr><th style="width:46%">❌ Hiểu sai</th><th>✅ Thực tế</th></tr>
+  <tr><td>Model sinh cả câu trả lời trong một lần chạy</td><td>Mỗi lần <abbr class="t" title="một lần chạy dữ liệu qua toàn bộ model">forward</abbr> chỉ ra phân phối cho <b>1 token</b></td></tr>
+  <tr><td>Có <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> thì lúc nào cũng nhanh hơn</td><td>Chỉ nhanh khi tính toán là nút cổ chai — prompt 7 token: 0.9–1.1× (slide 19)</td></tr>
+  <tr><td>Tính KV cache bằng số query head</td><td>Dùng số <b><abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr></b>: Qwen2.5-0.5B là 2, không phải 14</td></tr>
+  <tr><td><abbr class="t" title="dùng lại K,V của phần đầu prompt giống nhau giữa các request">Prefix cache</abbr> = <abbr class="t" title="trả lại câu trả lời cũ cho câu hỏi có nghĩa tương tự">semantic cache</abbr></td><td>Prefix cache dùng lại <b>K,V đã tính</b>; semantic cache dùng lại <b>câu trả lời</b> cũ</td></tr>
+  <tr><td>Đo GPU bằng đồng hồ quanh <code>model(...)</code> là đủ</td><td>Phải <code>synchronize</code>, <abbr class="t" title="chạy thử vài lần trước khi đo để bỏ chi phí khởi tạo">warm-up</abbr>, lặp nhiều lần và báo <abbr class="t" title="giá trị ở giữa khi xếp các lần đo; ít bị ảnh hưởng bởi lần đo bất thường">median</abbr></td></tr>
+</table>
+  
+  <aside class="notes">Prefix caching: nhiều request có cùng phần đầu prompt (vd cùng system prompt) dùng lại K,V của phần đó, chỉ prefill phần mới (Ch. 6, 9). Semantic cache: tìm câu hỏi cũ có nghĩa tương tự và trả lại câu trả lời cũ — làm ở tầng ứng dụng, không liên quan tới attention. Warm-up: chạy thử vài lần trước khi đo để bỏ chi phí khởi tạo lần đầu.</aside>
+</section>
+<section class="slide l-check">
+  <div class="kicker">Tự kiểm tra</div><h2>3 câu hỏi — trả lời trong đầu rồi bấm để xem đáp án</h2>
+  
+<div class="qa"><b>1.</b> Prompt 6 000 token, output 150 token. Phần nào quyết định thời gian chờ chữ đầu tiên? <span class="hint">(bấm)</span>
+  <div class="a"><abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">Prefill</abbr> 6 000 token → <abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr>. Độ dài output ảnh hưởng tổng thời gian, không ảnh hưởng TTFT.</div></div>
+<div class="qa"><b>2.</b> Vì sao <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> mỗi token của Llama-2-7B gấp 4 lần Llama-3.1-8B dù cùng 32 <abbr class="t" title="một tầng (block) của Transformer">layer</abbr>, <abbr class="t" title="số chiều của vector q, k, v trong mỗi head">head_dim</abbr> 128? <span class="hint">(bấm)</span>
+  <div class="a">KV cache tỉ lệ với số <abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr>: 32 (<abbr class="t" title="multi-head attention: mỗi query head có K,V riêng">MHA</abbr>) so với 8 (<abbr class="t" title="grouped-query attention: mỗi nhóm query head dùng chung 1 cặp K,V">GQA</abbr>) → 512 KiB so với 128 KiB mỗi token.</div></div>
+<div class="qa"><b>3.</b> Giới hạn băng thông là ~2.94 ms/token, sao đo được ~46 ms? <span class="hint">(bấm)</span>
+  <div class="a">98% thời gian mỗi bước là CPU chạy Python và gửi hàng trăm <abbr class="t" title="một hàm chạy trên GPU">kernel</abbr>; GPU chỉ chạy thêm ~0.8 ms (lab 5). Nút cổ chai là chi phí launch, không phải băng thông.</div></div>
+  
+  <aside class="notes">Làm đủ 13 câu trong quiz.html để được chấm điểm và lưu kết quả lên trang chủ.</aside>
+</section>
+<section class="slide l-summary">
+  <div class="kicker">Tổng kết</div><h2>Chương 1 trong một hình</h2>
+  <div class="fig"><img src="assets/sketch-dark/fig7_concept_map.svg" alt="concept map" style="max-height:540px"></div>
+  
+  <aside class="notes">Sơ đồ đọc theo mũi tên: Request đi qua Prefill (tạo KV cache, quyết định TTFT) rồi Decode (đọc và ghi thêm KV cache, mỗi bước gọi sampling, quyết định TPOT). KV cache chiếm VRAM theo công thức. TTFT/TPOT phải đo đúng cách.</aside>
+</section>
+<section class="slide l-summary">
+  <div class="kicker">Tổng kết</div><h2>5 điều phải nhớ</h2>
+  
+<div class="steps" style="gap:14px">
+  <div class="step" style="font-size:22px"><span class="num">1</span><span><b>1 lần <abbr class="t" title="một lần chạy dữ liệu qua toàn bộ model">forward</abbr> = 1 token mới.</b> Câu trả lời N token ≈ N lần chạy model.</span></div>
+  <div class="step" style="font-size:22px"><span class="num">2</span><span><b><abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">Prefill</abbr></b> xử lý cả prompt song song → quyết định <b><abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr></b> (chờ chữ đầu).</span></div>
+  <div class="step" style="font-size:22px"><span class="num">3</span><span><b><abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">Decode</abbr></b> sinh tuần tự vì <abbr class="t" title="tự hồi quy: token mới dựa trên mọi token trước, kể cả token vừa sinh">autoregressive</abbr> → quyết định <b><abbr class="t" title="Time Per Output Token: khoảng cách giữa 2 token liên tiếp">TPOT</abbr></b> (khoảng giữa 2 token).</span></div>
+  <div class="step" style="font-size:22px"><span class="num">4</span><span><b><abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr></b> = 2 × <abbr class="t" title="một tầng (block) của Transformer">layer</abbr> × <abbr class="t" title="số cặp K,V mỗi layer (GQA: ít hơn số query head)">KV head</abbr> × <abbr class="t" title="số chiều của vector q, k, v trong mỗi head">head_dim</abbr> × byte × token — đổi <abbr class="t" title="bộ nhớ riêng của GPU (6 GB trên máy này)">VRAM</abbr> lấy tính toán.</span></div>
+  <div class="step" style="font-size:22px"><span class="num">5</span><span><b>Đo trước, tối ưu sau:</b> <abbr class="t" title="bắt CPU chờ GPU làm xong trước khi đọc đồng hồ">synchronize</abbr>, <abbr class="t" title="chạy thử vài lần trước khi đo để bỏ chi phí khởi tạo">warm-up</abbr>, <abbr class="t" title="giá trị ở giữa khi xếp các lần đo; ít bị ảnh hưởng bởi lần đo bất thường">median</abbr>, ghi điều kiện — trên laptop này nút cổ chai là CPU gửi lệnh (98%).</span></div>
+</div>
+  
+  <aside class="notes">Nếu chỉ nhớ một câu: LLM sinh từng token, nên mọi tối ưu inference đều xoay quanh việc làm mỗi bước decode rẻ hơn và quản lý KV cache tốt hơn — nhưng phải đo để biết nút cổ chai thật nằm đâu.</aside>
+</section>
+<section class="slide l-checklist">
+  <div class="kicker">Tự đánh giá</div><h2>Bạn đã nắm Chương 1 chưa?</h2>
+  
+<div class="row">
+  <div class="col ck" style="flex:1.4">
+    <label><input type="checkbox"><span>1. Kể lại được đường đi text → token → <abbr class="t" title="điểm số thô cho từng token trong từ điển; cao → dễ được chọn">logits</abbr> → token, kèm shape</span></label>
+    <label><input type="checkbox"><span>2. Giải thích được vì sao inference phải sinh tuần tự</span></label>
+    <label><input type="checkbox"><span>3. Phân biệt <abbr class="t" title="giai đoạn xử lý cả prompt trong 1 lần forward">prefill</abbr> / <abbr class="t" title="giai đoạn sinh từng token, mỗi lần forward 1 token">decode</abbr> và <abbr class="t" title="Time To First Token: thời gian chờ chữ đầu tiên">TTFT</abbr> / <abbr class="t" title="Time Per Output Token: khoảng cách giữa 2 token liên tiếp">TPOT</abbr></span></label>
+    <label><input type="checkbox"><span>4. Tự tính <abbr class="t" title="vùng nhớ GPU giữ K,V của mọi token đã xử lý ở mọi layer">KV cache</abbr> từ config.json và giải thích vì sao prompt ngắn thì cache không nhanh hơn trên laptop này</span></label>
+    <label><input type="checkbox"><span>5. Tự viết vòng sinh token và đo GPU đúng cách (<abbr class="t" title="bắt CPU chờ GPU làm xong trước khi đọc đồng hồ">synchronize</abbr>, <abbr class="t" title="chạy thử vài lần trước khi đo để bỏ chi phí khởi tạo">warm-up</abbr>, <abbr class="t" title="giá trị ở giữa khi xếp các lần đo; ít bị ảnh hưởng bởi lần đo bất thường">median</abbr>)</span></label>
+  </div>
+  <div class="col"><p class="lbl">Bước tiếp theo</p>
+    <a class="card" href="lab/ch01_lab.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>1. Notebook</b> — chạy từng cell trên laptop</a>
+    <a class="card" href="quiz.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>2. Quiz 13 câu</b> — cần ≥ 80%</a>
+    <a class="card" href="lecture.html#s11" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>3. 3 câu tự giải thích</b> — gửi để được chấm</a>
+    <a class="card" href="../../index.html" style="display:block;text-decoration:none;color:var(--ink)"><b>→ Chương 2</b>: GPU, VRAM và quản lý bộ nhớ</a></div>
+</div>
+  
+  <aside class="notes">Các ô tick được lưu trong trình duyệt của bạn (localStorage). Chương chỉ được đánh dấu hoàn thành khi làm xong notebook, quiz ≥ 80% và 3 câu tự giải thích đạt.</aside>
+</section>
+</div>
+<div id="notes"></div>
+<div id="bar"><a href="../../index.html">Trang chủ</a> · <a href="lecture.html">Bài giảng</a> · <a href="quiz.html">Quiz</a> · <button id="prev" aria-label="slide trước">←</button> <button id="next" aria-label="slide sau">→</button> · <kbd>N</kbd> ghi chú giảng viên · <kbd>← →</kbd> chuyển slide</div>
+<script src="../../design-system/slides.js"></script>
 </body>
 </html>

@@ -64,14 +64,20 @@ def dark_chart(chapter: pathlib.Path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    rows = list(_csv.DictReader(open(csv)))
-    x = [int(r["prompt_len"]) for r in rows]
+    runs = [("script 03 (median 3 lần)", csv, "#7FAAF9")]
+    nbcsv = chapter / "results" / "prefill_decode_notebook.csv"
+    if nbcsv.exists():
+        runs.append(("notebook cell 12 (1 lần)", nbcsv, "#F5A524"))
     plt.style.use("dark_background")
     fig, ax = plt.subplots(1, 2, figsize=(10, 4), facecolor=CARD)
-    ax[0].plot(x, [float(r["prefill_ms"]) for r in rows], "o-", color="#60a5fa")
-    ax[0].set(title="Prefill (≈ TTFT)", xlabel="số token prompt", ylabel="ms")
-    ax[1].plot(x, [float(r["decode_ms_per_tok"]) for r in rows], "o-", color="#fb923c")
-    ax[1].set(title="Decode: ms mỗi token", xlabel="số token prompt", ylabel="ms/token", ylim=(0, None))
+    for name, f, c in runs:
+        rows = list(_csv.DictReader(open(f)))
+        x = [int(r["prompt_len"]) for r in rows]
+        ax[0].plot(x, [float(r["prefill_ms"]) for r in rows], "o-", color=c, label=name)
+        ax[1].plot(x, [float(r["decode_ms_per_tok"]) for r in rows], "o-", color=c, label=name)
+    ax[0].set(title="Prefill (≈ TTFT)", xlabel="số token prompt (trục log₂)", ylabel="ms", ylim=(0, None))
+    ax[1].set(title="Decode: ms mỗi token", xlabel="số token prompt (trục log₂)", ylabel="ms / token", ylim=(0, None))
+    ax[1].legend(fontsize=9, loc="lower right")
     for a in ax:
         a.set_facecolor(CARD); a.set_xscale("log", base=2); a.grid(alpha=.2)
     fig.tight_layout()

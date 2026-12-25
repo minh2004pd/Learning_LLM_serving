@@ -14,7 +14,7 @@
    "phase": "I",
    "title": "Bản chất của LLM inference",
    "dir": "ch01-inference-basics",
-   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, KV cache. Tự viết vòng sinh token, đo trên RTX 3060 Laptop.",
+   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, KV cache. Slide 27 trang theo trình tự sư phạm, 2 mô phỏng tương tác, số đo thật trên RTX 3060 Laptop.",
    "tags": [
     "prefill",
     "decode",
@@ -203,6 +203,10 @@
   }
  ],
  "updates": [
+  {
+   "date": "2026-12-25",
+   "text": "Chương 1 làm lại theo phương pháp sư phạm mới: storyboard, slide 27 trang (vấn đề → nền tảng → cơ chế → ví dụ tính tay → thí nghiệm → tổng kết), mô phỏng KV cache từng bước, máy tính VRAM, biểu đồ tương tác, bài giảng 11 phần."
+  },
   {
    "date": "2026-12-25",
    "text": "Ra mắt trang học tập trên GitHub Pages; slide chuyển sang nền tối."

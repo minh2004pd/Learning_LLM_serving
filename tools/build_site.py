@@ -31,6 +31,10 @@ def links(c):
              ("Quiz", f"{base}/quiz.html", "")]
     if nb:
         items.append(("Notebook", f"{base}/lab/{nb[0].stem}.html", ""))
+    inter = {"kv-cache.html": "Mô phỏng KV cache", "vram-calculator.html": "Máy tính VRAM"}
+    for f, name in inter.items():
+        if (ROOT / base / "interactive" / f).exists():
+            items.append((name, f"{base}/interactive/{f}", "sim"))
     items.append(("Code trên GitHub", f"{REPO}/tree/main/{base}/lab", "ext"))
     for _, href, kind in items:
         if kind != "ext":
@@ -111,6 +115,7 @@ page = f'''<!DOCTYPE html>
   .btn{{text-decoration:none;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--ink);background:var(--soft)}}
   .btn.primary{{background:var(--acc);border-color:var(--acc);color:#fff}}
   .btn:hover{{border-color:var(--acc)}}
+  .btn.sim{{border-color:#19A88A;color:var(--ink)}} .btn.sim::before{{content:"▶ ";color:#19A88A}}
   .meta{{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--mute)}}
   .tag{{background:var(--soft);border-radius:99px;padding:1px 8px}}
   .soon{{margin-left:auto;font-style:italic}}

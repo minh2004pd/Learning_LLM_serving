@@ -4,6 +4,8 @@ description: Use when starting, building or finishing a chapter of the LLM infer
 ---
 # Quy trình soạn một chương
 
+Phần sản xuất bài giảng + slide + hình: theo skill `lecture-generator` (storyboard trước, render QA sau). Mô phỏng tương tác: `interactive-simulation-designer`.
+
 1. **Research** — gọi subagent `researcher`: lấy nguồn chính thống cho các khái niệm của chương, kiểm tra config model, thông số phần cứng. Ghi nguồn đã kiểm chứng vào `knowledge_base/sources.md`.
 2. **Lecture** — theo skill `technical-teacher`. Tạo `lectures/chXX-<slug>/lecture.html` với 9 phần + glossary + tài liệu tham khảo có link.
 3. **Lab** — theo skill `llm-inference-engineer` / `benchmark-engineer`. Viết `.py` + notebook `chXX_lab.ipynb` (mỗi cell 1 việc nhỏ). Chạy thật bằng `uv run`. Lưu CSV/PNG vào `results/`. Điền output thật vào bài giảng.

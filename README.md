@@ -20,7 +20,9 @@ Thêm thư viện: `uv add <tên-gói>`. Không dùng `pip install` trực tiế
 | File | Dùng để |
 |---|---|
 | `lecture.html` | Bài giảng đầy đủ 9 phần, có hình và số đo thật |
-| `slides.html` | Slide ôn nhanh (phím ← →) |
+| `slides.html` | Slide nền tối theo storyboard (phím ← →, N = ghi chú giảng viên) |
+| `storyboard.md` | Kế hoạch từng slide: thông điệp, bố cục, hình, nguồn số liệu |
+| `interactive/` | Mô phỏng tương tác (HTML + SVG + JS) |
 | `quiz.html` | Quiz ngắn có giải thích |
 | `lab/chXX_lab.ipynb` | Notebook chạy từng cell (VS Code → kernel `.venv`), đã chạy sẵn kèm output thật |
 | `lab/*.py` | Script đầy đủ, đã chạy thử trên máy này |
@@ -35,6 +37,9 @@ Mở file HTML trong WSL: `explorer.exe lectures/ch01-inference-basics/lecture.h
 - `.claude/agents/` — researcher, professor, engineer, reviewer (độc lập, không sửa file), mentor
 - `curriculum/roadmap.md`, `curriculum/progress.md` — lộ trình và tiến độ (chương chỉ "xong" khi bạn làm được)
 - `knowledge_base/sources.md` — nguồn đã kiểm chứng kèm link
+- `design-system/` — theme, typography, layouts, quy tắc sơ đồ/biểu đồ/animation, `slides.css` + `slides.js` dùng chung
+- `tools/` — `build_site.py` (trang học), `make_dark_assets.py` (hình nền tối), `shot/` (Playwright: chụp + kiểm tra tràn chữ, dò link, test mô phỏng; Mermaid CLI)
+- Công cụ hình ảnh: SVG tự vẽ bằng Python, Mermaid (`npx mmdc`), D2 (`d2`), Plotly; MCP: Context7, Playwright
 
 ## Lộ trình
 

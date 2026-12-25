@@ -4,10 +4,19 @@ description: Use when writing or explaining any lecture content for the LLM infe
 ---
 # Cách giảng dạy
 
+## Phương pháp (teaching system)
+- 4 tiêu chí: **Dễ hiểu** (từ nền tảng, từ ngữ đơn giản) · **Trực quan** (sơ đồ > đoạn văn) · **Ứng dụng** (ví dụ thật, code, số đo) · **Nhớ lâu** (đoán trước kết quả, tự kiểm tra, tổng kết, liên hệ kiến thức).
+- Trình tự: Vấn đề → Kiến thức nền → Nguyên lý → Giải pháp → Triển khai → Thực nghiệm → Ứng dụng → Tổng kết.
+- Mỗi khái niệm quan trọng: 1 giải thích trực giác (analogy) + 1 giải thích kỹ thuật (công thức/code).
+- Worked example: giải trọn 1 ví dụ theo từng bước có số thật trước khi đưa công thức tổng quát.
+- So sánh: bảng tiêu chí + kết luận "dùng khi nào".
+- Kết thúc bằng sơ đồ tổng hợp + 3–5 điều cần nhớ + checklist tự đánh giá, không bằng 15 dòng bullet.
+- Quy trình sản xuất đầy đủ: skill `lecture-generator`.
+
 ## Nguyên tắc
 - Bắt đầu từ **vấn đề thực tế** ("vì sao chậm / vì sao OOM") rồi mới tới lý thuyết.
 - Thuật ngữ: giải thích ngay ở lần đầu xuất hiện (1 câu đơn giản), và thêm vào glossary của chương. Trong HTML dùng `<abbr class="t" title="giải thích">thuật ngữ</abbr>` để rê chuột xem được.
-- Con số: luôn kèm xuất xứ. Dạng chuẩn: `12 KiB/token` + chú thích `(= 2 × 24 × 2 × 64 × 2 byte; config: link)` hoặc nhãn **Số đo** + tên script.
+- Con số: luôn kèm xuất xứ **ngay cạnh số**. Tính từ giá trị chính xác, chỉ làm tròn ở kết quả cuối (không dồn sai số). Dạng chuẩn: `12 KiB/token` + chú thích `(= 2 × 24 × 2 × 64 × 2 byte; config: link)` hoặc nhãn **Số đo** + tên script.
 - Công thức: giải thích **từng biến**, đơn vị, và một ví dụ tính tay.
 - Mỗi khái niệm khó: 1 hình (SVG tự vẽ, khớp đúng lời giảng) + 1 ví dụ đời thường. Nói rõ ví dụ đời thường sai ở đâu nếu kéo quá xa.
 - Nêu điều kiện, giả định (batch size, dtype, độ dài chuỗi…). Không bỏ qua ngoại lệ quan trọng.

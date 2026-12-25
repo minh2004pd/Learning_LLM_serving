@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Máy tính VRAM: weights + KV cache — Chương 1</title>
+<style>
+  :root{--deck:#0B1422;--bg:#14243A;--panel:#1B3050;--line:#2B4568;--ink:#F3F5F8;--mute:#A9B8CC;--blue:#3478F6;--blue-ink:#7FAAF9;--teal:#19A88A;--teal-ink:#4FD1B2;--red:#F06A6A;--warn:#F5A524}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--deck);color:var(--ink);font:16px/1.55 "Inter","Segoe UI",Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
+  a{color:var(--blue-ink)}
+  h1{font-size:26px;margin:4px 0}
+  .sub{color:var(--mute);margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:16px}
+  .panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+  label b{color:var(--ink)}
+  select,input[type=number]{width:100%;font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  input[type=range]{width:100%;accent-color:var(--blue)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .help{font-size:13px;color:var(--mute);margin-top:2px}
+  .barwrap{position:relative;height:64px;background:#0f1d31;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0 4px}
+  .seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
+  .limit{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--warn)}
+  .scale{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;font-family:Consolas,monospace}
+  .verdict{font-size:20px;font-weight:700;margin:10px 0}
+  table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--panel)}
+  .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px}
+  .note{background:#2a2410;border-left:4px solid var(--warn);border-radius:8px;padding:10px 12px;font-size:14.5px;margin-top:12px}
+  .src{color:var(--mute);font-size:13.5px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="font-size:14px"><a href="../../../index.html">Trang chủ</a> · <a href="../lecture.html">Bài giảng Chương 1</a> · <a href="../slides.html">Slide</a> · <a href="kv-cache.html">Mô phỏng KV cache</a></div>
+  <h1>Máy tính VRAM: model của bạn có vừa GPU 6 GB không?</h1>
+  <p class="sub">Đổi tham số và xem weights + KV cache chiếm bao nhiêu. Đây là <b>ước tính theo công thức</b>: chưa gồm activation tạm thời (lab 4: đỉnh lúc prefill có thể gấp ~4 lần KV cache), CUDA context (thường vài trăm MB) và bộ nhớ framework giữ lại. Chương 2 sẽ đo từng phần.</p>
+
+  <div class="grid">
+    <div class="panel">
+      <label>Model (cấu hình từ config.json đã kiểm chứng)</label>
+      <select id="preset"></select>
+      <div class="row2">
+        <div><label>Số tham số</label><input id="params" type="number" step="1"></div>
+        <div><label>Số layer</label><input id="L" type="number" min="1"></div>
+      </div>
+      <div class="row2">
+        <div><label>Số KV head</label><input id="H" type="number" min="1"></div>
+        <div><label>head_dim</label><input id="D" type="number" min="1"></div>
+      </div>
+      <div class="help">KV head = số cặp K,V mỗi layer (GQA: ít hơn số query head). head_dim = số chiều mỗi head.</div>
+      <div class="row2">
+        <div><label>Precision weights (B = byte)</label><select id="wb"><option value="2">BF16/FP16 · 2 B</option><option value="1">INT8 · 1 B</option><option value="0.5">INT4 · 0.5 B*</option></select></div>
+        <div><label>Precision KV cache</label><select id="kb"><option value="2">BF16/FP16 · 2 B</option><option value="1">FP8 / INT8 · 1 B</option></select></div>
+      </div>
+      <label>Số token mỗi request (prompt + output): <b id="Tv"></b></label>
+      <input id="T" type="range" min="9" max="17" step="1">
+      <div class="help">Thanh trượt theo lũy thừa 2: 512 → 131 072 token.</div>
+      <label>Số request cùng lúc (batch): <b id="Bv"></b></label>
+      <input id="B" type="range" min="1" max="64" step="1">
+      <label>VRAM của GPU (MiB)</label>
+      <input id="G" type="number" value="6144">
+      <div class="help">RTX 3060 Laptop: 6 GiB = 6144 MiB (nvidia-smi trên máy này). Lưu ý 1 GiB = 2³⁰ byte, 1 GB = 10⁹ byte.</div>
+    </div>
+
+    <div class="panel">
+      <div class="verdict" id="verdict"></div>
+      <div class="barwrap" id="bar"></div>
+      <div class="scale" id="scale"></div>
+      <table>
+        <tr><th style="width:22%">Phần</th><th>Phép tính (giá trị chính xác, làm tròn ở cuối)</th><th style="width:20%">Kết quả</th></tr>
+        <tr><td><span style="color:var(--blue-ink)">■</span> Weights</td><td class="mono" id="wf"></td><td class="mono" id="wv"></td></tr>
+        <tr><td><span style="color:var(--teal-ink)">■</span> KV cache / token</td><td class="mono" id="kf1"></td><td class="mono" id="kv1"></td></tr>
+        <tr><td><span style="color:var(--teal-ink)">■</span> KV cache tổng</td><td class="mono" id="kf"></td><td class="mono" id="kvv"></td></tr>
+        <tr><td><b>Tổng (ước tính)</b></td><td class="mono">weights + KV cache</td><td class="mono" id="tv"></td></tr>
+      </table>
+      <div class="note" id="insight"></div>
+      <p class="src">
+        Công thức KV cache: 2 × layer × KV head × head_dim × byte × token × batch (xem bài giảng mục 5.2). Số tham số chính xác đọc từ header safetensors trên Hugging Face (2026-12-25):
+        <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen2.5-0.5B</a> 494 032 768 ·
+        <a href="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct">Qwen2.5-1.5B</a> 1 543 714 304 ·
+        Llama-3.1-8B 8 030 261 248 (<a href="https://huggingface.co/unsloth/Meta-Llama-3.1-8B">mirror</a>, repo Meta bị khóa) ·
+        Llama-2-7B 6 738 417 664 (<a href="https://huggingface.co/NousResearch/Llama-2-7b-hf">mirror</a>).
+        Kiểm chứng: với Qwen2.5-0.5B, weights tính ra 942.3 MiB khớp số đo 942 MiB ở lab 4.<br>
+        * INT4: 0.5 byte/tham số là giới hạn dưới; các phương pháp INT4 thật cần thêm scale/zero-point và thường giữ vài lớp ở 16 bit (Chương 4).
+      </p>
+    </div>
+  </div>
+</div>
+<script>
+const PRESETS = {
+  "Qwen2.5-0.5B-Instruct": {params: 494032768, L: 24, H: 2, D: 64},
+  "Qwen2.5-1.5B-Instruct": {params: 1543714304, L: 28, H: 2, D: 128},
+  "Llama-3.1-8B (GQA)": {params: 8030261248, L: 32, H: 8, D: 128},
+  "Llama-2-7B (MHA)": {params: 6738417664, L: 32, H: 32, D: 128},
+  "Tự nhập": null
+};
+const $ = id => document.getElementById(id);
+for (const k in PRESETS) $("preset").add(new Option(k, k));
+const MiB = 2 ** 20, GiB = 2 ** 30;
+const fmt = b => b >= GiB ? (b / GiB).toFixed(2) + " GiB" : (b / MiB).toFixed(1) + " MiB";
+const n = x => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");   // 1 543 714 304
+function setPreset() {
+  const p = PRESETS[$("preset").value]; if (!p) return;
+  $("params").value = p.params; $("L").value = p.L; $("H").value = p.H; $("D").value = p.D; calc();
+}
+function calc() {
+  const P = +$("params").value, L = +$("L").value, H = +$("H").value, D = +$("D").value;
+  const wb = +$("wb").value, kb = +$("kb").value, T = 2 ** +$("T").value, B = +$("B").value, G = +$("G").value * MiB;
+  $("Tv").textContent = n(T); $("Bv").textContent = B;
+  const W = P * wb, kvTok = 2 * L * H * D * kb, KV = kvTok * T * B, tot = W + KV;
+  $("wf").textContent = `${n(P)} × ${wb} byte`; $("wv").textContent = fmt(W);
+  $("kf1").textContent = `2 × ${L} × ${H} × ${D} × ${kb} byte`; $("kv1").textContent = kvTok >= 1024 ? (kvTok / 1024).toFixed(1) + " KiB" : kvTok + " B";
+  $("kf").textContent = `${n(kvTok)} byte × ${n(T)} token × ${B} request`; $("kvv").textContent = fmt(KV);
+  $("tv").textContent = fmt(tot);
+  const max = Math.max(tot, G) * 1.08, wpct = W / max * 100, kpct = KV / max * 100;
+  $("bar").innerHTML =
+    `<div class="seg" style="left:0;width:${wpct}%;background:#3478F6">${wpct > 9 ? "weights " + fmt(W) : ""}</div>` +
+    `<div class="seg" style="left:${wpct}%;width:${kpct}%;background:#19A88A">${kpct > 9 ? "KV " + fmt(KV) : ""}</div>` +
+    `<div class="limit" style="left:${G / max * 100}%" title="VRAM GPU"></div>`;
+  $("scale").innerHTML = `<span>0</span><span style="color:var(--warn)">▲ VRAM GPU = ${fmt(G)} (vạch vàng)</span><span>${fmt(max)}</span>`;
+  const free = G - tot;
+  $("verdict").innerHTML = free > 0
+    ? `<span style="color:var(--teal-ink)">Còn ${fmt(free)}</span> <span style="font-size:15px;color:var(--mute);font-weight:400">cho activation, CUDA context và các phần chưa tính — chưa chắc chạy được, phải đo.</span>`
+    : `<span style="color:var(--red)">Vượt ${fmt(-free)}</span> <span style="font-size:15px;color:var(--mute);font-weight:400">— chắc chắn OOM (hết bộ nhớ) kể cả trước khi tính activation.</span>`;
+  const kvShare = KV / tot * 100;
+  $("insight").innerHTML = `KV cache chiếm <b>${kvShare.toFixed(0)}%</b> tổng ước tính. ` +
+    (kvShare > 50 ? "Ở cấu hình này KV cache là phần lớn nhất: giảm số token, số request đồng thời, dùng GQA hoặc quantize KV cache sẽ có tác dụng nhất."
+                  : "Ở cấu hình này weights là phần lớn nhất: quantize weights (Chương 4) có tác dụng nhất.") +
+    ` Thử tăng batch hoặc số token để thấy KV cache tăng tuyến tính (gấp đôi token → gấp đôi KV).`;
+}
+["params","L","H","D","wb","kb","T","B","G"].forEach(id => $(id).addEventListener("input", () => { if (["params","L","H","D"].includes(id)) $("preset").value = "Tự nhập"; calc(); }));
+$("preset").addEventListener("change", setPreset);
+$("T").value = 12; $("B").value = 1; setPreset();
+</script>
+</body>
+</html>

@@ -8,6 +8,17 @@
         "@upstash/context7-mcp"
       ],
       "env": {}
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--headless",
+        "--isolated"
+      ],
+      "env": {}
     }
   }
 }

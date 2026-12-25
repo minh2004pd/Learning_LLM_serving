@@ -1,0 +1,32 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="960" height="340" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="24" y="32" font-weight="700" font-size="16" fill="#d5ddf0">Chatbot trên RTX 3060 Laptop: chữ hiện ra từng token, mỗi token cách nhau khoảng 46–71 ms</text>
+<rect x="24" y="52" width="300" height="40" rx="18" fill="#212a35"/><text x="40" y="77" fill="#d5ddf0">Người dùng: “Hà Nội là thủ đô của”</text>
+<rect x="24" y="112" width="912" height="54" rx="14" fill="#081d38" stroke="#035bc9"/>
+<text x="38" y="144" fill="#859dea" font-weight="700">Model:</text>
+<rect x="104" y="122" width="66" height="32" rx="7" fill="#3478f6" fill-opacity="1.00"/><text x="137.0" y="143" text-anchor="middle" fill="#fff">Việt</text>
+<rect x="178" y="122" width="55" height="32" rx="7" fill="#3478f6" fill-opacity="0.92"/><text x="205.5" y="143" text-anchor="middle" fill="#fff">Nam</text>
+<rect x="241" y="122" width="44" height="32" rx="7" fill="#3478f6" fill-opacity="0.84"/><text x="263.0" y="143" text-anchor="middle" fill="#fff">,</text>
+<rect x="293" y="122" width="44" height="32" rx="7" fill="#3478f6" fill-opacity="0.76"/><text x="315.0" y="143" text-anchor="middle" fill="#fff">có</text>
+<rect x="345" y="122" width="77" height="32" rx="7" fill="#3478f6" fill-opacity="0.68"/><text x="383.5" y="143" text-anchor="middle" fill="#fff">nhiều</text>
+<rect x="430" y="122" width="55" height="32" rx="7" fill="#3478f6" fill-opacity="0.60"/><text x="457.5" y="143" text-anchor="middle" fill="#fff">địa</text>
+<rect x="493" y="122" width="66" height="32" rx="7" fill="#3478f6" fill-opacity="0.52"/><text x="526.0" y="143" text-anchor="middle" fill="#fff">điểm</text>
+<rect x="567" y="122" width="44" height="32" rx="7" fill="#3478f6" fill-opacity="0.44"/><text x="589.0" y="143" text-anchor="middle" fill="#fff">du</text>
+<text x="625" y="144" fill="#aab5c5">… (tiếp tục)</text>
+<path d="M24 235H930" stroke="#d5ddf0" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="930" y="205" text-anchor="end" font-size="13" fill="#aab5c5">thời gian (không theo tỉ lệ) →</text>
+<path d="M24 227V243" stroke="#d5ddf0"/>
+<text x="24" y="219" font-weight="700" fill="#d5ddf0" font-size="14">0 s</text>
+<text x="24" y="263" fill="#aab8cc" font-size="13">gửi câu hỏi</text>
+<path d="M150 227V243" stroke="#d5ddf0"/>
+<text x="150" y="219" font-weight="700" fill="#d5ddf0" font-size="14">≈ 0.05 s</text>
+<text x="150" y="263" fill="#aab8cc" font-size="13">token đầu tiên (TTFT)</text>
+<path d="M380 227V243" stroke="#d5ddf0"/>
+<text x="380" y="219" font-weight="700" fill="#d5ddf0" font-size="14">+ 46–71 ms</text>
+<text x="380" y="263" fill="#aab8cc" font-size="13">mỗi token tiếp theo (TPOT)</text>
+<path d="M720 227V243" stroke="#d5ddf0"/>
+<text x="720" y="219" font-weight="700" fill="#d5ddf0" font-size="14">500 token ≈ 23–35 s</text>
+<text x="720" y="263" fill="#aab8cc" font-size="13">= 500 × 46–71 ms</text>
+<text x="24" y="296" fill="#aab8cc" font-size="13">TTFT (time to first token) = thời gian chờ chữ đầu tiên. TPOT (time per output token) = khoảng cách giữa 2 token liên tiếp.</text>
+<text x="24" y="316" fill="#acb6c3" font-size="12">Số đo: Qwen2.5-0.5B-Instruct, BF16, batch 1. TTFT ≈ 51–57 ms (prefill prompt 16 token: lab 3, notebook cell 12). TPOT 46–71 ms (lab 3, lab 5, cell 12).</text>
+<text x="24" y="334" fill="#acb6c3" font-size="12">Các token là output greedy thật của model cho prompt này (notebook cell 8).</text>
+</svg>

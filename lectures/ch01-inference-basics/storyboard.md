@@ -1,0 +1,34 @@
+# Storyboard — Chương 1: Bản chất của LLM inference
+
+Trình tự sư phạm: **Vấn đề → Kiến thức nền → Nguyên lý → Giải pháp (KV cache) → Ví dụ tính tay → Thí nghiệm → Ứng dụng → Tổng kết**.
+Mỗi slide một thông điệp. Số liệu: chỉ lấy từ `results/*.txt`, notebook đã chạy, hoặc nguồn trong `knowledge_base/sources.md`.
+
+| # | Phần | Layout | Thông điệp chính | Visual | Số liệu / nguồn |
+|---|---|---|---|---|---|
+| 1 | Mở bài | title | Vì sao chatbot hiện chữ từng chút một? | — | — |
+| 2 | Vấn đề | problem | Trên laptop này: token đầu sau ~0.05 s, nhưng 500 token mất 23–35 s | fig0 streaming (token thật) | lab 3 + notebook cell 12 |
+| 3 | Mục tiêu | concept | 4 việc làm được sau chương | danh sách | — |
+| 4 | Kiến thức nền | grid4 | 4 điều cần nhớ: decoder, attention q·k·v, softmax, GPU bất đồng bộ | 4 thẻ + link học thêm | 3B1B, Illustrated Transformer, PyTorch docs |
+| 5 | Nền tảng | compare | Inference khác training: không có đáp án sẵn → phải sinh tuần tự | bảng | — |
+| 6 | Cơ chế | figure | Một lần forward chỉ cho ra 1 token | fig1 + 3 chú thích | config Qwen2.5-0.5B |
+| 7 | Cơ chế | concept | Autoregressive: bước sau cần token của bước trước | chuỗi token thật | notebook cell 8 |
+| 8 | Cơ chế | figure | Prefill song song (→ TTFT), decode tuần tự (→ TPOT) | fig2 | định nghĩa: NVIDIA NIM docs |
+| 9 | Vấn đề | figure | Không cache: tính lại cả chuỗi mỗi bước (18 vs 6 ô) | fig4 | phép đếm |
+| 10 | Giải pháp | concept | KV cache = lưu K,V của token cũ, chính xác vì causal mask | sơ đồ HTML 3 thao tác | HF "How caching works" |
+| 11 | Cơ chế | figure | Bên trong 1 bước decode: chỉ tính q,k,v của token mới | fig3 + 3 chú thích | notebook cell 9–10 |
+| 12 | Ví dụ | steps | Tính tay KV cache Qwen2.5-0.5B: 12 KiB/token → 48 MiB @ 4096 | các bước | config.json |
+| 13 | Ví dụ | steps | Phục vụ thật: Llama-3.1-8B, 20 người × 8192 token → 20 GiB KV | các bước | config (mirror), paper Llama 3 |
+| 14 | So sánh | compare | KV cache tỉ lệ với số KV head → GQA giảm 4× | fig6 | config, paper GQA |
+| 15 | Khái niệm | concept | Sampling: chia logits cho T rồi softmax | fig5 (số thật) | notebook cell 6 |
+| 16 | Thí nghiệm | concept | Đoán trước 3 kết quả trước khi chạy | 3 thẻ dự đoán + cấu hình máy | results/env.txt |
+| 17 | Code | code | “Hà Nội là thủ đô của” = 7 token | cell 2 | notebook |
+| 18 | Code | code | Decode: input luôn (1,1), cache dài thêm 1 | cell 10 | notebook |
+| 19 | Kết quả | compare | Bất ngờ: prompt ngắn, cache không nhanh hơn | bảng số thật | lab 2, cell 11 |
+| 20 | Kết quả | result | Decode ~46–71 ms/token, gần như phẳng | biểu đồ | lab 3, cell 12 |
+| 21 | Kết quả | code | 98% thời gian mỗi bước là CPU gửi lệnh | thanh tỉ lệ + cell 15 | lab 5, cell 15 |
+| 22 | Ứng dụng | grid4 | Khi nào các kiến thức này quyết định hệ thống | 4 tình huống | — |
+| 23 | Ôn tập | myth | 5 hiểu sai hay gặp | 2 cột | — |
+| 24 | Ôn tập | check | 3 câu tự kiểm tra (bấm để xem đáp án) | — | — |
+| 25 | Tổng kết | summary | Chương 1 trong một hình | fig7 concept map (toàn slide, chữ ≥ 14 px) | — |
+| 26 | Tổng kết | summary | 5 điều phải nhớ | 5 thẻ đánh số | — |
+| 27 | Tổng kết | checklist | Tự đánh giá + bước tiếp theo | checklist | — |

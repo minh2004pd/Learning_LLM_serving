@@ -18,6 +18,12 @@ Không có ở đây = chưa kiểm chứng → không dùng làm khẳng địn
 - Llama-3.1-8B — repo meta-llama bị gated; đã đọc config qua bản mirror https://huggingface.co/unsloth/Meta-Llama-3.1-8B/blob/main/config.json — 32 layer, hidden 4096, 32 head, 8 KV head — 2026-12-23
 - Llama-2-7b-hf — gated; mirror https://huggingface.co/NousResearch/Llama-2-7b-hf/blob/main/config.json — 32 layer, hidden 4096, 32 head, 32 KV head (MHA) — 2026-12-23
 
+## Số tham số chính xác (đọc header safetensors bằng `huggingface_hub.get_safetensors_metadata`, 2026-12-25)
+- Qwen/Qwen2.5-0.5B-Instruct: 494 032 768 (BF16) → weights 988 065 536 byte = 942.3 MiB (khớp số đo lab 4)
+- Qwen/Qwen2.5-1.5B-Instruct: 1 543 714 304 (BF16)
+- unsloth/Meta-Llama-3.1-8B (mirror): 8 030 261 248 (BF16) → 16.06 GB
+- NousResearch/Llama-2-7b-hf (mirror): 6 738 417 664 (F16 + 2 048 F32)
+
 ## Phần cứng
 - NVIDIA GeForce RTX 30 Series Laptops (so sánh) — https://www.nvidia.com/en-us/geforce/laptops/compare/30-series/ — RTX 3060 Laptop: 6 GB GDDR6, 192-bit (trang không ghi băng thông) — 2026-12-23
 - Notebookcheck RTX 3060 Laptop — https://www.notebookcheck.net/NVIDIA-GeForce-RTX-3060-Laptop-GPU-Benchmarks-and-Specs.497453.0.html — GA106, 14 Gbps effective, **336 GB/s** (nguồn thứ cấp) — 2026-12-23
