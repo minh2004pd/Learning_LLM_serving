@@ -16,6 +16,12 @@ Không có ở đây = chưa kiểm chứng → không dùng làm khẳng địn
 - Efficient Streaming Language Models with Attention Sinks (Xiao et al., 2023) — https://arxiv.org/abs/2309.17453 — attention sink: "strong attention scores towards initial tokens as a 'sink' even if they are not semantically important"; giữ KV token đầu phục hồi window attention — 2026-12-25
 - Attention is not Explanation (Jain & Wallace, 2019) — https://arxiv.org/abs/1902.10186 — giới hạn khi coi trọng số attention là lời giải thích — 2026-12-25
 - RoFormer (Su et al., 2021) — https://arxiv.org/abs/2104.09864 — RoPE: tích q·k phụ thuộc vị trí tương đối — 2026-12-25
+- Deep Residual Learning (He et al., 2015) — https://arxiv.org/abs/1512.03385 — kết nối residual — 2026-12-27
+- Using the Output Embedding to Improve Language Models (Press & Wolf, 2017) — https://arxiv.org/abs/1608.05859 — tied input/output embedding — 2026-12-27
+- interpreting GPT: the logit lens (nostalgebraist, 2020, blog LessWrong) — https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens — nguồn thứ cấp/blog, chỉ dùng để đặt tên phương pháp — 2026-12-27
+- On Layer Normalization in the Transformer Architecture (Xiong et al., 2020) — https://arxiv.org/abs/2002.04745 — Post-LN vs Pre-LN — 2026-12-27
+- Tuned Lens (Belrose et al., 2023) — https://arxiv.org/abs/2303.08112 — "the earlier 'logit lens' technique, which yielded useful insights but is often brittle" — 2026-12-27
+- Qwen2 decoder layer pre-norm — https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen2/modeling_qwen2.py dòng 274–289 (input_layernorm trước attention, post_attention_layernorm trước MLP) — 2026-12-27
 
 ## Model configs
 - Qwen2.5-0.5B-Instruct — https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct (config.json) — 24 layer, hidden 896, 14 head, 2 KV head, vocab 151 936, tie_word_embeddings=true, bfloat16; 0.49B tham số, 0.36B không tính embedding — 2026-12-23

@@ -48,7 +48,7 @@ TERMS = {
  "chat template": "định dạng hội thoại (vai trò, thẻ đặc biệt) mà model chat được huấn luyện", "Instruct": "model đã được tinh chỉnh để làm theo hướng dẫn / trò chuyện", "semantic cache": "trả lại câu trả lời cũ cho câu hỏi có nghĩa tương tự",
  "BF16": "kiểu số thực 16 bit (2 byte)", "VRAM": "bộ nhớ riêng của GPU (6 GB trên máy này)", "head_dim": "số chiều của vector q, k, v trong mỗi head", "KV head": "số cặp K,V mỗi layer (GQA: ít hơn số query head)",
  "autoregressive": "tự hồi quy: token mới dựa trên mọi token trước, kể cả token vừa sinh", "Autoregressive": "tự hồi quy: token mới dựa trên mọi token trước, kể cả token vừa sinh", "Tokenizer": "chương trình (CPU) cắt chữ thành token và đổi thành số",
- "layer": "một tầng (block) của Transformer", "query head": "head có vector q riêng (câu hỏi riêng); Qwen2.5-0.5B có 14", "Query head": "head có vector q riêng (câu hỏi riêng); Qwen2.5-0.5B có 14", "eager": "PyTorch chạy từng phép một, Python gửi từng kernel", "OOM": "out of memory: hết bộ nhớ", "SDPA": "scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch", "hook": "hàm PyTorch tự gọi khi một lớp chạy xong, để xem đầu ra bên trong", "uptraining": "huấn luyện thêm checkpoint có sẵn sau khi đổi kiến trúc", "repeat_kv": "hàm Transformers cho mỗi KV head phục vụ n_rep query head", "n_rep": "số query head mà 1 KV head phục vụ (14 ÷ 2 = 7)", "head": "một bản attention chạy trên vector nhỏ (64 số); nhiều head chạy song song", "softmax(q·k/√64)": "điểm q·k chia √head_dim rồi softmax → trọng số, tổng = 1", "RoPE": "Rotary Position Embedding: xoay q, k theo vị trí", "induction": "quy tắc [A][B] … [A] → [B]: gặp lại A thì nhìn token đã đứng sau A", "previous-token head": "head mà mỗi token chủ yếu nhìn token ngay trước", "đối chứng": "phép thử giống hệt nhưng đổi đúng 1 thứ, để so sánh", "attention sink": "nhiều head dồn trọng số vào token đầu tiên dù nó không quan trọng về nghĩa", "Tắt head": "đặt đầu ra của head về 0 rồi đo lại — thí nghiệm nhân quả",
+ "layer": "một tầng (block) của Transformer", "query head": "head có vector q riêng (câu hỏi riêng); Qwen2.5-0.5B có 14", "Query head": "head có vector q riêng (câu hỏi riêng); Qwen2.5-0.5B có 14", "eager": "PyTorch chạy từng phép một, Python gửi từng kernel", "OOM": "out of memory: hết bộ nhớ", "SDPA": "scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch", "hook": "hàm PyTorch tự gọi khi một lớp chạy xong, để xem đầu ra bên trong", "uptraining": "huấn luyện thêm checkpoint có sẵn sau khi đổi kiến trúc", "repeat_kv": "hàm Transformers cho mỗi KV head phục vụ n_rep query head", "n_rep": "số query head mà 1 KV head phục vụ (14 ÷ 2 = 7)", "head": "một bản attention chạy trên vector nhỏ (64 số); nhiều head chạy song song", "softmax(q·k/√64)": "điểm q·k chia √head_dim rồi softmax → trọng số, tổng = 1", "RoPE": "Rotary Position Embedding: xoay q, k theo vị trí", "induction": "quy tắc [A][B] … [A] → [B]: gặp lại A thì nhìn token đã đứng sau A", "previous-token head": "head mà mỗi token chủ yếu nhìn token ngay trước", "đối chứng": "phép thử giống hệt nhưng đổi đúng 1 thứ, để so sánh", "one-hot": "vector toàn 0, chỉ một số 1 ở vị trí token id", "residual": "đầu ra mỗi khối được CỘNG vào vector đang đi qua, không thay thế", "logit lens": "đưa vector giữa chừng qua norm cuối + LM head xem nó đang đoán gì", "checkpoint": "file trọng số đã huấn luyện của model", "attention sink": "nhiều head dồn trọng số vào token đầu tiên dù nó không quan trọng về nghĩa", "Tắt head": "đặt đầu ra của head về 0 rồi đo lại — thí nghiệm nhân quả",
 }
 _SKIP = ("pre", "code", "a", "abbr", "script", "aside")
 
@@ -98,7 +98,7 @@ S.append('''<section class="slide title">
   <h1>Bản chất của<br>LLM inference</h1>
   <p class="mute" style="font-size:22px">Một request đi qua model như thế nào — và vì sao nó chậm ở chỗ nó chậm.</p>
   <p class="q">❓ Vì sao chatbot luôn hiện chữ ra từng chút một, thay vì cả câu trả lời cùng lúc?</p>
-  <aside class="notes">Câu hỏi mở đầu là sợi chỉ xuyên suốt chương. Đến slide 6–9 bạn sẽ trả lời được: mỗi lần chạy model chỉ cho ra một token, và token sau phụ thuộc token trước. Phím N để bật/tắt ghi chú này; ← → để chuyển slide.</aside>
+  <aside class="notes">Câu hỏi mở đầu là sợi chỉ xuyên suốt chương. Đến slide 6–11 bạn sẽ trả lời được: mỗi lần chạy model chỉ cho ra một token, và token sau phụ thuộc token trước. Phím N để bật/tắt ghi chú này; ← → để chuyển slide.</aside>
 </section>''')
 
 # 2 ─ problem
@@ -122,7 +122,7 @@ slide("concept", "Mục tiêu", "Sau chương này bạn làm được 5 việc"
 slide("concept", "Kiến thức nền", "4 điều cần nhớ trước khi đi tiếp", '''
 <div class="grid2">
   <div class="card"><h4>① Decoder-only Transformer</h4><p>Model là <b>N block giống nhau</b> xếp chồng; mỗi block = self-attention + MLP. Qwen2.5-0.5B có 24 block.</p></div>
-  <div class="card"><h4>② Attention bằng q, k, v</h4><p>Mỗi token tạo 3 vector: <b>q</b> (đang tìm gì), <b>k</b> (nhãn của mình), <b>v</b> (nội dung). Điểm = q·k → softmax → trung bình có trọng số của các v. Thật ra chia thành nhiều <b>head</b> (slide 10–17).</p></div>
+  <div class="card"><h4>② Attention bằng q, k, v</h4><p>Mỗi token tạo 3 vector: <b>q</b> (đang tìm gì), <b>k</b> (nhãn của mình), <b>v</b> (nội dung). Điểm = q·k → softmax → trung bình có trọng số của các v. Thật ra chia thành nhiều <b>head</b> (slide 12–19).</p></div>
   <div class="card"><h4>③ Softmax</h4><p>Biến danh sách điểm số thành <b>xác suất</b>: mọi giá trị dương và tổng bằng 1.</p></div>
   <div class="card"><h4>④ GPU chạy bất đồng bộ</h4><p>CPU gửi lệnh tính (gọi là <b>kernel</b>) cho GPU rồi chạy tiếp ngay, không chờ. Muốn đo đúng phải chờ GPU xong (<code>synchronize</code>).</p></div>
 </div>''',
@@ -156,6 +156,32 @@ slide("figure", "Cơ chế", "Một lần forward chỉ cho ra phân phối củ
 # 7 ─ autoregressive
 chain = cell_out("def generate_no_cache(").splitlines()
 chain_html = "".join(f'<div class="step"><span class="num">{i + 1}</span><span class="mono">{E(l.split(":", 1)[1].strip())}</span></div>' for i, l in enumerate(chain))
+lab8 = (CH / "results/lab8_embedding.txt").read_text()
+assert "27.6%" in lab8 and "' Tuesday' 0.76" in lab8, "chạy lab/08_embedding.py trước"
+slide("concept", "Cơ chế · Embedding", "Id chỉ là số thứ tự — tra bảng để lấy vector đã học", '''
+<div class="row">
+  <div class="col" style="flex:1.1">
+    <p><b>Vì sao tra bảng?</b> Id 59735 là “ của”, id 59736 là “irez”: số gần nhau, nghĩa chẳng liên quan. Model cần một <b>vector</b>: bảng 151 936 hàng × 896 số, học khi train. Lấy hàng thứ id = tra bảng.</p>
+    <p>Tra bảng = one-hot × ma trận (lab kiểm tra: giống hệt), chỉ nhanh hơn.</p>
+    <p><b>Ở đâu?</b> Nằm sẵn trong checkpoint: <code>embed_tokens</code>, 136M tham số ≈ 27.6% model. Phải đi đúng cặp với tokenizer. Không phải “embedding model” của RAG.</p>
+  </div>
+  <div class="col">
+    <p class="lbl">Bảng học được gì? Hàng gần nhau nhất (cos)</p>
+    <table><tr><th>token</th><th>gần nhất</th></tr>
+    <tr><td>Monday</td><td>Tuesday 0.76 · Wednesday 0.71</td></tr>
+    <tr><td>Paris</td><td>巴黎 0.65 · France 0.45</td></tr>
+    <tr><td>seven</td><td>six 0.76 · eight 0.75</td></tr></table>
+    <div class="callout teal" style="margin-top:10px">Không ai dạy “thứ Hai giống thứ Ba” — bảng tự thành như vậy khi huấn luyện (giải thích phổ biến: hay đứng trong ngữ cảnh giống nhau; lab không kiểm tra).</div>
+  </div>
+</div>''',
+      "Token id chỉ là chỉ số trong từ điển, không mang nghĩa. Embedding là ma trận học được cùng toàn bộ model; hàng i là vector của token i. Tra bảng tương đương nhân one-hot với ma trận. Bảng nằm trong checkpoint (model.embed_tokens.weight), chiếm 27.6% tham số của Qwen2.5-0.5B vì vocab rất lớn. Đổi tokenizer thì id trỏ sai hàng. Khác hẳn embedding model dùng cho tìm kiếm trong RAG. Số: lab 8 mục 1–3.",
+      "Số đo: lab/08_embedding.py mục 1–3")
+
+slide("figure", "Cơ chế · Embedding", "Cộng dần qua 24 layer, rồi so với chính bảng để ra id",
+      IMG("fig11_embedding_flow.svg", "embedding qua residual stream tới LM head", 520),
+      "Vector ban đầu chỉ biết ‘tôi là token nào’ — chưa có ngữ cảnh, chưa có vị trí (RoPE thêm vị trí trong attention). Mỗi layer đọc vector qua RMSNorm rồi CỘNG kết quả vào (residual, pre-norm): h = h + attention(norm(h)); h = h + MLP(norm(h)). ① ' bank' ở 2 câu: cos 1.00 ở embedding, thấp nhất 0.46 ở layer 6, 0.79 sau 23 layer → vector đã mang thông tin từ các token khác; có phân biệt nghĩa hay không thì lab chưa kiểm tra. ② ' của': độ dài 0.3 → 84.9, giống embedding ban đầu chỉ còn gần 0 → phần cộng thêm lấn át. ③ logit lens (prompt này, các layer đã thử): sau 0 layer ra chính ' của' vì LM head dùng chung bảng; giữa chừng ra token vô nghĩa; chỉ cuối mới ra ' Việt' 0.58. Logit lens được biết là dễ vỡ (Belrose et al. 2023). Về lại id: RMSNorm cuối → LM head; ở Qwen2.5-0.5B LM head là CÙNG bảng embedding (tie_word_embeddings), nên logit = vector cuối · hàng của token (tích vô hướng). Serving: tra bảng rẻ (896 số), LM head đắt (136M tham số, 151 936 logits mỗi vị trí) → chỉ tính ở vị trí cuối.",
+      'Số đo: lab 8 mục 4–7 · <a href="https://arxiv.org/abs/1512.03385">He et al. 2015 (residual)</a> · <a href="https://arxiv.org/abs/1608.05859">Press &amp; Wolf 2017 (tied embedding)</a>')
+
 slide("concept", "Cơ chế", "Autoregressive: bước sau cần token mà bước trước vừa chọn", f'''
 <div class="row">
   <div class="col"><div class="formula">P(y₁…y_T | x) = Π<sub>t</sub> P(y<sub>t</sub> | x, y₁…y<sub>t−1</sub>)</div>
@@ -174,7 +200,7 @@ slide("figure", "Cơ chế", "Prefill xử lý cả prompt một lần; decode s
   <div class="card"><p><b class="blue">Prefill</b> quyết định <b>TTFT</b> — thời gian chờ chữ đầu tiên. Prompt càng dài, càng lâu.</p></div>
   <div class="card"><p><b class="blue">Decode</b> quyết định <b>TPOT</b> — khoảng cách giữa 2 token. Output càng dài, tổng thời gian càng lâu.</p></div>
 </div>''',
-      "Định nghĩa theo NVIDIA NIM benchmarking docs: TTFT = thời gian từ lúc gửi request tới token đầu tiên; ITL (inter-token latency) = thời gian trung bình giữa các token liên tiếp, còn gọi là TPOT. Ước tính tổng: E2E ≈ TTFT + TPOT × (số token output − 1). Thực tế TTFT còn cộng thời gian chờ hàng đợi khi server bận. Về nguyên lý prefill thường bận tính toán, decode thường bận đọc bộ nhớ — nhưng trên laptop này còn một yếu tố khác (slide 29).",
+      "Định nghĩa theo NVIDIA NIM benchmarking docs: TTFT = thời gian từ lúc gửi request tới token đầu tiên; ITL (inter-token latency) = thời gian trung bình giữa các token liên tiếp, còn gọi là TPOT. Ước tính tổng: E2E ≈ TTFT + TPOT × (số token output − 1). Thực tế TTFT còn cộng thời gian chờ hàng đợi khi server bận. Về nguyên lý prefill thường bận tính toán, decode thường bận đọc bộ nhớ — nhưng trên laptop này còn một yếu tố khác (slide 31).",
       'Định nghĩa: <a href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NVIDIA NIM — LLM benchmarking metrics</a>')
 
 
@@ -414,7 +440,7 @@ slide("compare", "Kết quả · Đoán 1", "Bất ngờ: prompt ngắn thì KV 
   <tr><td>1202 token</td><td>64 token</td><td>14 426 ms</td><td>4 811 ms</td><td class="good"><b>3.0×</b></td><td>lab 2</td></tr>
   <tr><td>1202 token</td><td>32 token</td><td>3 867 ms</td><td>1 715 ms</td><td class="good"><b>2.3×</b></td><td>cell 11</td></tr>
 </table>
-<div class="callout" style="margin-top:14px">“Nhanh hơn” = không cache ÷ có cache. Prompt ngắn: tính lại 7–70 token hay 1 token tốn gần như nhau, vì mỗi bước bị một <b>chi phí cố định</b> chi phối (slide 29). Prompt dài: GPU mới thật sự bận → cache phát huy.</div>''',
+<div class="callout" style="margin-top:14px">“Nhanh hơn” = không cache ÷ có cache. Prompt ngắn: tính lại 7–70 token hay 1 token tốn gần như nhau, vì mỗi bước bị một <b>chi phí cố định</b> chi phối (slide 31). Prompt dài: GPU mới thật sự bận → cache phát huy.</div>''',
       "Bài học: một kỹ thuật tối ưu chỉ có tác dụng khi đánh vào đúng nút cổ chai — phải đo, đừng giả định. Hai lần chạy cho số khác nhau (0.9× vs 1.1×; 3.0× vs 2.3×) vì số token sinh khác nhau và dao động của laptop; kết luận chỉ dựa vào khoảng chênh lớn (≈1× vs 2–3×). Cả 4 lần đều cho cùng chuỗi token giữa hai cách (True).",
       "Số đo: results/lab2.txt (64 token) và notebook cell 11 (32 token)")
 
@@ -464,14 +490,14 @@ slide("concept", "Ứng dụng", "Khi nào những điều này quyết định 
   <div class="card"><h4>🤖 Model chat (Instruct)</h4><p>Phải áp <b>chat template</b>. Thiếu template, Qwen đoán “ gì” (p = 0.148) thay vì trả lời. Template thêm system prompt mặc định + thẻ vai trò → prompt 40 token (cell 7b).</p></div>
 </div>''',
       "Ví dụ chat template lấy từ notebook cell 7b: câu thô 'Thủ đô của Việt Nam là' → token tiếp theo có xác suất cao nhất là ' gì' (0.148); bọc bằng tok.apply_chat_template → 40 token → 'Thủ đô của Việt Nam là Hà Nội.'. Template làm prompt dài hơn, tức tốn thêm prefill — một chi phí ẩn khi serving.",
-      "Số liệu: lab 2–6, notebook cell 7b, slide 22")
+      "Số liệu: lab 2–6, notebook cell 7b, slide 24")
 
 # 23 ─ myths
 slide("myth", "Ôn tập", "5 hiểu sai hay gặp", '''
 <table class="myth">
   <tr><th style="width:46%">❌ Hiểu sai</th><th>✅ Thực tế</th></tr>
   <tr><td>Model sinh cả câu trả lời trong một lần chạy</td><td>Mỗi lần forward chỉ ra phân phối cho <b>1 token</b></td></tr>
-  <tr><td>Có KV cache thì lúc nào cũng nhanh hơn</td><td>Chỉ nhanh khi tính toán là nút cổ chai — prompt 7 token: 0.9–1.1× (slide 27)</td></tr>
+  <tr><td>Có KV cache thì lúc nào cũng nhanh hơn</td><td>Chỉ nhanh khi tính toán là nút cổ chai — prompt 7 token: 0.9–1.1× (slide 29)</td></tr>
   <tr><td>Tính KV cache bằng số query head</td><td>Dùng số <b>KV head</b>: Qwen2.5-0.5B là 2, không phải 14</td></tr>
   <tr><td>Prefix cache = semantic cache</td><td>Prefix cache dùng lại <b>K,V đã tính</b>; semantic cache dùng lại <b>câu trả lời</b> cũ</td></tr>
   <tr><td>Đo GPU bằng đồng hồ quanh <code>model(...)</code> là đủ</td><td>Phải <code>synchronize</code>, warm-up, lặp nhiều lần và báo median</td></tr>
@@ -486,7 +512,7 @@ slide("check", "Tự kiểm tra", "3 câu hỏi — trả lời trong đầu r�
   <div class="a">KV cache tỉ lệ với số KV head: 32 (MHA) so với 8 (GQA) → 512 KiB so với 128 KiB mỗi token.</div></div>
 <div class="qa"><b>3.</b> Giới hạn băng thông là ~2.94 ms/token, sao đo được ~46 ms? <span class="hint">(bấm)</span>
   <div class="a">98% thời gian mỗi bước là CPU chạy Python và gửi hàng trăm kernel; GPU chỉ chạy thêm ~0.8 ms (lab 5). Nút cổ chai là chi phí launch, không phải băng thông.</div></div>''',
-      "Làm đủ 16 câu trong quiz.html để được chấm điểm và lưu kết quả lên trang chủ.")
+      "Làm đủ 19 câu trong quiz.html để được chấm điểm và lưu kết quả lên trang chủ.")
 
 # 25 ─ summary (concept map)
 slide("summary", "Tổng kết", "Chương 1 trong một hình",
@@ -515,12 +541,13 @@ slide("checklist", "Tự đánh giá", "Bạn đã nắm Chương 1 chưa?", '''
   </div>
   <div class="col"><p class="lbl">Bước tiếp theo</p>
     <a class="card" href="lab/ch01_lab.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>1. Notebook</b> — chạy từng cell trên laptop</a>
-    <a class="card" href="quiz.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>2. Quiz 16 câu</b> — cần ≥ 80%</a>
+    <a class="card" href="quiz.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>2. Quiz 19 câu</b> — cần ≥ 80%</a>
     <a class="card" href="lecture.html#s11" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>3. 3 câu tự giải thích</b> — gửi để được chấm</a>
     <a class="card" href="../../index.html" style="display:block;text-decoration:none;color:var(--ink)"><b>→ Chương 2</b>: GPU, VRAM và quản lý bộ nhớ</a></div>
 </div>''', "Các ô tick được lưu trong trình duyệt của bạn (localStorage). Chương chỉ được đánh dấu hoàn thành khi làm xong notebook, quiz ≥ 80% và 3 câu tự giải thích đạt.")
 
-S.insert(6, S.pop(next(i for i, x in enumerate(S) if 'Chọn token: chia' in x)))   # sampling ngay sau pipeline
+_samp = S.pop(next(i for i, x in enumerate(S) if 'Chọn token: chia' in x))
+S.insert(next(i for i, x in enumerate(S) if 'bước sau cần token' in x), _samp)   # sampling ngay trước autoregressive
 
 page = f'''<!DOCTYPE html>
 <html lang="vi">

@@ -1,5 +1,6 @@
 # Storyboard — Chương 1: Bản chất của LLM inference
 
+> Cập nhật 2026-12-27: thêm 2 slide embedding (5b, 5c) ngay sau slide “một lần forward”: vì sao tra bảng, bảng nằm ở đâu, residual qua 24 layer, LM head dùng chung bảng (lab 8). Sampling đặt ngay trước slide autoregressive. Tổng 37 slide.
 > Cập nhật 2026-12-25 (lần 2): thêm cụm 9f1–9f4 “mỗi head nhìn vào đâu?” với số đo thật lab 7 (theo yêu cầu người học: ví dụ thật, giải thích trọng số là q·k hay có v, vì sao head nhìn như vậy, lời văn đơn giản). Đặt SAU cụm GQA để không dùng query head/KV head trước khi dạy. Slide thực tế: 14–17; tổng 35 slide.
 > Cập nhật 2026-12-25: thêm cụm 9b–9e (head, query head, KV head, GQA) theo phản hồi người học: các khái niệm này được dùng mà chưa giải thích. Slide thực tế: 10–13; sampling chuyển lên slide 7.
 

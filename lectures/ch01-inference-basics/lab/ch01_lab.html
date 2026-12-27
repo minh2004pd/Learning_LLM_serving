@@ -7994,11 +7994,73 @@ shape : (1, 7) = (batch, số token)
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Cell-4-%E2%80%94-Forward-to%C3%A0n-b%E1%BB%99-model-%E2%86%92-logits">Cell 4 — Forward toàn bộ model → logits<a class="anchor-link" href="#Cell-4-%E2%80%94-Forward-to%C3%A0n-b%E1%BB%99-model-%E2%86%92-logits">¶</a></h3><p>Model trả logits cho <strong>mọi</strong> vị trí, nhưng chỉ <strong>hàng cuối</strong> dùng để chọn token tiếp theo.</p>
+<h3 id="Cell-3b-%E2%80%94-B%E1%BA%A3ng-embedding-h%E1%BB%8Dc-%C4%91%C6%B0%E1%BB%A3c-g%C3%AC,-v%C3%A0-vector-%C4%91%E1%BB%95i-th%E1%BA%BF-n%C3%A0o-qua-c%C3%A1c-layer">Cell 3b — Bảng embedding học được gì, và vector đổi thế nào qua các layer<a class="anchor-link" href="#Cell-3b-%E2%80%94-B%E1%BA%A3ng-embedding-h%E1%BB%8Dc-%C4%91%C6%B0%E1%BB%A3c-g%C3%AC,-v%C3%A0-vector-%C4%91%E1%BB%95i-th%E1%BA%BF-n%C3%A0o-qua-c%C3%A1c-layer">¶</a></h3><p>Id chỉ là số thứ tự; bảng cho mỗi token một vector học được (bài giảng mục 3.2b). Cell này kiểm tra 3 điều: (1) token gần nghĩa có hàng gần nhau, (2) LM head dùng chung bảng embedding, (3) cùng token " bank" ở 2 ngữ cảnh: giống nhau ở embedding, khác dần qua các layer. Model ở đây là BF16 nên số hơi khác lab 8 (FP32).
+<strong>Đoán trước:</strong> hàng của " Monday" gần nhất với hàng của token nào?</p>
 </div>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c09">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+<span class="n">En</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">emb_table</span><span class="o">.</span><span class="n">float</span><span class="p">(),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">" Monday"</span><span class="p">,</span> <span class="s2">" seven"</span><span class="p">]:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">input_ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">top</span> <span class="o">=</span> <span class="p">(</span><span class="n">En</span> <span class="o">@</span> <span class="n">En</span><span class="p">[</span><span class="n">t</span><span class="p">])</span><span class="o">.</span><span class="n">topk</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">w</span><span class="si">!r}</span><span class="s2"> gần:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tok</span><span class="o">.</span><span class="n">decode</span><span class="p">([</span><span class="nb">int</span><span class="p">(</span><span class="n">k</span><span class="p">)])</span><span class="si">!r}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">top</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">top</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="mi">1</span><span class="p">:])))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"LM head dùng chung bảng embedding:"</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">lm_head</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">data_ptr</span><span class="p">()</span> <span class="o">==</span> <span class="n">emb_table</span><span class="o">.</span><span class="n">data_ptr</span><span class="p">())</span>
+
+<span class="n">a</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="s2">"I sat on the river bank"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">input_ids</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEVICE</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="s2">"I put money in the bank"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">input_ids</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEVICE</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="n">ha</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">output_hidden_states</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">hidden_states</span>   <span class="c1"># 25 = embedding + 24 layer</span>
+    <span class="n">hb</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">output_hidden_states</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">hidden_states</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"cos(' bank' câu 1, câu 2) sau 0/2/6/12/23 layer:"</span><span class="p">,</span>
+      <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">cosine_similarity</span><span class="p">(</span><span class="n">ha</span><span class="p">[</span><span class="n">l</span><span class="p">][</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">(),</span> <span class="n">hb</span><span class="p">[</span><span class="n">l</span><span class="p">][</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">(),</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">23</span><span class="p">)])</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>' Monday' gần: ' Tuesday' 0.76, 'Monday' 0.74, ' Wednesday' 0.71
+' seven' gần: ' six' 0.76, ' eight' 0.75, ' Seven' 0.74
+LM head dùng chung bảng embedding: True
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>cos(' bank' câu 1, câu 2) sau 0/2/6/12/23 layer: [1.0, 0.73, 0.46, 0.66, 0.79]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c10">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="Cell-4-%E2%80%94-Forward-to%C3%A0n-b%E1%BB%99-model-%E2%86%92-logits">Cell 4 — Forward toàn bộ model → logits<a class="anchor-link" href="#Cell-4-%E2%80%94-Forward-to%C3%A0n-b%E1%BB%99-model-%E2%86%92-logits">¶</a></h3><p>Model trả logits cho <strong>mọi</strong> vị trí, nhưng chỉ <strong>hàng cuối</strong> dùng để chọn token tiếp theo.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c11">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8031,7 +8093,7 @@ hàng cuối: (151936,)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c10">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c12">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8041,7 +8103,7 @@ hàng cuối: (151936,)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c11">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c13">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8076,7 +8138,7 @@ hàng cuối: (151936,)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c12">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c14">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8086,7 +8148,7 @@ hàng cuối: (151936,)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c13">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c15">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8119,7 +8181,7 @@ T=1.5: ' Việt'=0.103  ' đất'=0.016  ' Tr'=0.014  ' cả'=0.013  ' nước'=
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c14">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c16">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8129,7 +8191,7 @@ T=1.5: ' Việt'=0.103  ' đất'=0.016  ' Tr'=0.014  ' cả'=0.013  ' nước'=
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c15">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c17">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8162,7 +8224,7 @@ T=1.5: ' Việt'=0.103  ' đất'=0.016  ' Tr'=0.014  ' cả'=0.013  ' nước'=
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c16">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c18">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8172,7 +8234,7 @@ T=1.5: ' Việt'=0.103  ' đất'=0.016  ' Tr'=0.014  ' cả'=0.013  ' nước'=
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c17">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c19">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8224,7 +8286,7 @@ Thủ đô của Việt Nam là thành phố nào?&lt;|im_end|&gt;
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c18">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c20">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8234,7 +8296,7 @@ Thủ đô của Việt Nam là thành phố nào?&lt;|im_end|&gt;
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c19">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c21">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8281,7 +8343,7 @@ bước 4: input (1, 10) → token ' có'
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c20">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c22">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8291,7 +8353,7 @@ bước 4: input (1, 10) → token ' có'
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c21">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c23">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8328,7 +8390,7 @@ số layer có cache: 24
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c22">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c24">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8338,7 +8400,7 @@ số layer có cache: 24
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c23">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c25">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8393,7 +8455,7 @@ repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c24">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c26">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8404,7 +8466,7 @@ repeat_kv: query head h dùng KV head {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c25">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c27">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8502,7 +8564,7 @@ L19H4 (nhìn về chủ ngữ): ' are' nhìn -&gt; ' keys' 0.42, 'The' 0.17, ' a
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c26">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c28">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8512,7 +8574,7 @@ L19H4 (nhìn về chủ ngữ): ' are' nhìn -&gt; ' keys' 0.42, 'The' 0.17, ' a
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c27">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c29">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8549,7 +8611,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c28">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c30">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8559,7 +8621,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c29">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c31">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8613,7 +8675,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c30">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c32">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8623,7 +8685,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c31">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c33">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8700,7 +8762,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c32">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c34">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8710,7 +8772,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c33">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c35">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8742,7 +8804,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c34">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c36">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8752,7 +8814,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c35">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c37">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8808,7 +8870,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c36">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c38">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8818,7 +8880,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c37">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c39">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8859,7 +8921,7 @@ input (1, 1) =      ',' → ra    ' có' | K layer0 (1, 2, 10, 64)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c38">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c40">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

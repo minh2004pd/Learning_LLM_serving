@@ -1,0 +1,38 @@
+1) BẢNG EMBEDDING
+   model.embed_tokens = Embedding(151936, 896) → ma trận (151936, 896) = 136,134,656 tham số = 27.6% của 494,032,768 tham số
+   lm_head = Linear(in_features=896, out_features=151936, bias=False) | tie_word_embeddings = True | lm_head và embedding là CÙNG một tensor: True
+
+2) TRA BẢNG: token ' của' có id 59735 → lấy hàng 59735: 896 số, 5 số đầu = 0.0046, 0.0074, 0.0131, 0.0142, 0.0146
+   giống hệt one-hot × ma trận: True
+   id kề bên không liên quan nghĩa: id 59736 = 'irez', id 59734 = '.StartPosition'
+
+3) TOKEN GẦN NHAU TRONG BẢNG (cos giữa các hàng, bỏ chính nó)
+    ' Monday': ' Tuesday' 0.76, 'Monday' 0.74, ' Wednesday' 0.71, ' Thursday' 0.70, ' Friday' 0.68
+       ' cat': ' Cat' 0.77, 'cat' 0.73, 'Cat' 0.68, '_cat' 0.63, '(cat' 0.61
+     ' Paris': 'Paris' 0.79, '巴黎' 0.65, ' paris' 0.53, ' France' 0.45, ' French' 0.40
+     ' seven': ' six' 0.76, ' eight' 0.75, ' Seven' 0.74, ' nine' 0.74, 'seven' 0.73
+
+4) CÙNG TOKEN ' bank': 'I sat on the river bank' vs 'I put money in the bank'
+   số token: 6 và 6 → ' bank' đứng cùng vị trí, khác nhau chỉ do ngữ cảnh
+   cos theo số layer đã đi qua (0 = embedding):
+   0:1.00  1:0.93  2:0.73  3:0.66  4:0.58  5:0.55  6:0.46  7:0.52  8:0.56  9:0.58  10:0.65  11:0.67  12:0.66  13:0.72  14:0.75  15:0.75  16:0.76  17:0.76  18:0.76  19:0.77  20:0.78  21:0.76  22:0.80  23:0.79
+
+5) TOKEN CUỐI ' của' QUA TỪNG LAYER (chưa tính norm cuối)
+   (chỉ tới 23: hidden_states[24] đã qua RMSNorm cuối nên không so cùng thang được)
+   độ dài vector:       0:0.3  2:9.0  4:10.7  6:12.0  8:14.1  10:15.1  12:15.0  14:17.5  16:20.3  18:28.9  20:43.3  22:78.5  23:84.9
+   cos với embedding:   0:1.00  2:0.03  4:0.00  6:-0.01  8:0.02  10:0.01  12:0.04  14:0.03  16:0.03  18:0.07  20:0.10  22:0.14  23:0.13
+
+6) ĐỌC THỬ VECTOR GIỮA CHỪNG RA TOKEN (norm cuối + LM head), top-3:
+   sau  0 layer: ' của' 1.00, 'ของ' 0.00, '\tof' 0.00
+   sau  4 layer: 'és' 0.25, " '-'," 0.01, ' Jug' 0.01
+   sau  8 layer: '*/,' 0.05, 'ух' 0.03, '@@' 0.02
+   sau 12 layer: 'ومة' 0.02, '兴' 0.02, ' both' 0.02
+   sau 16 layer: '//----------------------------------------------------------------------------\n' 0.02, '//{\n' 0.02, '//================================================================================' 0.01
+   sau 20 layer: ',www' 0.21, ',Th' 0.15, ' blackColor' 0.12
+   sau 23 layer: ' bigot' 0.04, '麈' 0.02, 'createQuery' 0.01
+   sau 24 layer: ' Việt' 0.58, ' đất' 0.03, ' Tr' 0.03
+
+7) ĐỔI VỀ ID: logits = vector cuối (đã norm) · từng hàng của bảng embedding
+   tự tính khớp logits của model: True | argmax = id 128324 = ' Việt' | tokenizer.decode → ' Việt'
+
+đã ghi lab8_embedding.json

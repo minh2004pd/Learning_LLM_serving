@@ -40,6 +40,25 @@ print("bảng embedding:", tuple(emb_table.shape), "= (vocab, hidden)")
 emb = model.get_input_embeddings()(ids)
 print("embedding     :", tuple(emb.shape), "= (batch, số token, hidden)")"""),
 
+("md", """### Cell 3b — Bảng embedding học được gì, và vector đổi thế nào qua các layer
+Id chỉ là số thứ tự; bảng cho mỗi token một vector học được (bài giảng mục 3.2b). Cell này kiểm tra 3 điều: (1) token gần nghĩa có hàng gần nhau, (2) LM head dùng chung bảng embedding, (3) cùng token " bank" ở 2 ngữ cảnh: giống nhau ở embedding, khác dần qua các layer. Model ở đây là BF16 nên số hơi khác lab 8 (FP32).
+**Đoán trước:** hàng của " Monday" gần nhất với hàng của token nào?"""),
+("code", """import torch.nn.functional as F
+En = F.normalize(emb_table.float(), dim=-1)
+for w in [" Monday", " seven"]:
+    t = tok(w, add_special_tokens=False).input_ids[0]
+    top = (En @ En[t]).topk(4)
+    print(f"{w!r} gần:", ", ".join(f"{tok.decode([int(k)])!r} {v:.2f}" for v, k in zip(top.values[1:], top.indices[1:])))
+print("LM head dùng chung bảng embedding:", model.lm_head.weight.data_ptr() == emb_table.data_ptr())
+
+a = tok("I sat on the river bank", return_tensors="pt").input_ids.to(DEVICE)
+b = tok("I put money in the bank", return_tensors="pt").input_ids.to(DEVICE)
+with torch.no_grad():
+    ha = model(a, output_hidden_states=True).hidden_states   # 25 = embedding + 24 layer
+    hb = model(b, output_hidden_states=True).hidden_states
+print("cos(' bank' câu 1, câu 2) sau 0/2/6/12/23 layer:",
+      [round(F.cosine_similarity(ha[l][0, -1].float(), hb[l][0, -1].float(), dim=0).item(), 2) for l in (0, 2, 6, 12, 23)])"""),
+
 ("md", """### Cell 4 — Forward toàn bộ model → logits
 Model trả logits cho **mọi** vị trí, nhưng chỉ **hàng cuối** dùng để chọn token tiếp theo."""),
 ("code", """with torch.no_grad():

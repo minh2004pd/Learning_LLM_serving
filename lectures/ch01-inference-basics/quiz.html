@@ -33,13 +33,23 @@
 <header>
   <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
   <h1>Quiz Chương 1 — Bản chất LLM Inference</h1>
-  <div class="sub">16 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+  <div class="sub">19 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
 </header>
 <main id="quiz"></main>
 <div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
 
 <script>
 const Q = [
+{q:"Vì sao model phải “tra bảng” embedding thay vì dùng thẳng token id, và bảng đó nằm ở đâu?",
+ o:["Id là số thứ tự, không mang nghĩa (id 59735 là “ của”, id 59736 là “irez”); bảng cho mỗi token một vector học được, và nằm sẵn trong checkpoint của chính model","Id quá lớn nên phải nén lại; bảng là một embedding model riêng tải kèm, dùng chung cho mọi LLM","Tra bảng để tìm token gần nghĩa nhất với id; bảng do tokenizer tạo ra lúc chạy","Không cần bảng: model nhân trực tiếp id với ma trận attention"],
+ a:0, e:"Bảng (151 936 × 896) là lớp <code>model.embed_tokens</code>, học cùng lúc với cả model, chiếm ≈ 27.6% tham số của Qwen2.5-0.5B (lab 8). Tra bảng = nhân one-hot với ma trận, chỉ nhanh hơn. Nó phải đi đúng cặp với tokenizer của model và khác với embedding model dùng cho tìm kiếm trong RAG.",
+ img:"assets/fig11_embedding_flow.svg"},
+{q:"Qua mỗi layer, vector của một token thay đổi thế nào?",
+ o:["Mỗi layer thay vector bằng một vector hoàn toàn mới, bỏ vector cũ","Mỗi layer CỘNG thêm kết quả của attention và MLP vào vector đang đi qua (residual); nhờ attention, cùng một token ở hai ngữ cảnh khác nhau sẽ có vector khác nhau","Vector không đổi; chỉ có attention weights thay đổi","Vector ngắn dần và cuối cùng trở lại đúng embedding ban đầu"],
+ a:1, e:"h = h + attention(norm(h)); h = h + MLP(norm(h)). Lab 8: “ bank” trong “river bank” và “money in the bank” có embedding giống hệt (cos 1.00), qua vài layer khác dần (thấp nhất 0.46 ở layer 6). Vector của “ của” dài dần từ 0.3 lên 84.9; độ giống với embedding ban đầu chỉ còn gần 0."},
+{q:"Sau layer cuối, Qwen2.5-0.5B đổi vector 896 số về lại token id bằng cách nào?",
+ o:["Tokenizer tự đọc vector và đổi ra chữ","Lấy argmax của chính vector 896 số","RMSNorm cuối → LM head (ở model này là CÙNG ma trận embedding) → 151 936 logits → chọn token → id → tokenizer.decode","Tìm hàng trong bảng embedding giống hệt vector cuối, nếu không có thì báo lỗi"],
+ a:2, e:"Với <code>tie_word_embeddings = true</code>, LM head dùng chung bảng embedding (lab 8 kiểm tra: cùng một tensor). Logit của mỗi token = tích vô hướng giữa vector cuối và hàng của token đó (nên cả hướng lẫn độ dài của hàng đều ảnh hưởng); token có tích lớn nhất được điểm cao nhất. Sau đó greedy hoặc sampling chọn một id; tokenizer chỉ dùng ở bước cuối để đổi id ra chữ."},
 {q:"Trong giai đoạn <b>prefill</b>, model xử lý prompt như thế nào?",
  o:["Từng token một, lần lượt từ trái sang phải","Tất cả token của prompt trong MỘT lần forward, song song","Chỉ token cuối cùng của prompt","Chỉ các token chưa có trong KV cache của request trước"],
  a:1, e:"Ở prefill, toàn bộ prompt đã biết trước nên model đưa cả n token vào một lần forward (tensor shape <code>(1, n)</code>). Mask nhân quả (causal mask) đảm bảo token i chỉ nhìn được token ≤ i, nên vẫn đúng như khi xử lý tuần tự. Đáp án 4 nói về prefix caching — một tối ưu riêng, không phải định nghĩa của prefill.",
@@ -65,7 +75,7 @@ const Q = [
 {q:"Llama-2-7B dùng MHA (32 KV head), Llama-3.1-8B dùng GQA (8 KV head); cả hai đều 32 layer, head_dim 128. Ở cùng số token, KV cache của Llama-2-7B gấp mấy lần?",
  o:["Bằng nhau vì cùng số layer","2 lần","4 lần","32 lần"],
  a:2, e:"KV cache tỷ lệ với số <b>KV head</b>, không phải số query head: 32 / 8 = 4 lần (512 KiB vs 128 KiB mỗi token). Đây là lý do gần như mọi model mới đều dùng GQA: giảm KV cache → phục vụ được nhiều request hơn hoặc context dài hơn."},
-{q:"Trong heatmap attention (Hình 6, bài giảng mục 3.5 e), con số ở ô hàng “are”, cột “keys” (0.42) được tính từ gì?",
+{q:"Trong heatmap attention (Hình 7, bài giảng mục 3.5 e), con số ở ô hàng “are”, cột “keys” (0.42) được tính từ gì?",
  o:["q của “are” · v của “keys”","softmax của q<sub>are</sub>·k<sub>i</sub>/√64 trên mọi token i ≤ “are” — chỉ dùng q và k","q · k · v của “keys”, nhân với nhau","Độ dài vector v của “keys” sau khi chuẩn hóa"],
  a:1, e:"Trọng số = softmax(q·k/√64): chỉ có q của token đang hỏi và k của các token được nhìn (đã xoay bằng RoPE). Lab 7 tự tính lại từ q_proj, k_proj và RoPE và khớp tuyệt đối (chênh 0.0); điểm của “keys” là 1.94 → 0.42 sau softmax. v chỉ dùng ở bước <i>sau</i>: đầu ra head = Σ trọng số × v. Nên “nhìn keys 0.42” nghĩa là: trong tổng Σ trọng số × v, v của “keys” được nhân với 0.42.",
  img:"assets/fig10_head_patterns.svg"},
