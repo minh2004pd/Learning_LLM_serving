@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" font-family="Inter,Segoe UI,Arial,sans-serif">
+<rect width="1200" height="430" fill="#111827"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9ca3af"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7faaf9"/></marker></defs>
+<rect x="10" y="70" width="120" height="130" rx="12" fill="#1b2433" stroke="#475569" stroke-width="2"/>
+<text x="70.0" y="118.0" text-anchor="middle" font-size="20" font-weight="700" fill="#e5e7eb">id 59735</text>
+<text x="70.0" y="142.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">“ của”</text>
+<text x="70.0" y="166.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">token cuối</text>
+<path d="M130 135 L152 135" stroke="#9ca3af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="154" y="70" width="180" height="130" rx="10" fill="#1b2433" stroke="#475569" stroke-width="2"/>
+<text x="244" y="96" text-anchor="middle" font-size="19" font-weight="700" fill="#e5e7eb">Bảng embedding</text>
+<rect x="170" y="110" width="148" height="8" rx="2" fill="#1f2937"/>
+<rect x="170" y="122" width="148" height="8" rx="2" fill="#1f2937"/>
+<rect x="170" y="134" width="148" height="8" rx="2" fill="#1f2937"/>
+<rect x="170" y="146" width="148" height="8" rx="2" fill="#fb923c"/>
+<rect x="170" y="158" width="148" height="8" rx="2" fill="#1f2937"/>
+<rect x="170" y="170" width="148" height="8" rx="2" fill="#1f2937"/>
+<rect x="170" y="182" width="148" height="8" rx="2" fill="#1f2937"/>
+<path d="M334 135 L356 135" stroke="#9ca3af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="358" y="70" width="130" height="130" rx="12" fill="#1b2433" stroke="#475569" stroke-width="2"/>
+<text x="423.0" y="118.0" text-anchor="middle" font-size="20" font-weight="700" fill="#e5e7eb">x₀</text>
+<text x="423.0" y="142.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">896 số</text>
+<text x="423.0" y="166.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">“tôi là ai”</text>
+<path d="M488 135 L780 135" stroke="#7faaf9" stroke-width="7" fill="none" marker-end="url(#b)"/>
+<rect x="540" y="30" width="190" height="64" rx="12" fill="#1b2433" stroke="#7faaf9" stroke-width="2"/>
+<text x="635.0" y="57.0" text-anchor="middle" font-size="20" font-weight="700" fill="#e5e7eb">× 24 layer</text>
+<text x="635.0" y="81.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">+ attention + MLP</text>
+<path d="M575 129 L575 96" stroke="#9ca3af" stroke-width="2" marker-end="url(#a)"/>
+<path d="M695 94 L695 127" stroke="#7faaf9" stroke-width="2.4" marker-end="url(#a)"/>
+<text x="560" y="169" font-size="17" fill="#9ca3af">đọc</text><text x="680" y="169" font-size="17" font-weight="700" fill="#7faaf9">+ cộng</text>
+<rect x="784" y="95" width="110" height="80" rx="12" fill="#1b2433" stroke="#475569" stroke-width="2"/>
+<text x="839.0" y="130.0" text-anchor="middle" font-size="20" font-weight="700" fill="#e5e7eb">RMSNorm</text>
+<text x="839.0" y="154.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">cuối</text>
+<path d="M894 135 L914 135" stroke="#9ca3af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="916" y="70" width="150" height="130" rx="12" fill="#1b2433" stroke="#4fd1b2" stroke-width="2"/>
+<text x="991.0" y="118.0" text-anchor="middle" font-size="20" font-weight="700" fill="#e5e7eb">LM head</text>
+<text x="991.0" y="142.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">= CÙNG</text>
+<text x="991.0" y="166.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">bảng embedding</text>
+<path d="M1066 135 L1086 135" stroke="#9ca3af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1088" y="70" width="104" height="130" rx="12" fill="#1b2433" stroke="#fb923c" stroke-width="2"/>
+<text x="1140.0" y="118.0" text-anchor="middle" font-size="20" font-weight="700" fill="#e5e7eb">argmax</text>
+<text x="1140.0" y="142.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">id 128324</text>
+<text x="1140.0" y="166.0" text-anchor="middle" font-size="17" font-weight="400" fill="#9ca3af">“ Việt”</text>
+<text x="20" y="262" font-size="20" fill="#e5e7eb"><tspan font-weight="700" fill="#7faaf9">①</tspan> Tra bảng: lấy hàng 59735 (151 936 hàng × 896 số, học khi train) = one-hot × ma trận.</text>
+<text x="20" y="306" font-size="20" fill="#e5e7eb"><tspan font-weight="700" fill="#7faaf9">②</tspan> Mỗi layer đọc vector (qua norm) rồi CỘNG kết quả vào — không thay vector cũ (residual).</text>
+<text x="20" y="350" font-size="20" fill="#e5e7eb"><tspan font-weight="700" fill="#7faaf9">③</tspan> Về lại id: logit = vector cuối · từng hàng của chính bảng embedding → token điểm cao nhất.</text>
+</svg>

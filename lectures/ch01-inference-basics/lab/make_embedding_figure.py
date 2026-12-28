@@ -143,3 +143,100 @@ def build(th):
 (CH / "assets" / "fig11_embedding_flow.svg").write_text(build(T["light"]))
 (CH / "assets" / "dark" / "fig11_embedding_flow.svg").write_text(build(T["dark"]))
 print("wrote fig11_embedding_flow.svg (light + dark)")
+
+
+# ---------------- bản cho slide (chỉ nền tối), chữ to: tách 2 hình ----------------
+def slide_flow(th):
+    W, H = 1200, 430
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Inter,Segoe UI,Arial,sans-serif">',
+         f'<rect width="{W}" height="{H}" fill="{th["bg"]}"/>',
+         f'<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">'
+         f'<path d="M0,0L10,5L0,10z" fill="{th["line"]}"/></marker>'
+         f'<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto">'
+         f'<path d="M0,0L10,5L0,10z" fill="{th["blue"]}"/></marker></defs>']
+
+    def bx(x, y, w, h, lines, stroke=None):
+        r = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{th["box"]}" stroke="{stroke or th["boxl"]}" stroke-width="2"/>']
+        n = len(lines)
+        for i, t in enumerate(lines):
+            yy = y + h / 2 + (i - (n - 1) / 2) * 24 + 7
+            r.append(f'<text x="{x + w / 2}" y="{yy}" text-anchor="middle" font-size="{20 if i == 0 else 17}" '
+                     f'font-weight="{700 if i == 0 else 400}" fill="{th["text"] if i == 0 else th["sub"]}">{escape(t)}</text>')
+        return r
+
+    def ar(x1, x2, y):
+        return [f'<path d="M{x1} {y} L{x2} {y}" stroke="{th["line"]}" stroke-width="2" marker-end="url(#a)"/>']
+
+    y, h, cy = 70, 130, 135
+    o += bx(10, y, 120, h, ["id 59735", "“ của”", "token cuối"]); o += ar(130, 152, cy)
+    # bảng
+    o.append(f'<rect x="154" y="{y}" width="180" height="{h}" rx="10" fill="{th["box"]}" stroke="{th["boxl"]}" stroke-width="2"/>')
+    o.append(f'<text x="244" y="{y + 26}" text-anchor="middle" font-size="19" font-weight="700" fill="{th["text"]}">Bảng embedding</text>')
+    for k in range(7):
+        o.append(f'<rect x="170" y="{y + 40 + k * 12}" width="148" height="8" rx="2" fill="{th["hi"] if k == 3 else th["grid"]}"/>')
+    o += ar(334, 356, cy)
+    o += bx(358, y, 130, h, ["x₀", "896 số", "“tôi là ai”"])
+    # dòng residual
+    o.append(f'<path d="M488 {cy} L780 {cy}" stroke="{th["blue"]}" stroke-width="7" fill="none" marker-end="url(#b)"/>')
+    o += bx(540, y - 40, 190, 64, ["× 24 layer", "+ attention + MLP"], stroke=th["blue"])
+    o.append(f'<path d="M575 {cy - 6} L575 {y + 26}" stroke="{th["sub"]}" stroke-width="2" marker-end="url(#a)"/>')
+    o.append(f'<path d="M695 {y + 24} L695 {cy - 8}" stroke="{th["blue"]}" stroke-width="2.4" marker-end="url(#a)"/>')
+    o.append(f'<text x="560" y="{cy + 34}" font-size="17" fill="{th["sub"]}">đọc</text>'
+             f'<text x="680" y="{cy + 34}" font-size="17" font-weight="700" fill="{th["blue"]}">+ cộng</text>')
+    o += bx(784, y + 25, 110, 80, ["RMSNorm", "cuối"]); o += ar(894, 914, cy)
+    o += bx(916, y, 150, h, ["LM head", "= CÙNG", "bảng embedding"], stroke=th["teal"]); o += ar(1066, 1086, cy)
+    o += bx(1088, y, 104, h, ["argmax", "id 128324", "“ Việt”"], stroke=th["hi"])
+    notes = [("①", "Tra bảng: lấy hàng 59735 (151 936 hàng × 896 số, học khi train) = one-hot × ma trận."),
+             ("②", "Mỗi layer đọc vector (qua norm) rồi CỘNG kết quả vào — không thay vector cũ (residual)."),
+             ("③", "Về lại id: logit = vector cuối · từng hàng của chính bảng embedding → token điểm cao nhất.")]
+    for i, (k, t) in enumerate(notes):
+        o.append(f'<text x="20" y="{262 + i * 44}" font-size="20" fill="{th["text"]}"><tspan font-weight="700" fill="{th["blue"]}">{k}</tspan> {escape(t)}</text>')
+    o.append("</svg>")
+    return "\n".join(o)
+
+
+def slide_data(th):
+    W, H = 1200, 470
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Inter,Segoe UI,Arial,sans-serif">',
+         f'<rect width="{W}" height="{H}" fill="{th["bg"]}"/>']
+    xs = list(range(NL))
+
+    def ch(x, ys, ymin, ymax, ticks, color, title, sub, foot):
+        y, w, h = 90, 320, 270
+        px = lambda v: x + v / (NL - 1) * w
+        py = lambda v: y + h - (v - ymin) / (ymax - ymin) * h
+        r = [f'<text x="{x - 40}" y="30" font-size="21" font-weight="700" fill="{th["text"]}">{escape(title)}</text>',
+             f'<text x="{x - 40}" y="58" font-size="16" fill="{th["sub"]}">{escape(sub)}</text>']
+        for t in ticks:
+            r.append(f'<line x1="{x}" x2="{x + w}" y1="{py(t)}" y2="{py(t)}" stroke="{th["grid"]}"/>'
+                     f'<text x="{x - 8}" y="{py(t) + 6}" text-anchor="end" font-size="16" fill="{th["sub"]}">{t:g}</text>')
+        for t in range(0, NL, 6):
+            r.append(f'<text x="{px(t)}" y="{y + h + 24}" text-anchor="middle" font-size="16" fill="{th["sub"]}">{t}</text>')
+        r.append(f'<text x="{x + w / 2}" y="{y + h + 48}" text-anchor="middle" font-size="16" fill="{th["sub"]}">số layer đã qua</text>')
+        r.append(f'<polyline points="{" ".join(f"{px(a):.1f},{py(b):.1f}" for a, b in zip(xs, ys))}" fill="none" stroke="{color}" stroke-width="3"/>')
+        r.append(f'<text x="{x - 40}" y="{H - 10}" font-size="17" font-weight="700" fill="{th["text"]}">{escape(foot)}</text>')
+        return r
+
+    lo = min(range(NL), key=lambda l: D["cos_bank"][l])
+    o += ch(60, D["cos_bank"], 0.4, 1.0, [0.4, 0.7, 1.0], th["blue"], "① cùng “ bank”, 2 câu",
+            "độ giống (cos) giữa 2 vector", f'1.00 → {D["cos_bank"][lo]:.2f} (layer {lo}) → {D["cos_bank"][-1]:.2f}')
+    o += ch(470, D["norms_last"], 0, 90, [0, 45, 90], th["teal"], "② độ dài vector “ của”",
+            "nhìn chung lớn dần", f'{D["norms_last"][0]:.1f} → {D["norms_last"][-1]:.1f}')
+    lx = 860
+    o.append(f'<text x="{lx}" y="30" font-size="21" font-weight="700" fill="{th["text"]}">③ đọc thử giữa chừng</text>'
+             f'<text x="{lx}" y="58" font-size="16" fill="{th["sub"]}">norm cuối + LM head, top-1</text>')
+    rows = [r for r in D["lens"] if r["layer"] in (0, 8, 16, 23, NL)]
+    for i, r in enumerate(rows):
+        t, p = r["top"][0]
+        t = t.replace("\n", "⏎"); t = (t[:9] + "…") if len(t) > 10 else t
+        o.append(f'<text x="{lx}" y="{110 + i * 48}" font-size="19" fill="{th["sub"]}">sau {r["layer"]} layer</text>'
+                 f'<text x="{lx + 135}" y="{110 + i * 48}" font-size="19" font-weight="{700 if r["layer"] in (0, NL) else 400}" '
+                 f'fill="{th["hi"] if r["layer"] == NL else th["text"]}">“<tspan style="unicode-bidi:isolate">{escape(t)}</tspan>” {p:.2f}</text>')
+    o.append(f'<text x="{lx}" y="{H - 10}" font-size="17" font-weight="700" fill="{th["text"]}">prompt này: giữa chừng vô nghĩa</text>')
+    o.append("</svg>")
+    return "\n".join(o)
+
+
+(CH / "assets" / "dark" / "fig11a_slide_flow.svg").write_text(slide_flow(T["dark"]))
+(CH / "assets" / "dark" / "fig11b_slide_data.svg").write_text(slide_data(T["dark"]))
+print("wrote dark/fig11a_slide_flow.svg + dark/fig11b_slide_data.svg (bản slide, chữ to)")
