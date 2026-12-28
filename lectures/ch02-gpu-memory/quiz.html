@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Chương 2 — GPU, VRAM và quản lý bộ nhớ</title>
+<style>
+  :root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--ok:#16a34a;--bad:#dc2626;--acc:#2563eb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Segoe UI",Arial,sans-serif}
+  header{max-width:860px;margin:0 auto;padding:32px 20px 8px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute)}
+  main{max-width:860px;margin:0 auto;padding:8px 20px 80px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:18px 0}
+  .q h3{margin:0 0 10px;font-size:17px}
+  .q .n{color:var(--acc);margin-right:6px}
+  .q img{width:100%;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;font:inherit;cursor:pointer}
+  .opt:hover:not([disabled]){border-color:var(--acc)}
+  .opt.ok{border-color:var(--ok);background:#f0fdf4}
+  .opt.bad{border-color:var(--bad);background:#fef2f2}
+  .opt[disabled]{cursor:default}
+  .exp{display:none;margin-top:10px;padding:12px 14px;border-radius:10px;background:#f1f5f9;border-left:4px solid var(--acc)}
+  .exp.show{display:block}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:14px}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-left:6px;vertical-align:middle}
+  #score{position:sticky;bottom:0;background:#0f172a;color:#fff;text-align:center;padding:12px;font-weight:600}
+  #score button{margin-left:12px;font:inherit;border:0;border-radius:8px;padding:4px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
+  <h1>Quiz Chương 2 — GPU, VRAM và quản lý bộ nhớ</h1>
+  <div class="sub">12 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+</header>
+<main id="quiz"></main>
+<div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
+
+<script>
+const Q = [
+{q:"Vì sao mỗi bước decode phải đọc lại weights từ VRAM, thay vì giữ sẵn trong cache của GPU?",
+ o:["Vì L2 cache chỉ 3 MiB, còn weights của Qwen2.5-0.5B BF16 là 950 MiB — gấp hơn 300 lần","Vì GPU xóa cache sau mỗi bước để tiết kiệm điện","Vì weights nằm ở RAM hệ thống, không nằm trong VRAM","Vì PyTorch tắt cache khi chạy inference"],
+ a:0, e:"L2 3 MiB dùng chung cho 30 SM (lab 1) — quá nhỏ so với weights. Nên tốc độ decode bị giới hạn bởi băng thông VRAM (~284 GB/s đo được, lý thuyết 336 GB/s).", img:"assets/fig1_gpu_memory.svg"},
+{q:"Số 70 000 được lưu ở FP16 và BF16. Kết quả là gì? <span class='tag'>phỏng vấn</span>",
+ o:["Cả hai giữ đúng 70 000","FP16 → 70 144; BF16 → inf","FP16 → inf (tràn, max 65 504); BF16 → 70 144 (không tràn nhưng làm tròn thô)","Cả hai → inf"],
+ a:2, e:"FP16 chỉ có 5 bit mũ nên số lớn nhất 65 504. BF16 có 8 bit mũ như FP32 nên không tràn, nhưng chỉ 7 bit mantissa nên làm tròn thành 70 144 (lab 3).", img:"assets/fig2_dtype_bits.svg"},
+{q:"Câu nào đúng về BF16 so với FP16?",
+ o:["BF16 chính xác hơn FP16 ở mọi trường hợp","BF16 có khoảng giá trị rộng hơn nhưng kém mịn hơn (7 so với 10 bit mantissa)","BF16 tốn 4 byte còn FP16 tốn 2 byte","BF16 không chạy được trên tensor core Ampere"],
+ a:1, e:"Cả hai đều 2 byte. Bước quanh 1: BF16 0.0078, FP16 0.00098 (torch.finfo). Trên GPU này cả hai chạy ~17 TFLOPS trên tensor core (lab 3)."},
+{q:"Nạp Qwen2.5-1.5B (1 543 714 304 tham số) ở FP32 trên laptop này. Điều gì xảy ra?",
+ o:["Vừa thoải mái: 6 GB > 1.5 GB","Transformers tự đổi sang INT8 nên vừa","Weights ≈ 2 944 MiB nên vừa","Weights ≈ 5 888.8 MiB — vượt ~5 632 MiB tensor nhanh trước khi chạy prompt nào; trên WSL2 sẽ chậm hẳn (trên Linux nhiều khả năng OOM — chưa đo)"],
+ a:3, e:"1 543 714 304 × 4 byte = 6 174 857 216 byte ≈ 5 888.8 MiB. 2 944 MiB là ở BF16. Lab 1: sau ~5 632 MiB tensor, phần vượt tràn sang RAM, chậm ≈ 65 lần."},
+{q:"Sau <code>del out</code>, nvidia-smi không giảm. Nguyên nhân thường gặp nhất? <span class='tag'>phỏng vấn</span>",
+ o:["Rò rỉ bộ nhớ trong PyTorch","Caching allocator giữ vùng nhớ lại (reserved) để dùng cho tensor sau","GPU cần khởi động lại","CUDA context lớn dần sau mỗi lần chạy"],
+ a:1, e:"memory_allocated giảm nhưng memory_reserved giữ nguyên; nvidia-smi thấy phần reserved. empty_cache() trả phần trống về driver (lab 6a, notebook cell 7)."},
+{q:"Prefill 12 288 token với Qwen2.5-0.5B, logits cho MỌI vị trí. Phần nào chiếm VRAM nhiều nhất ngoài weights?",
+ o:["Logits: 12 288 × 151 936 × 2 byte ≈ 3 561 MiB","KV cache","CUDA context","Phần tạm (activation)"],
+ a:0, e:"Logits ≈ 296.75 KiB mỗi token, gấp ~25 lần KV cache (12 KiB) — lab 4. logits_to_keep=1 bỏ gần hết phần này.", img:"assets/fig5_prefill_peak.svg"},
+{q:"Với logits chỉ ở vị trí cuối, lúc prefill prompt dài, phần tạm (activation) của Qwen2.5-0.5B so với KV cache thế nào?",
+ o:["Không đáng kể so với KV cache","Bằng đúng KV cache","Không tăng theo độ dài prompt","Lớn hơn: khoảng 36 KiB/token so với 12 KiB/token KV cache"],
+ a:3, e:"Lab 4: 1 152.3 MiB phần tạm ở 32 768 token ≈ 36 KiB/token, tăng tuyến tính. Ước tính: chủ yếu là các vector trung gian 4 864 chiều của MLP."},
+{q:"Thông báo OOM ghi: “… 600.00 MiB is reserved by PyTorch but unallocated”, trong khi khối cần xin 1.07 GiB. Chẩn đoán hợp lý nhất?",
+ o:["GPU bị hỏng","CUDA context quá lớn","Phân mảnh: có cache trống nhưng không có khoảng liền đủ lớn — thử PYTORCH_ALLOC_CONF=expandable_segments:True","Cần đổi sang FP32"],
+ a:2, e:"Lab 6: còn 1 448 MiB trống nhưng 600 MiB là các mẩu 40 MiB rời rạc → OOM; bật expandable_segments → thành công. Ở PyTorch 2.14 tên chính là PYTORCH_ALLOC_CONF (tên cũ vẫn dùng được).", img:"assets/fig7_fragmentation.svg"},
+{q:"Trên laptop WSL2 này, Qwen2.5-1.5B ở prompt 30 720 token không báo lỗi nhưng chậm hơn hẳn mỗi token. Vì sao?",
+ o:["Do attention tăng theo bình phương độ dài","Đỉnh VRAM 5 752 MiB vượt ~5 632 MiB: phần vượt tràn sang RAM hệ thống, GPU đọc qua PCIe ~4.4 GB/s","Do GPU tự giảm xung nhịp","Do tokenizer chậm với prompt dài"],
+ a:1, e:"Lab 5: ms/1k token tăng đều 248 → 485 tới 28 672 token (đỉnh 5 558 MiB), rồi nhảy lên 723 ở 30 720 token. Attention làm tăng dần, nhưng cú nhảy trùng đúng mốc tràn đo ở lab 1 (suy luận từ số đo).", img:"assets/fig6_spill.svg"},
+{q:"Để biết tiến trình inference của mình cần bao nhiêu VRAM ở đỉnh, dùng gì?",
+ o:["nvidia-smi","torch.cuda.mem_get_info()","torch.cuda.reset_peak_memory_stats() rồi torch.cuda.max_memory_allocated()","torch.cuda.memory_reserved()"],
+ a:2, e:"max_memory_allocated đo đúng tensor của PyTorch, khớp tính tay (lab 2, 4). nvidia-smi gồm context + cache; mem_get_info là cả GPU và trên WSL2 không khớp với chỗ còn dùng được (lab 1)."},
+{q:"Qwen2.5-1.5B BF16 (weights 2 953.4 MiB), mỗi token cần 28 KiB KV + 65.006 KiB phần tạm. Prompt dài tối đa ≈ bao nhiêu để vẫn trong ~5 632 MiB tensor nhanh?",
+ o:["≈ 9 800 token","≈ 60 000 token","≈ 200 000 token","≈ 29 491 token"],
+ a:3, e:"(5 632 − 2 953.4) × 1 024 ÷ 93.006 ≈ 29 491. Lab 5: 28 672 token vẫn nhanh, 30 720 token đã chậm."},
+{q:"Vì sao vLLM vừa khởi động đã chiếm gần hết VRAM? <span class='tag'>phỏng vấn</span>",
+ o:["Nó dành sẵn gần hết phần VRAM còn lại trong ngân sách gpu_memory_utilization (sau weights, activation, CUDA graph) làm KV cache","Do rò rỉ bộ nhớ","Nó nạp weights ở FP32","Nó nạp nhiều bản model"],
+ a:0, e:"vLLM v0.36: ngân sách = gpu_memory_utilization × VRAM tổng; mặc định trên CUDA (extensible KV cache) tính KV cache từ bộ nhớ thật còn trống sau khi chụp CUDA graph; cách cũ: available_kv = requested_memory − non_kv_cache_memory − cudagraph_memory_estimate. Nếu KV cache không đủ cho max_model_len thì báo lỗi ngay lúc khởi động."},
+];
+const root=document.getElementById('quiz');let pts=0,done=0;
+document.getElementById('tot').textContent=Q.length;
+Q.forEach((it,i)=>{
+  const d=document.createElement('section');d.className='q';
+  d.innerHTML=`<h3><span class="n">Câu ${i+1}.</span>${it.q}</h3>`+
+    it.o.map((t,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}. ${t}</button>`).join('')+
+    `<div class="exp"><b>Giải thích:</b> ${it.e}${it.img?`<img src="${it.img}" alt="hình minh hoạ">`:''}</div>`;
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const j=+b.dataset.j;
+    d.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.j===it.a)x.classList.add('ok')});
+    if(j===it.a)pts++;else b.classList.add('bad');
+    done++;d.querySelector('.exp').classList.add('show');
+    document.getElementById('pts').textContent=pts;document.getElementById('done').textContent=done;
+    if(done===Q.length){const k='quiz:ch02-gpu-memory';let b={};try{b=JSON.parse(localStorage.getItem(k))||{}}catch(e){}if(!b.best||pts>b.best)localStorage.setItem(k,JSON.stringify({best:pts,total:Q.length}))}
+  });
+  root.appendChild(d);
+});
+</script>
+</body>
+</html>

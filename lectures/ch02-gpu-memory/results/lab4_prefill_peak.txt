@@ -1,0 +1,20 @@
+model          logits     prompt | weights KV (tính tay) logits (tính tay) đỉnh đo được  phần tạm | thời gian
+Qwen2.5-0.5B-  cuối         2048 |     950            24                 0         1057        82 |    1129 ms
+Qwen2.5-0.5B-  cuối         8192 |     950            96                 0         1341       294 |     627 ms
+Qwen2.5-0.5B-  cuối        16384 |     950           192                 0         1723       580 |    1591 ms
+Qwen2.5-0.5B-  cuối        32768 |     950           384                 0         2487      1152 |    4702 ms
+Qwen2.5-0.5B-  mọi vị trí    2048 |     950            24               594         1580        12 |     254 ms
+Qwen2.5-0.5B-  mọi vị trí    4096 |     950            48              1187         2201        16 |     384 ms
+Qwen2.5-0.5B-  mọi vị trí    8192 |     950            96              2374         3443        23 |     770 ms
+Qwen2.5-0.5B-  mọi vị trí   12288 |     950           144              3561         4690        35 |    1273 ms
+   Qwen2.5-0.5B-Instruct: KV cache 12,288 byte/token; context tối đa theo config = 32,768
+Qwen2.5-1.5B-  cuối         2048 |    2953            56                 0         3142       133 |     868 ms
+Qwen2.5-1.5B-  cuối         8192 |    2953           224                 0         3698       520 |    1831 ms
+Qwen2.5-1.5B-  cuối        16384 |    2953           448                 0         4442      1040 |    4893 ms
+Qwen2.5-1.5B-  cuối        32768 |    2953           896                 0         5930      2080 |   34888 ms
+Qwen2.5-1.5B-  mọi vị trí    2048 |    2953            56               594         3609         7 |    2904 ms
+Qwen2.5-1.5B-  mọi vị trí    4096 |    2953           112              1187         4266        14 |    1072 ms
+   Qwen2.5-1.5B-Instruct: KV cache 28,672 byte/token; context tối đa theo config = 32,768
+
+(đơn vị MiB; 'phần tạm' = đỉnh − weights − KV − logits: activation trung gian, workspace của kernel)
+đã ghi lab4_prefill_peak.csv

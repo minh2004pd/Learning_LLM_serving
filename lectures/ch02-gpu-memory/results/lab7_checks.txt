@@ -1,0 +1,14 @@
+(a) nvidia-smi.exe (Windows, WDDM) trước khi PyTorch chạm GPU:
+   driver_model.current, memory.total [MiB], memory.used [MiB], memory.free [MiB]
+   WDDM, 6144 MiB, 0 MiB, 5994 MiB
+
+(b) Qwen2.5-0.5B BF16 sau khi nạp:
+   tham số 942.293 MiB | buffer 256 byte | memory_allocated 950.167 MiB
+   memory_snapshot: 292 khối đang dùng; tổng kích thước xin 942.293 MiB, tổng kích thước khối 950.167 MiB
+   → phần dư = làm tròn kích thước khối của allocator: 7.874 MiB
+
+(c) Qwen2.5-1.5B BF16, prefill (logits chỉ vị trí cuối): đỉnh allocated vs đỉnh reserved (MiB)
+    16384 token | đỉnh allocated   4,442 | đỉnh reserved   4,960
+    24576 token | đỉnh allocated   5,186 | đỉnh reserved   5,878
+    28672 token | đỉnh allocated   5,558 | đỉnh reserved   6,332
+    30720 token | đỉnh allocated   5,752 | đỉnh reserved   6,568

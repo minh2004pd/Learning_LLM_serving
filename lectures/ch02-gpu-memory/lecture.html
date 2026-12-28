@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chương 2 — GPU, VRAM và quản lý bộ nhớ</title>
+<style>
+  :root{--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--acc:#2563eb;--bg:#f8fafc}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Inter","Segoe UI",Arial,sans-serif}
+  nav{position:fixed;top:0;left:0;width:250px;height:100vh;overflow:auto;padding:24px 18px;background:#fff;border-right:1px solid var(--line);font-size:14px}
+  nav a{display:block;color:var(--mute);text-decoration:none;padding:4px 6px;border-radius:6px}
+  nav a:hover{background:#eff6ff;color:var(--acc)}
+  nav b{display:block;margin:0 0 10px;color:var(--ink)}
+  main{margin-left:250px;max-width:900px;padding:32px 40px 120px}
+  @media(max-width:900px){nav{display:none}main{margin:0;padding:20px}}
+  h1{font-size:32px;line-height:1.25;margin:0 0 6px}
+  h2{font-size:24px;margin:56px 0 12px;padding-top:12px;border-top:2px solid var(--line)}
+  h3{font-size:19px;margin:28px 0 8px}
+  .lead{color:var(--mute);font-size:18px}
+  figure{margin:20px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+  figure img{width:100%;display:block}
+  figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+  pre{background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:10px;overflow:auto;font-size:14px;line-height:1.5}
+  code{font-family:Consolas,"JetBrains Mono",monospace;font-size:.92em}
+  :not(pre)>code{background:#eef2f7;padding:1px 5px;border-radius:4px}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px;background:#fff}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f1f5f9}
+  .box{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid}
+  .key{background:#eff6ff;border-color:#2563eb}
+  .warn{background:#fff7ed;border-color:#ea580c}
+  .fact{background:#f0fdf4;border-color:#16a34a}
+  .box p:first-child{margin-top:0}.box p:last-child{margin-bottom:0}
+  .formula{font-family:Consolas,monospace;background:#fff;border:1px dashed #94a3b8;border-radius:10px;padding:12px 16px;margin:12px 0;font-size:16px}
+  details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  abbr.t{text-decoration:none;border-bottom:1.5px dotted #2563eb;cursor:help}
+  .src{font-size:13px;color:#475569}
+  .pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;margin-right:4px}
+  .p-ok{background:#dcfce7;color:#166534}.p-meas{background:#dbeafe;color:#1e40af}.p-est{background:#fef3c7;color:#92400e}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../../index.html" style="font-weight:600;color:#2563eb">← Trang chủ khóa học</a>
+  <b>Chương 2 · GPU &amp; VRAM</b>
+  <a href="#s1">1. Vấn đề &amp; mục tiêu</a>
+  <a href="#s2">2. Kiến thức nền</a>
+  <a href="#s3">3. Khái niệm cốt lõi</a>
+  <a href="#s4">4. Cách hoạt động</a>
+  <a href="#budget">5. Toán &amp; ví dụ tính tay</a>
+  <a href="#s6">6. Code</a>
+  <a href="#s7">7. Thí nghiệm trên laptop</a>
+  <a href="#s8">8. Ứng dụng &amp; hiểu sai</a>
+  <a href="#s9">9. Bài tập tình huống</a>
+  <a href="#s10">10. Kiểm tra kiến thức</a>
+  <a href="#s11">11. Tổng kết</a>
+  <a href="#glossary">Glossary</a>
+  <a href="#ref">Nguồn &amp; tài liệu học thêm</a>
+  <hr>
+  <a href="slides.html">→ Slide ôn tập</a>
+  <a href="quiz.html">→ Quiz</a>
+  <a href="lab/ch02_lab.html">→ Notebook (đọc trên web)</a>
+  <a href="interactive/vram-planner.html">▶ Mô phỏng ngân sách VRAM</a>
+</nav>
+<main>
+<h1>Chương 2 — GPU, VRAM và quản lý bộ nhớ</h1>
+<p class="lead">GPU đọc dữ liệu từ đâu, mỗi con số tốn bao nhiêu byte, VRAM của một tiến trình inference đi vào những phần nào, và chuyện gì xảy ra khi nó đầy.</p>
+<p><span class="pill p-ok">Kiến thức đã xác lập</span> lấy từ paper / tài liệu chính thức.
+<span class="pill p-meas">Số đo</span> đo trên chính laptop RTX 3060 6 GB của bạn, chỉ đúng cho cấu hình đó.
+<span class="pill p-est">Ước tính / suy luận</span> tính gần đúng hoặc giải thích chưa kiểm chứng trực tiếp.</p>
+<div class="box fact"><p><b>Học theo 3 lớp:</b> <a href="slides.html">slide</a> để nắm ý chính bằng hình (phím N xem ghi chú) → bài giảng này để hiểu sâu → <a href="lab/ch02_lab.html">notebook</a> + <a href="interactive/vram-planner.html">mô phỏng ngân sách VRAM</a> để tự làm. Đơn vị: <b>MiB</b> = 2<sup>20</sup> byte = 1 048 576 byte; <b>GiB</b> = 2<sup>30</sup> byte; <b>GB</b> = 10<sup>9</sup> byte (dùng cho băng thông GB/s).</p></div>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. Vấn đề và mục tiêu</h2>
+<h3>1.1 Vấn đề: không báo lỗi, nhưng chậm gấp đôi</h3>
+<p><span class="pill p-meas">Số đo</span> Qwen2.5-1.5B (weights BF16 ≈ 2.9 GiB) trên GPU 6 GiB. Prompt 28 672 token: prefill mất 13.6 s. Prompt 32 768 token, chỉ dài hơn 14%: mất 30.5 s, <b>lâu hơn 2.2 lần</b> — mà không có thông báo lỗi nào (lab 5). Model “vừa” GPU, prompt “vừa” context 32k của model. Vậy chuyện gì xảy ra?</p>
+<p>Câu trả lời cần 3 thứ mà chương này dạy: (1) GPU đọc dữ liệu từ đâu và nhanh cỡ nào; (2) mỗi số trong model tốn bao nhiêu byte (dtype); (3) VRAM của một tiến trình đi vào những phần nào, và khi vượt quá thì máy của bạn (Windows + WSL2) làm gì.</p>
+<h3>1.2 Mục tiêu — sau chương này bạn làm được</h3>
+<ol>
+  <li>Giải thích GPU đọc dữ liệu từ VRAM qua các tầng cache, và vì sao băng thông VRAM quyết định tốc độ decode.</li>
+  <li>Chọn dtype có lý do: số byte, khoảng giá trị, độ chính xác, tốc độ trên GPU Ampere.</li>
+  <li>Tách VRAM của một tiến trình inference thành 6 phần và đo được từng phần.</li>
+  <li>Đọc đúng 3 công cụ đo (<code>nvidia-smi</code>, <code>mem_get_info</code>, <code>memory_allocated/reserved</code>) và thông báo OOM.</li>
+  <li>Ước tính trước một model + độ dài prompt có vừa GPU không — và biết máy WSL2 có thể “tràn” sang RAM thay vì báo OOM.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. Kiến thức nền (từ Chương 1)</h2>
+<table>
+  <tr><th style="width:28%">Cần nhớ</th><th>Nội dung</th></tr>
+  <tr><td><b>Weights</b></td><td>Các ma trận đã học của model. Kích thước = số tham số × số byte mỗi số. Qwen2.5-0.5B có 494 032 768 tham số; Qwen2.5-1.5B có 1 543 714 304 (đọc từ header safetensors, Ch1).</td></tr>
+  <tr><td><b>KV cache</b></td><td>K, V của mọi token đã xử lý, ở mọi layer. Mỗi token = 2 × layer × KV head × head_dim × byte: 0.5B = 12 288 byte (12 KiB); 1.5B = 2 × 28 × 2 × 128 × 2 = 28 672 byte (28 KiB).</td></tr>
+  <tr><td><b>Prefill / decode</b></td><td>Prefill xử lý cả prompt trong 1 lần forward; decode sinh từng token. Decode bị giới hạn bởi tốc độ đọc weights từ VRAM (Ch1 mục 5.3).</td></tr>
+  <tr><td><b>Logits</b></td><td>Một điểm số cho mỗi token trong từ điển (151 936 với Qwen2.5). Mặc định model tính logits cho <i>mọi</i> vị trí; <code>logits_to_keep=1</code> chỉ tính vị trí cuối (Ch1 lab 6).</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. Khái niệm cốt lõi</h2>
+
+<h3 id="gpu">3.1 GPU đọc dữ liệu từ đâu?</h3>
+<p>GPU có <b>bộ nhớ riêng</b>, gọi là <abbr class="t" title="Video RAM: bộ nhớ gắn trên card/chip GPU (ở đây là GDDR6). Weights, KV cache, activation phải nằm ở đây để GPU tính nhanh.">VRAM</abbr>, tách khỏi RAM của CPU. Mọi thứ GPU tính — weights, KV cache, kết quả trung gian — phải nằm trong VRAM thì mới nhanh.</p>
+<p>Phần tính toán của GPU chia thành nhiều <abbr class="t" title="Streaming Multiprocessor: một khối tính toán độc lập của GPU, có thanh ghi, L1/shared memory, CUDA core và tensor core riêng.">SM</abbr> (streaming multiprocessor) chạy song song. <span class="pill p-meas">Số đo</span> GPU của bạn có <b>30 SM</b> (<code>get_device_properties</code>, lab 1). <span class="pill p-ok">Đã xác lập</span> Mỗi SM của dòng GA10x có 128 CUDA core, 4 tensor core thế hệ 3, thanh ghi 256 KB và 128 KB L1/shared memory (<a href="https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf">whitepaper GA102</a>; 3 840 CUDA core / 128 = 30 SM, khớp số đo). Mỗi SM chạy các nhóm 32 luồng gọi là <abbr class="t" title="Nhóm 32 thread chạy cùng một lệnh cùng lúc trên một SM.">warp</abbr> (<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html#warps-and-simt">CUDA Programming Guide</a>).</p>
+<p>Dữ liệu đi lên theo nhiều tầng. Càng gần SM, càng nhanh nhưng càng nhỏ:</p>
+<figure><img src="assets/fig1_gpu_memory.svg" alt="Tầng bộ nhớ của GPU">
+<figcaption>Hình 1. Đường đi của dữ liệu: VRAM → L2 (3 MiB, dùng chung) → L1/shared + thanh ghi trong từng SM. Nếu dữ liệu không nằm trong VRAM mà nằm ở RAM hệ thống, GPU phải lấy qua <abbr class="t" title="Đường truyền nối GPU với CPU/RAM. Chậm hơn nhiều so với VRAM.">PCIe</abbr> — chậm hơn rất nhiều. Số 30 SM, L2 3 MiB: lab 1; GB/s: đo lab 1 trên máy này.</figcaption></figure>
+<ul>
+  <li><b>L2 cache 3 MiB</b> dùng chung cho cả 30 SM (lab 1). Weights của Qwen2.5-0.5B là 950 MiB — gấp hơn 300 lần L2. Nên mỗi bước decode phải đọc weights từ <b>VRAM</b>, không thể giữ sẵn trong cache. Đây là lý do băng thông VRAM quyết định tốc độ decode (Ch1 mục 5.3).</li>
+  <li><b>Băng thông VRAM</b>: lý thuyết 336 GB/s (Ch1). <span class="pill p-meas">Số đo</span> phép <code>x.add_(1)</code> trên khối 256 MiB (đọc + ghi 512 MiB) đạt trung vị <b>284 GB/s</b> (lab 1; số này dao động giữa các lần chạy — xem Ch1 lab 6).</li>
+  <li><b>RAM qua PCIe</b>: <span class="pill p-meas">Số đo</span> khi dữ liệu nằm ở RAM hệ thống, cùng phép tính chỉ đạt <b>4.4 GB/s</b> — chậm ≈ 65 lần (mục 3.6).</li>
+</ul>
+
+<h3 id="dtype">3.2 dtype: mỗi số tốn bao nhiêu byte, chính xác tới đâu</h3>
+<p><b>dtype</b> (data type) là cách lưu một số thực bằng một dãy bit. Số thực dấu phẩy động gồm 3 phần:</p>
+<ul>
+  <li><b>1 bit dấu</b>: âm hay dương.</li>
+  <li><b>Bit mũ (exponent)</b>: số lớn hay nhỏ tới đâu — quyết định <b>khoảng giá trị</b>.</li>
+  <li><b>Bit mantissa</b>: các chữ số có nghĩa — quyết định <b>độ mịn</b> (hai số gần nhau nhất cách nhau bao xa).</li>
+</ul>
+<p>Ví dụ đời thường: viết 6.02 × 10<sup>23</sup>. Số mũ (23) cho biết số lớn cỡ nào; “6.02” (mantissa) cho biết chính xác tới mấy chữ số. Nhiều bit mũ → viết được số rất lớn/rất nhỏ; nhiều bit mantissa → nhiều chữ số đúng.</p>
+<figure><img src="assets/fig2_dtype_bits.svg" alt="Bố cục bit của các dtype">
+<figcaption>Hình 2. Bố cục bit (Kalamkar et al. 2019 bảng 1; Micikevicius et al. 2022 bảng 1; whitepaper GA102 cho TF32). “Bước quanh 1” = khoảng cách từ 1 tới số lớn hơn kế tiếp (<code>torch.finfo(dtype).eps</code>, lab 3). FP32: 4 byte; FP16, BF16: 2 byte; FP8: 1 byte.</figcaption></figure>
+<p><span class="pill p-meas">Số đo</span> Lab 3 cho thấy cụ thể:</p>
+<pre><code>dtype     70000 →   | 1 + 1/512 →  | cộng 10 000 lần 0.01 (đúng = 100)
+float32   70000.0   | 1.0019531    | 100.0030
+float16   inf       | 1.0019531    | 32.0000
+bfloat16  70144.0   | 1.0000000    | 4.0000</code></pre>
+<ul>
+  <li><b>FP16</b> chỉ có 5 bit mũ, số lớn nhất là 65 504. 70000 bị <b>tràn</b> thành <code>inf</code> (vô cực). Trong model, một activation lớn tràn là hỏng cả phép tính sau.</li>
+  <li><b>BF16</b> có 8 bit mũ như FP32 nên không tràn (số lớn nhất ≈ 3.39 × 10<sup>38</sup>), nhưng chỉ có 7 bit mantissa: bước quanh 1 là 1/128 ≈ 0.0078. Nên 1 + 1/512 bị làm tròn về 1, và 70000 thành 70144.</li>
+  <li><b>Cộng dồn nhiều số nhỏ</b> là chỗ dtype 16 bit dễ sai nhất: khi tổng đủ lớn, bước giữa hai số kề nhau lớn hơn 0.01 nên phép cộng không đổi gì nữa. FP16 kẹt ở 32, BF16 kẹt ở 4. Vì vậy các kernel thường <b>cộng dồn ở FP32</b> rồi mới lưu lại 16 bit (ví dụ softmax trong Transformers tính ở float32 — Ch1 mục 3.5 e).</li>
+</ul>
+<p><b>Vì sao LLM thường dùng BF16?</b> <span class="pill p-ok">Đã xác lập</span> BF16 có cùng khoảng giá trị với FP32 nhưng tốn nửa bộ nhớ (<a href="https://docs.cloud.google.com/tpu/docs/bfloat16">Google Cloud: bfloat16</a>; <a href="https://arxiv.org/abs/1905.12322">Kalamkar et al. 2019</a>), nên ít lo tràn số hơn FP16. Qwen2.5 lưu weights ở BF16, và Transformers 5 mặc định nạp theo dtype ghi trong <code>config.json</code> (<a href="https://huggingface.co/docs/transformers/main/en/models">docs</a>; Researcher chạy thử ra <code>torch.bfloat16</code>).</p>
+<p><span class="pill p-meas">Số đo</span> Cùng prompt “Hà Nội là thủ đô của”, ba dtype cho cùng token kế “ Việt”; xác suất lệch tối đa so với FP32 là 0.0151 (BF16) và 0.0042 (FP16). Weights: FP32 1 885.3 MiB, BF16 949.9 MiB, FP16 950.4 MiB — đúng gấp đôi / một nửa (lab 3).</p>
+<p><b>Tensor core</b> là phần cứng chuyên nhân ma trận, rất nhanh với dtype ngắn. <span class="pill p-meas">Số đo</span> nhân 2 ma trận 4096 × 4096 (lab 3):</p>
+<table>
+  <tr><th>dtype</th><th>thời gian</th><th>TFLOPS = 2·4096³ / thời gian</th></tr>
+  <tr><td>FP32 (không TF32)</td><td>39.4 ms</td><td>3.5</td></tr>
+  <tr><td>FP32 + <abbr class="t" title="TensorFloat-32: tensor core Ampere nhân số FP32 nhưng chỉ dùng 10 bit mantissa bên trong; kết quả vẫn lưu FP32.">TF32</abbr></td><td>15.4 ms</td><td>8.9</td></tr>
+  <tr><td>FP16</td><td>8.1 ms</td><td>17.0</td></tr>
+  <tr><td>BF16</td><td>8.1 ms</td><td>16.9</td></tr>
+</table>
+<p>Ở phép nhân ma trận 4096², BF16/FP16 nhanh ≈ 4.9 lần FP32 thuần chạy trên CUDA core (39.4 ÷ 8.1 ≈ 4.86), nhưng chỉ ≈ 1.9 lần so với TF32 cũng chạy trên tensor core (15.4 ÷ 8.1 ≈ 1.90). Với <b>decode</b> — bị giới hạn bởi việc đọc weights từ VRAM — lợi ích chính của BF16 là đọc <b>nửa số byte</b>, nên <span class="pill p-est">ước tính</span> nhanh cỡ 2 lần chứ không phải 4.9 lần. <span class="pill p-ok">Đã xác lập</span> PyTorch 2.14 mặc định <b>tắt</b> TF32 cho matmul (<code>torch.backends.cuda.matmul.allow_tf32 = False</code>, <a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">docs</a>; lab 3 in ra đúng giá trị này). GPU Ampere (compute capability 8.6) <b>không có</b> tensor core FP8 — FP8 có từ compute capability 8.9/9.0 (<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html">bảng compute capability</a>). Các dạng số nguyên INT8/INT4 (quantization) học ở Chương 4.</p>
+
+<h3 id="parts">3.3 VRAM của một tiến trình gồm những gì?</h3>
+<p><span class="pill p-meas">Số đo</span> Lab 2 chụp VRAM sau từng bước khi chạy Qwen2.5-0.5B BF16 và prefill 2 048 token:</p>
+<figure><img src="assets/fig3_vram_parts.svg" alt="VRAM gồm những phần nào">
+<figcaption>Hình 3. Cùng một snapshot nvidia-smi (1 855 MiB), tách thành từng phần. CUDA context + thư viện = nvidia-smi − reserved; weights = allocated sau khi nạp − trước khi nạp; cache trống = reserved − allocated. Cuối hàng 2: logits nhỏ nhưng <b>cache trống 729 MiB</b> — vì PyTorch giữ lại vùng nhớ của lần forward trước (mục 3.5).</figcaption></figure>
+<ol>
+  <li><b>CUDA context + thư viện</b> (~143 MiB): trạng thái của driver cho tiến trình, mã kernel, thư viện cuBLAS (<abbr class="t" title="Thư viện nhân ma trận của NVIDIA, PyTorch gọi khi chạy matmul">cuBLAS</abbr> = thư viện nhân ma trận của NVIDIA). Có ngay khi chạm vào GPU, PyTorch không quản lý. <span class="pill p-ok">Đã xác lập</span> CUDA 12.2+ nạp kernel lười (lazy loading) để bớt phần này (<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/lazy-loading.html">docs</a>); không có con số chính thức cho kích thước context, nên ta đo.</li>
+  <li><b>Weights</b> (950 MiB): lý thuyết 494 032 768 × 2 byte = 942.3 MiB. <span class="pill p-meas">Số đo</span> Phần dư 7.874 MiB là do allocator <b>làm tròn kích thước khối</b>: <code>memory_snapshot</code> cho thấy 292 khối xin tổng 942.293 MiB nhưng khối thật tổng 950.167 MiB; buffer của model chỉ 256 byte (lab 7).</li>
+  <li><b>KV cache</b> (24 MiB = 2 048 × 12 288 byte): khớp công thức Ch1 tới từng byte.</li>
+  <li><b>Logits</b> (593.5 MiB = 2 048 × 151 936 × 2 byte) nếu tính cho mọi vị trí; 0.3 MiB nếu <code>logits_to_keep=1</code>.</li>
+  <li><b>Phần tạm (activation)</b>: kết quả trung gian của từng layer, dùng xong là bỏ. Không thấy trong snapshot sau forward, chỉ thấy ở <b>đỉnh</b> (<code>max_memory_allocated</code>) — mục 4.</li>
+  <li><b>Cache của allocator</b>: vùng PyTorch đã xin từ GPU nhưng hiện để trống — mục 3.5.</li>
+</ol>
+<p class="src">Hình 3 có thêm một ô nhỏ “khác (cuBLAS workspace…)” ≈ 8 MiB: <span class="pill p-est">suy luận</span> đó là vùng làm việc (<abbr class="t" title="Workspace: vùng nhớ tạm thư viện xin để tính, ví dụ cuBLAS khi nhân ma trận">workspace</abbr>) của cuBLAS, vì nó xuất hiện ngay sau phép matmul đầu tiên (lab 2 bước 2). Phần tạm không có trong hình vì nó chỉ tồn tại trong lúc forward.</p>
+<div class="box key"><p><b>Inference nhẹ hơn training nhiều.</b> <span class="pill p-ok">Đã xác lập</span> Khi huấn luyện, PyTorch phải giữ kết quả trung gian của forward để tính backward (<a href="https://docs.pytorch.org/docs/2.14/notes/autograd.html">autograd docs</a>), cộng thêm gradient và trạng thái optimizer (Adam: 8 byte/tham số — <a href="https://huggingface.co/docs/transformers/model_memory_anatomy">HF: model memory anatomy</a>). Khi inference trong <code>torch.no_grad()</code>, không lưu gì cho backward (<a href="https://docs.pytorch.org/docs/2.14/generated/torch.no_grad.html">docs</a>), nên activation chỉ sống trong lúc tính.</p></div>
+
+<h3 id="tools">3.4 Ba công cụ đo, ba con số</h3>
+<table>
+  <tr><th>Công cụ</th><th>Đo cái gì</th><th>Trên máy này</th></tr>
+  <tr><td><code>torch.cuda.memory_allocated()</code> / <code>max_memory_allocated()</code></td><td>VRAM đang chứa tensor / đỉnh từ lần reset gần nhất (<a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">docs</a>: “monitor memory occupied by tensors”)</td><td>Chính xác tới byte, khớp tính tay (lab 2)</td></tr>
+  <tr><td><code>torch.cuda.memory_reserved()</code></td><td>Tổng VRAM mà allocator của PyTorch đang giữ, gồm cả phần trống</td><td>Luôn ≥ allocated</td></tr>
+  <tr><td><code>nvidia-smi</code></td><td>Driver báo VRAM đã dùng trên GPU</td><td>Trước khi chạy: 0 MiB; có context: 111 MiB; bằng context + reserved</td></tr>
+  <tr><td><code>torch.cuda.mem_get_info()</code></td><td>Trống / tổng của cả GPU, qua <code>cudaMemGetInfo</code> (<a href="https://docs.pytorch.org/docs/2.14/generated/torch.cuda.memory.mem_get_info.html">docs</a>)</td><td>Báo “đã dùng” 1 026 MiB ngay khi mới tạo context</td></tr>
+</table>
+<p><span class="pill p-meas">Số đo</span> Hai công cụ cuối <b>không khớp nhau</b> trên máy này: <code>nvidia-smi</code> (cả bản trong WSL — lab 1 — lẫn bản Windows chế độ WDDM — lab 7) báo 0 MiB đã dùng trước khi chạy, nhưng <code>mem_get_info</code> báo trống chỉ 5 118 MiB. Ai đúng? Lab 1 đo trực tiếp bằng cách xin từng khối 256 MiB: xin được <b>5 632 MiB</b> mà vẫn chạy ở tốc độ VRAM — nhiều hơn con số “trống” của <code>mem_get_info</code>. <span class="pill p-est">Suy luận</span> Trên Windows, bộ nhớ GPU do hệ thống WDDM của Microsoft quản lý; con số <code>mem_get_info</code> trả về có thể là “ngân sách” do WDDM đặt, không phải VRAM vật lý còn trống. Chưa có tài liệu chính thức nào giải thích chính xác chênh lệch này. <span class="pill p-ok">Đã xác lập</span> Hướng dẫn CUDA on WSL của NVIDIA cũng ghi NVML (nvidia-smi) “chưa hỗ trợ mọi truy vấn” trên WSL (<a href="https://docs.nvidia.com/cuda/wsl-user-guide/index.html">WSL user guide</a> §4.2).</p>
+<div class="box warn"><p><b>Quy tắc thực hành:</b> để biết <i>tiến trình của mình</i> dùng bao nhiêu, dùng <code>max_memory_allocated</code> (chính xác, khớp tính tay). Để biết <i>GPU còn chỗ không</i> trên máy WSL2 này, đừng tin một con số — đo bằng cách xin thật (lab 1) và nhớ mốc ≈ 5 632 MiB tensor (đo khi ít app khác dùng GPU).</p></div>
+
+<h3 id="allocator">3.5 Caching allocator: <code>del</code> tensor chưa phải là trả VRAM</h3>
+<p>Xin VRAM từ driver (<code>cudaMalloc</code>) chậm. Nên PyTorch dùng một <b>bộ cấp phát có cache</b> (<abbr class="t" title="Caching allocator: PyTorch giữ lại vùng VRAM đã xin để dùng lại cho tensor sau, thay vì trả về driver ngay.">caching allocator</abbr>): khi tensor bị xóa, vùng nhớ được giữ lại để dùng cho tensor sau. <span class="pill p-ok">Đã xác lập</span> Docs PyTorch: vùng cache chưa dùng “will still show as if used in nvidia-smi”; <code>empty_cache()</code> “releases all unused cached memory … so that those can be used by other GPU applications”, nhưng không giải phóng tensor đang sống (<a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">PyTorch 2.14 CUDA semantics</a>).</p>
+<pre><code>(a) xin 512 MiB        allocated 512 | reserved 512 MiB
+    del tensor         allocated   0 | reserved 512 MiB   ← vẫn giữ
+    empty_cache()      allocated   0 | reserved   0 MiB   ← trả về GPU</code></pre>
+<p>Vì vậy <code>nvidia-smi</code> thường báo nhiều hơn số tensor thật. Ở Hình 3 hàng 2: sau forward chỉ còn 983 MiB tensor, nhưng PyTorch vẫn giữ 1 712 MiB. Đây là thiết kế, không phải rò rỉ bộ nhớ. <code>empty_cache()</code> hiếm khi cần, trừ khi một tiến trình khác cần chỗ.</p>
+<p><b>Phân mảnh (fragmentation)</b>: tổng chỗ trống đủ, nhưng không có <i>một khoảng liền</i> đủ lớn. <span class="pill p-meas">Số đo</span> Lab 6 giới hạn tiến trình ở 2 GiB, cắt một vùng 1 200 MiB thành 30 khối 40 MiB, trả xen kẽ 15 khối:</p>
+<figure><img src="assets/fig7_fragmentation.svg" alt="Phân mảnh bộ nhớ">
+<figcaption>Hình 4. Còn 1 448 MiB “trống” (2 048 − 600 MiB đang dùng), nhưng 600 MiB trong đó là các mẩu 40 MiB nằm xen giữa, và chỉ còn xin được 848 MiB vùng mới. Xin 1 100 MiB liền → OOM. Bật <code>expandable_segments:True</code> → thành công (lab 6).</figcaption></figure>
+<p>Thông báo OOM thật (lab 6) nói rõ điều này:</p>
+<pre><code>CUDA out of memory. Tried to allocate 1.07 GiB. GPU 0 has a total capacity of 6.00 GiB of which 3.83 GiB is free.
+2.00 GiB allowed; Of the allocated memory 600.00 MiB is allocated by PyTorch, and 600.00 MiB is reserved by PyTorch
+but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+to avoid fragmentation.</code></pre>
+<p><b>Cách đọc:</b> “Tried to allocate” = khối đang xin; “allocated by PyTorch” = tensor đang sống; “reserved … but unallocated” = cache trống — nếu số này lớn mà vẫn OOM, đó là phân mảnh. <span class="pill p-ok">Đã xác lập</span> Ở PyTorch 2.14 biến môi trường chính đã đổi tên thành <code>PYTORCH_ALLOC_CONF</code>; <code>PYTORCH_CUDA_ALLOC_CONF</code> chỉ còn là tên cũ để tương thích (thông báo lỗi vẫn in tên cũ). <code>expandable_segments</code> vẫn ghi là “experimental, default: False” (<a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">docs</a>). Biến này phải đặt <b>trước</b> khi CUDA khởi tạo (lab 6 chạy mỗi chế độ trong một tiến trình con).</p>
+
+<h3 id="oom">3.6 Khi VRAM đầy: OOM, hoặc tràn sang RAM</h3>
+<p>Trên Linux/server, khi không xin được VRAM, PyTorch thường báo <code>torch.OutOfMemoryError</code> như ở mục 3.5 (<span class="pill p-est">chưa đo trên Linux trong khóa này</span>; theo các trao đổi trên diễn đàn NVIDIA, driver Linux không có cơ chế tràn sang RAM như Windows — <a href="https://forums.developer.nvidia.com/t/system-memory-fallback-for-linux/296874">ví dụ</a>, chưa kiểm chứng). Trên Windows — và WSL2, vì WSL dùng driver GPU của Windows — driver có thể cho phần vượt <b>tràn sang RAM hệ thống</b>:</p>
+<figure><img src="assets/fig4_oversubscribe.svg" alt="Xin 9 GiB trên GPU 6 GiB">
+<figcaption>Hình 5. Lab 1 xin dần từng khối 256 MiB tới 9 216 MiB trên GPU 6 144 MiB. Không có lỗi. Tới mốc 5 632 MiB, khối mới đạt ~284 GB/s (trung vị); từ đó trở đi chỉ ~4.4 GB/s — chậm ≈ 65 lần.</figcaption></figure>
+<p><span class="pill p-meas">Số đo</span> Đây là bằng chứng trực tiếp trên máy bạn. <span class="pill p-ok">Đã xác lập một phần</span> NVIDIA gọi cơ chế này là “system memory fallback” trên Windows; ứng dụng NVIDIA App ghi “Migrated CUDA System Fallback policy from the NVIDIA Control Panel” (<a href="https://www.nvidia.com/en-us/software/nvidia-app/release-highlights/">release highlights, bản 11.0.9</a>). Trang hỗ trợ của NVIDIA về cách tắt (“Prefer No Sysmem Fallback”) <a href="https://nvidia.custhelp.com/app/answers/detail/a_id/5490/~/system-memory-fallback-for-stable-diffusion">ở đây</a> — <span class="pill p-est">chưa kiểm chứng</span> vì trang chặn truy cập tự động.</p>
+<div class="box warn"><p><b>Hệ quả cho bạn:</b> trên laptop này, “chạy được” chưa chắc là “chạy nhanh”. Khi đo hiệu năng, luôn ghi đỉnh VRAM và so với mốc ~5.6 GiB tensor. Mốc này đo theo bước 256 MiB nên giới hạn thật nằm trong khoảng 5 632–5 888 MiB. Trên server Linux, cùng tình huống nhiều khả năng sẽ báo OOM (chưa đo). Nếu muốn máy báo lỗi thay vì chậm âm thầm, có thể tắt fallback trong cài đặt NVIDIA (chưa thử trong khóa học này).</p></div>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. Cách hoạt động: VRAM trong một request</h2>
+<p>VRAM của một request thay đổi theo thời gian: nạp weights (cố định) → <b>prefill</b> (đỉnh cao nhất: KV cache của cả prompt + phần tạm + logits) → <b>decode</b> (KV cache tăng 1 token mỗi bước, phần tạm rất nhỏ). Vì vậy giới hạn thường đến từ <b>đỉnh lúc prefill</b>.</p>
+<figure><img src="assets/fig5_prefill_peak.svg" alt="Đỉnh VRAM lúc prefill">
+<figcaption>Hình 6. Đỉnh VRAM lúc prefill của Qwen2.5-0.5B theo độ dài prompt (lab 4). “Phần tạm” = đỉnh − weights − KV − logits. Bên trái: chỉ tính logits vị trí cuối; bên phải: logits mọi vị trí.</figcaption></figure>
+<p><span class="pill p-meas">Số đo</span> Ba điều đọc được từ Hình 6:</p>
+<ul>
+  <li><b>Logits mọi vị trí là thủ phạm lớn nhất</b>: 151 936 × 2 byte = 303 872 byte ≈ 296.75 KiB cho <i>mỗi</i> token prompt. 12 288 token → 3 561 MiB chỉ cho logits. Dùng <code>logits_to_keep=1</code> bỏ gần hết phần này.</li>
+  <li><b>Phần tạm lớn hơn KV cache</b>: khoảng 36 KiB/token với 0.5B (1 152.3 MiB ở 32 768 token), gấp 3 lần KV cache (12 KiB/token); với 1.5B khoảng 65 KiB/token so với 28 KiB KV (lab 4). <span class="pill p-est">Ước tính</span> Phần lớn là kết quả trung gian của MLP: mỗi token có các vector 4 864 chiều (intermediate_size) × 2 byte; 3 vector như vậy ≈ 28.5 KiB — cùng cỡ với số đo.</li>
+  <li><b>Tất cả đều tăng tuyến tính theo độ dài prompt</b> (và theo batch — <span class="pill p-est">giả định</span>, lab chỉ đo batch 1). Nên prompt dài gấp đôi → đỉnh phần biến đổi gấp đôi.</li>
+</ul>
+<figure><img src="assets/fig6_spill.svg" alt="Vượt VRAM nhanh thì chậm">
+<figcaption>Hình 7. Qwen2.5-1.5B (lab 5): thời gian prefill cho mỗi 1 024 token tăng đều (<span class="pill p-est">suy luận</span>: do attention tốn hơn khi prompt dài) cho tới 28 672 token (đỉnh 5 558 MiB). Ở 30 720 token, đỉnh 5 752 MiB vượt mốc ~5 632 MiB → nhảy từ 485 lên 723 ms/1k token.</figcaption></figure>
+<p>Đây chính là câu trả lời cho vấn đề ở mục 1: ở 32 768 token, đỉnh 5 930 MiB, một phần tensor nằm ở RAM hệ thống và mỗi lần GPU đọc tới nó phải đi qua PCIe. <span class="pill p-est">Suy luận</span> từ thời gian nhảy vọt đúng lúc đỉnh vượt mốc đo ở lab 1; lab chưa xác định tensor nào cụ thể bị đặt ở RAM.</p>
+<p><b>Nên so mốc với allocated hay reserved?</b> Về nguyên tắc, cái chiếm VRAM thật là vùng PyTorch giữ (<code>reserved</code>), không chỉ tensor đang sống. <span class="pill p-meas">Số đo</span> lab 7:</p>
+<pre><code>prompt | đỉnh allocated | đỉnh reserved   (MiB, Qwen2.5-1.5B)
+ 16384 |      4 442     |     4 960
+ 24576 |      5 186     |     5 878
+ 28672 |      5 558     |     6 332
+ 30720 |      5 752     |     6 568</code></pre>
+<p>Đỉnh reserved đã vượt mốc từ 24 576 token, nhưng thời gian ở lab 5 chưa nhảy (415 → 452 → 485 ms/1k token); chỉ nhảy khi đỉnh <b>allocated</b> vượt mốc. <span class="pill p-est">Suy luận</span> Windows (WDDM) có thể đẩy các khối cache đang để trống ra RAM trước, nên chúng không làm chậm. Trên máy này, đỉnh allocated là chỉ số dự báo tốt hơn — nhưng đây là quan sát trên một máy, một model; trên hệ thống khác hãy đo lại.</p>
+
+<!-- ============================================================ -->
+<h2 id="budget">5. Toán và ví dụ tính tay: lập ngân sách VRAM</h2>
+<div class="formula">logits_to_keep=1: &nbsp;Đỉnh ≈ CUDA context + weights + n × b × (KV/token + phần tạm/token) + b × vocab × 2 byte<br>
+logits mọi vị trí: Đỉnh ≈ CUDA context + weights + n × b × (KV/token + vocab × 2 byte + phần tạm/token)</div>
+<p class="src">Phần tạm/token khác nhau giữa 2 chế độ (lab 4): khi chỉ tính logits vị trí cuối, đỉnh xảy ra giữa các layer (≈ 36 KiB/token ở 0.5B); khi tính logits mọi vị trí, đỉnh xảy ra lúc tạo logits, khi phần tạm của các layer đã được giải phóng, nên chỉ còn ≈ 3 KiB/token (0.5B: 35.0 MiB ở 12 288 token; 1.5B: 14.0 MiB ở 4 096 token ≈ 3.5 KiB/token). Cộng cả hai là tính trùng.</p>
+<ul>
+  <li><b>n</b>: số token của prompt; <b>b</b>: batch (số request cùng lúc).</li>
+  <li><b>CUDA context</b> ≈ 143 MiB (lab 2); <b>weights</b>: đo hoặc tham số × byte.</li>
+  <li><b>KV/token</b>: công thức Ch1. <b>Phần tạm/token</b>: phải đo cho từng model (lab 4), vì phụ thuộc kiến trúc và kernel.</li>
+  <li><b>Giới hạn</b> trên máy này: phần tensor (mọi thứ trừ CUDA context) ≤ ~5 632 MiB (đo theo bước 256 MiB, giới hạn thật trong khoảng 5 632–5 888) để còn chạy ở tốc độ VRAM.</li>
+</ul>
+<h3>Ví dụ 1 — Qwen2.5-1.5B BF16, prompt 16 384 token, batch 1</h3>
+<ol>
+  <li>Weights = 2 953.4 MiB (đo, lab 4).</li>
+  <li>KV cache = 16 384 × 28 672 byte = 469 762 048 byte = 448 MiB.</li>
+  <li>Phần tạm = 16 384 × 65.006 KiB = 1 040.1 MiB (65.006 KiB/token = 2 080.2 MiB × 1 024 ÷ 32 768, đo lab 4).</li>
+  <li>Logits (chỉ vị trí cuối) = 151 936 × 2 byte ≈ 0.3 MiB.</li>
+  <li>Tổng tensor = 2 953.4 + 448 + 1 040.1 + 0.3 ≈ <b>4 441.8 MiB</b> &lt; 5 632 → vừa. <span class="pill p-meas">Số đo</span> đỉnh thật: 4 442 MiB (lab 4) và 4 443 MiB (lab 5).</li>
+</ol>
+<h3>Ví dụ 2 — Prompt dài tối đa bao nhiêu thì vẫn nhanh?</h3>
+<p>Mỗi token tốn 28 KiB (KV) + 65.006 KiB (phần tạm) = 93.006 KiB. Chỗ còn lại sau weights: 5 632 − 2 953.4 = 2 678.6 MiB = 2 742 886 KiB. Chia: 2 742 886 ÷ 93.006 ≈ <b>29 491 token</b>. <span class="pill p-meas">Đối chiếu</span> lab 5: 28 672 token vẫn nhanh, 30 720 token đã chậm — đúng quanh mốc tính tay.</p>
+<h3>Ví dụ 3 — Qwen2.5-0.5B, logits mọi vị trí vs chỉ vị trí cuối</h3>
+<ul>
+  <li>Mọi vị trí: mỗi token 12 (KV) + 296.75 (logits) + 2.92 (phần tạm ở chế độ này) = 311.67 KiB → (5 632 − 950.2) × 1 024 ÷ 311.67 ≈ <b>15 382 token</b>. <span class="pill p-meas">Đối chiếu</span> độ dốc đo được ở lab 4: (4 690.1 − 950.2) × 1 024 ÷ 12 288 ≈ 311.66 KiB/token.</li>
+  <li>Chỉ vị trí cuối: mỗi token 48.01 KiB → ≈ 99 859 token theo bộ nhớ; nhưng độ dài context tối đa của model là 32 768 token (config), nên giới hạn thật là 32 768.</li>
+</ul>
+<p>Một dòng code (<code>logits_to_keep=1</code>) tăng giới hạn từ ~15.4k lên đủ 32k token. Đây là lý do engine serving không bao giờ tính logits cho cả prompt.</p>
+<div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/vram-planner.html">mô phỏng ngân sách VRAM</a> — chọn model, dtype, prompt, batch, logits; xem từng phần so với mốc VRAM nhanh. Các hệ số trong mô phỏng là số đo của chương này; chỗ nào là ước tính (INT8/INT4, batch &gt; 1) đều ghi rõ.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. Code: đo VRAM cho đúng</h2>
+<pre><code>import torch
+MiB = 2 ** 20
+torch.cuda.reset_peak_memory_stats()                 # đặt lại "đỉnh"
+w = torch.cuda.memory_allocated()                    # trước bước cần đo (đã có weights)
+with torch.no_grad():                                # inference: không lưu gì cho backward
+    out = model(x, use_cache=True, logits_to_keep=1)
+torch.cuda.synchronize()                             # chờ GPU xong (Ch1 mục 6)
+print("còn giữ :", (torch.cuda.memory_allocated() - w) / MiB, "MiB")      # KV cache + logits
+print("đỉnh    :", (torch.cuda.max_memory_allocated() - w) / MiB, "MiB")  # + phần tạm
+print("reserved:", torch.cuda.memory_reserved() / MiB, "MiB")            # PyTorch đang giữ</code></pre>
+<p>Ba lỗi hay gặp khi đo: (1) quên <code>reset_peak_memory_stats()</code> nên “đỉnh” là của bước trước; (2) đọc <code>nvidia-smi</code> rồi kết luận rò rỉ — thực ra là cache của allocator; (3) đo VRAM trong <code>model.train()</code>/không có <code>no_grad</code> — PyTorch giữ activation cho backward nên số lớn hơn nhiều.</p>
+<p><b>Công cụ sâu hơn:</b> <span class="pill p-ok">Đã xác lập</span> <code>torch.cuda.memory._record_memory_history()</code> rồi <code>_dump_snapshot("snap.pickle")</code>, mở bằng <a href="https://pytorch.org/memory_viz">pytorch.org/memory_viz</a> để xem từng lần cấp phát theo thời gian (<a href="https://docs.pytorch.org/docs/2.14/torch_cuda_memory.html">docs</a>).</p>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. Thí nghiệm trên laptop</h2>
+<p><b>Cấu hình:</b> RTX 3060 Laptop 6 GB (driver 610.60, compute capability 8.6, 30 SM), WSL2, PyTorch 2.14.1+cu126, Transformers 5.27.1, đo ngày 2026-12-28.</p>
+<pre><code>cd /root/serving_models/lectures/ch02-gpu-memory/lab
+uv run python 01_gpu_info.py        # thông số GPU + xin VRAM tới 9 GiB, đo băng thông từng khối (~1 phút)
+uv run python 02_vram_breakdown.py  # VRAM từng giai đoạn: context, weights, KV, logits, cache
+uv run python 03_dtypes.py          # finfo, tràn số, weights theo dtype, TFLOPS theo dtype
+uv run python 04_prefill_peak.py    # đỉnh prefill theo độ dài prompt, 2 model (~2 phút)
+uv run python 05_spill_curve.py     # 1.5B: thời gian prefill khi vượt VRAM nhanh (~2 phút)
+uv run python 06_allocator.py       # allocated vs reserved, phân mảnh, đọc thông báo OOM
+uv run python 07_checks.py          # kiểm tra bổ sung: nvidia-smi Windows, làm tròn khối, đỉnh reserved (~3 phút)
+uv run python make_charts.py && uv run python make_diagrams.py   # vẽ lại hình từ results/
+# hoặc notebook: lab/ch02_lab.ipynb (8 cell, rút gọn)</code></pre>
+<h3>Lab 1 — GPU của bạn và VRAM thật sự dùng được</h3>
+<p class="src">Output rút gọn (bỏ bớt dòng, “…” = lược). Đầy đủ: <code>results/lab1_gpu.txt</code>.</p>
+<pre><code>compute capability : 8.6 | số SM : 30 | VRAM tổng : 6 441 926 656 byte = 6.00 GiB | L2 : 3.0 MiB
+nvidia-smi: 6144 MiB tổng, 0 MiB đã dùng, 5994 MiB trống
+torch.cuda.mem_get_info: trống 5 118 MiB / tổng 6 144 MiB
+đã cấp phát (MiB) → băng thông khối vừa xin (GB/s):
+  256:297.9  768:285.2 … 5376:270.7  5888:17.4  6400:3.9  6912:4.8 … 8960:3.8
+trung vị: khối nhanh 283.9 GB/s, khối vượt tổng VRAM 4.4 GB/s → chậm ≈ 65 lần
+khối cuối còn nhanh (> 100 GB/s) ở mốc 5 632 MiB
+cấp phát được 9 216 MiB mà KHÔNG báo OOM</code></pre>
+<h3>Lab 2 — VRAM đi đâu (MiB)</h3>
+<p class="src">Output rút gọn: bỏ cột “GPU đã dùng” và bước 5. Đầy đủ: <code>results/lab2_breakdown.txt</code>.</p>
+<pre><code>giai đoạn                                    | nvidia-smi | reserved | allocated | đỉnh allocated
+1. tạo CUDA context                          |    111     |     2    |      0    |      0
+2. sau matmul đầu tiên (cuBLAS)              |    165     |    22    |      8    |      8
+3. nạp weights BF16                          |   1155     |  1012    |    958    |    958
+4. prefill 2048, logits MỌI vị trí           |   1855     |  1712    |   1576    |   1580
+4. prefill 2048, logits chỉ vị trí cuối      |   1855     |  1712    |    983    |   1057
+6. sau empty_cache                           |   1155     |  1012    |    958    |   1057
+7. xóa model + empty_cache                   |    163     |    20    |      8    |   1057</code></pre>
+<p>Bước 7: tensor về gần 0 (8 MiB, <span class="pill p-est">suy luận</span>: workspace của cuBLAS), nhưng nvidia-smi vẫn 163 MiB — đó là CUDA context + thư viện, chỉ mất khi tiến trình kết thúc.</p>
+<h3>Lab 3 — dtype</h3>
+<p>Kết quả đã trình bày ở mục 3.2 (bảng finfo, ví dụ tràn số, weights theo dtype, TFLOPS). Output đầy đủ: <code>results/lab3_dtypes.txt</code>.</p>
+<h3>Lab 4, 5 — đỉnh prefill và điểm tràn</h3>
+<p>Kết quả ở mục 4 (Hình 6, 7). Output đầy đủ: <code>results/lab4_prefill_peak.txt</code>, <code>results/lab5_spill.txt</code>. Lưu ý: số thời gian ở lab 4 lẫn cả warm-up cho lần chạy đầu của mỗi model; lab 5 có warm-up riêng nên dùng lab 5 khi nói về thời gian. Lab 4 có chạy 1.5B ở 32 768 token dù đỉnh 5 930 MiB đã vượt mốc (34.9 s): số allocated không bị ảnh hưởng bởi việc tràn, nên phần tạm 65.006 KiB/token lấy từ lần chạy đó vẫn đúng; chỉ thời gian của nó không dùng được.</p>
+<h3>Lab 7 — kiểm tra bổ sung</h3>
+<p>Ba phép đo thêm sau review độc lập: nvidia-smi phía Windows, phần dư của weights (mục 3.3), đỉnh allocated vs reserved (mục 4). Output: <code>results/lab7_checks.txt</code>.</p>
+<h3>Lab 6 — allocator và phân mảnh</h3>
+<p>Kết quả ở mục 3.5. Output đầy đủ: <code>results/lab6_allocator.txt</code>.</p>
+<h3>Việc bạn cần tự làm</h3>
+<ol>
+  <li>Chạy cả 7 lab. Đặt số của bạn cạnh số trong bài. Mốc “VRAM nhanh” có thể khác nếu bạn đang mở trình duyệt, game hay app dùng GPU — ghi lại điều kiện.</li>
+  <li>Mở trình duyệt có video rồi chạy lại lab 1. Mốc 5 632 MiB có giảm không?</li>
+  <li>Trong lab 4, thử batch 2 cho 0.5B (sửa <code>(1, n)</code> thành <code>(2, n)</code>). Phần tạm có tăng đúng gấp đôi không? (Mô phỏng đang giả định như vậy.)</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. Ứng dụng thực tế, hiểu sai hay gặp và giới hạn</h2>
+<h3>8.1 vLLM chia VRAM thế nào?</h3>
+<p><span class="pill p-ok">Đã xác lập</span> vLLM không cấp phát KV cache dần theo từng request như ví dụ Transformers ở trên, mà dành sẵn <b>gần hết phần VRAM còn lại</b> cho KV cache ngay lúc khởi động. Có 2 cách tính phần còn lại: (1) <b>cách ước tính</b> (dùng khi tắt “extensible KV cache” hoặc driver không hỗ trợ): chạy thử một forward lớn để đo đỉnh của weights + activation, phần còn lại trong ngân sách làm KV cache; (2) <b>mặc định từ v0.36 trên CUDA — extensible KV cache</b>: KV cache được tính từ bộ nhớ <i>thật sự còn trống sau khi đã chụp</i> <abbr class="t" title="CUDA graph: ghi lại một chuỗi kernel rồi phát lại bằng 1 lệnh, giảm chi phí launch; tốn thêm bộ nhớ (Ch3, 5)">CUDA graph</abbr>, thay vì ước tính bằng profiling (<a href="https://docs.vllm.ai/en/stable/configuration/engine_args.html">engine args</a>). Máy WSL2 dùng cách nào thì <span class="pill p-est">chưa kiểm tra</span> (phụ thuộc driver có hỗ trợ không). Ngân sách = <code>gpu_memory_utilization</code> × VRAM tổng — “the fraction of GPU memory to be used for the model executor” (<a href="https://docs.vllm.ai/en/stable/configuration/engine_args.html">engine args</a>). Với cách (1), mã nguồn v0.36.0: <code>available_kv = requested_memory − non_kv_cache_memory − cudagraph_memory_estimate</code> (<code>vllm/v1/worker/gpu_worker.py</code>). Mặc định của <code>gpu_memory_utilization</code> ở bản này là 1.0 khi bật “extensible KV cache”, 0.92 khi không — đừng nhớ cứng một con số, xem docs đúng phiên bản.</p>
+<p>Hệ quả: (1) <code>nvidia-smi</code> báo vLLM dùng gần hết VRAM ngay khi khởi động — bình thường; (2) nếu KV cache còn lại không đủ cho một request dài nhất (<code>max_model_len</code>), vLLM báo lỗi ngay lúc khởi động (“… KV cache is needed, which is larger than the available KV cache memory …”) — cách sửa: giảm <code>max_model_len</code> (độ dài tối đa một request: prompt + output) hoặc <code>max_num_seqs</code> (số request chạy cùng lúc tối đa), hoặc tắt CUDA graph bằng <code>enforce_eager</code> (chạy từng kernel, không chụp graph) vì CUDA graph tốn thêm bộ nhớ (<a href="https://docs.vllm.ai/en/latest/configuration/conserving_memory.html">conserving memory</a>). Học kỹ ở Chương 9.</p>
+<h3>8.2 Hiểu sai hay gặp</h3>
+<table>
+  <tr><th>Hiểu sai</th><th>Đúng là</th></tr>
+  <tr><td>“Model 3 GB, GPU 6 GB → chạy thoải mái”</td><td>Còn KV cache, phần tạm (lớn hơn KV cache lúc prefill), logits, context. 1.5B ở prompt 30k đã vượt (lab 5).</td></tr>
+  <tr><td>“nvidia-smi báo đầy → bị rò rỉ bộ nhớ”</td><td>Thường là cache của allocator (reserved − allocated). Kiểm tra bằng <code>memory_allocated</code>.</td></tr>
+  <tr><td>“<code>del</code> tensor là VRAM được trả”</td><td>Trả về cache của PyTorch, không về driver. <code>empty_cache()</code> mới trả, và chỉ phần trống.</td></tr>
+  <tr><td>“Không báo OOM → không thiếu VRAM”</td><td>Trên Windows/WSL2, phần vượt tràn sang RAM, chậm ≈ 65 lần (lab 1).</td></tr>
+  <tr><td>“BF16 chính xác hơn FP16 vì mới hơn”</td><td>BF16 có khoảng giá trị rộng hơn (không tràn) nhưng <i>kém mịn hơn</i> (7 vs 10 bit mantissa).</td></tr>
+  <tr><td>“OOM nghĩa là hết chỗ”</td><td>Có thể còn chỗ nhưng bị phân mảnh: xem dòng “reserved but unallocated” trong thông báo lỗi.</td></tr>
+</table>
+<h3>8.3 Giới hạn của các số đo</h3>
+<ul>
+  <li>Mọi số đo chỉ đúng cho: RTX 3060 Laptop, WSL2, driver 610.60, PyTorch 2.14.1, batch 1, Transformers với hàm attention mặc định (<abbr class="t" title="scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch">SDPA</abbr>). Engine khác (vLLM, llama.cpp) có kernel khác nên phần tạm khác.</li>
+  <li>Mốc ~5 632 MiB phụ thuộc lúc đo có app nào khác dùng GPU không.</li>
+  <li>Băng thông dao động giữa các lần chạy; mốc tràn chỉ chính xác tới một bước 256 MiB.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. Bài tập tình huống</h2>
+<h3>Bài 1 — Chọn dtype</h3>
+<p>Một đồng nghiệp chạy Qwen2.5-1.5B ở FP32 trên GPU 6 GB và bị chậm. (a) Weights FP32 bao nhiêu MiB? (b) Còn bao nhiêu chỗ cho KV cache + phần tạm? (c) Chuyển sang BF16 được gì, mất gì?</p>
+<details><summary>Gợi ý đáp án</summary><p>(a) 1 543 714 304 × 4 byte = 6 174 857 216 byte ≈ 5 888.8 MiB — đã vượt mốc ~5 632 MiB tensor nhanh trước khi chạy prompt nào, nên trên WSL2 một phần weights nằm ở RAM → rất chậm (Linux: <span class="pill p-est">nhiều khả năng</span> OOM khi nạp hoặc ngay khi chạy prompt — tổng VRAM chỉ dư ~255 MiB, tùy CUDA context). (b) Gần như không còn. (c) BF16: weights ≈ 2 944 MiB lý thuyết (2 953 MiB đo); matmul nhanh ≈ 4.9 lần FP32 thuần (≈ 1.9 lần TF32), decode <span class="pill p-est">ước tính</span> nhanh ≈ 2 lần vì đọc nửa số byte; đổi lại độ mịn kém hơn — với cùng prompt ở 0.5B, xác suất lệch tối đa 0.0151 so với FP32 và cùng token kế (lab 3).</p></details>
+<h3>Bài 2 — Lỗi OOM lúc nửa đêm</h3>
+<p>Dịch vụ dùng Transformers báo: “Tried to allocate 2.00 GiB … 1.20 GiB is reserved by PyTorch but unallocated”. Prompt dài nhất hôm nay là 20k token, mọi hôm 4k. Hãy chỉ ra 2 nguyên nhân có thể và 3 cách sửa.</p>
+<details><summary>Gợi ý đáp án</summary><p>Nguyên nhân: (1) đỉnh prefill tăng tuyến tính theo prompt — 20k gấp 5 lần 4k (phần tạm + KV, và logits nếu tính mọi vị trí); (2) phân mảnh — 1.2 GiB cache trống nhưng không có khoảng liền 2 GiB. Cách sửa: <code>logits_to_keep=1</code>; giới hạn độ dài prompt hoặc chia prefill thành nhiều đoạn (chunked prefill, Ch7); đặt <code>PYTORCH_ALLOC_CONF=expandable_segments:True</code>; hoặc chuyển sang engine có KV cache phân trang (vLLM, Ch9).</p></details>
+<h3>Bài 3 — Ngân sách cho 4 người dùng</h3>
+<p>Bạn muốn phục vụ 4 request cùng lúc với Qwen2.5-0.5B BF16, mỗi request prompt 4 096 token, logits chỉ vị trí cuối. Ước tính đỉnh VRAM prefill nếu prefill cả 4 cùng lúc. Vừa không? Có giả định nào chưa kiểm chứng?</p>
+<details><summary>Gợi ý đáp án</summary><p>n × b = 16 384 token. KV = 16 384 × 12 288 byte = 192 MiB; phần tạm ≈ 16 384 × 36.009 KiB ≈ 576.15 MiB (giả định tỉ lệ với batch — chưa đo); logits = 4 × 151 936 × 2 byte ≈ 1.16 MiB; weights 950.2 MiB. Tổng ≈ 950.2 + 192 + 576.15 + 1.16 ≈ 1 719.5 MiB tensor + 143 MiB CUDA context — vừa rộng. Giả định chưa kiểm chứng: phần tạm tăng tuyến tính theo batch (hãy làm việc tự làm số 3 ở mục 7 để kiểm tra).</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s10">10. Kiểm tra kiến thức</h2>
+<p>Làm quiz tương tác: <a href="quiz.html"><b>quiz.html</b></a> (có giải thích từng câu). Ba câu tự giải thích (gửi để được chấm):</p>
+<ol>
+  <li>Giải thích cho một đồng nghiệp vì sao “model 3 GB trên GPU 6 GB” vẫn có thể chậm hẳn hoặc OOM khi prompt dài. Dùng ít nhất 3 phần của VRAM.</li>
+  <li>allocated, reserved và số nvidia-smi khác nhau thế nào? Khi nào chênh lệch giữa chúng là đáng lo?</li>
+  <li>Vì sao LLM thường dùng BF16 thay vì FP16 hay FP32? Nêu một chỗ BF16 kém hơn FP16.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="s11">11. Tổng kết chương</h2>
+<figure><img src="assets/fig8_summary.svg" alt="Tổng kết chương 2">
+<figcaption>Hình 8. Một request chiếm VRAM theo 6 phần; tổng so với VRAM nhanh (~5.6 GiB tensor trên máy này). Vượt: Windows/WSL2 tràn sang RAM và chậm hẳn (đo được); Linux thường báo OOM (chưa đo).</figcaption></figure>
+<h3>5 điều phải nhớ</h3>
+<ol>
+  <li>GPU đọc dữ liệu từ VRAM; L2 chỉ 3 MiB nên weights luôn được đọc lại từ VRAM mỗi bước decode. VRAM ~284 GB/s, RAM qua PCIe ~4.4 GB/s.</li>
+  <li>dtype = byte + khoảng + độ mịn. BF16: 2 byte, khoảng như FP32, kém mịn; matmul trên tensor core nhanh ≈ 4.9× FP32 thuần (≈ 1.9× TF32); decode lợi chủ yếu vì đọc nửa số byte.</li>
+  <li>VRAM = context + weights + KV cache + phần tạm + logits + cache allocator. Đỉnh lúc prefill, tăng tuyến tính theo prompt × batch.</li>
+  <li>Đo bằng <code>max_memory_allocated</code>; nvidia-smi gồm cả context và cache của allocator; trên WSL2, <code>mem_get_info</code> không phản ánh đúng chỗ còn dùng được.</li>
+  <li>Hết VRAM: tràn sang RAM chậm ≈ 65 lần (Windows/WSL2, đo được) hoặc OOM (Linux, thường gặp — chưa đo trong khóa). OOM có thể do phân mảnh — đọc dòng “reserved but unallocated”.</li>
+</ol>
+<h3>Checklist tự đánh giá</h3>
+<ul>
+  <li>☐ Tôi tính được weights của một model ở FP32/BF16 từ số tham số.</li>
+  <li>☐ Tôi tách được đỉnh VRAM lúc prefill thành các phần và biết phần nào tăng theo prompt.</li>
+  <li>☐ Tôi đọc được thông báo OOM và nhận ra phân mảnh.</li>
+  <li>☐ Tôi ước tính được prompt dài tối đa cho một model trên GPU 6 GB và kiểm tra bằng đo đạc.</li>
+  <li>☐ Tôi giải thích được vì sao vLLM chiếm gần hết VRAM ngay lúc khởi động.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="glossary">Glossary — thuật ngữ của chương</h2>
+<table>
+  <tr><th style="width:28%">Thuật ngữ</th><th>Giải thích</th></tr>
+  <tr><td><b>VRAM</b></td><td>Bộ nhớ riêng của GPU (GDDR6 6 GiB ở máy này). Dữ liệu phải ở đây để GPU tính nhanh.</td></tr>
+  <tr><td><b>SM (streaming multiprocessor)</b></td><td>Khối tính toán của GPU; RTX 3060 Laptop có 30 SM, mỗi SM có 128 CUDA core, 4 tensor core, thanh ghi, L1/shared riêng.</td></tr>
+  <tr><td><b>Warp</b></td><td>Nhóm 32 thread chạy cùng một lệnh trên một SM.</td></tr>
+  <tr><td><b>L2 cache</b></td><td>Bộ nhớ đệm trên chip dùng chung cho mọi SM; 3 MiB ở GPU này.</td></tr>
+  <tr><td><b>Băng thông (bandwidth)</b></td><td>Số byte đọc/ghi được mỗi giây (GB/s). VRAM ~284 GB/s đo được; RAM qua PCIe ~4.4 GB/s khi tràn.</td></tr>
+  <tr><td><b>PCIe</b></td><td>Đường truyền nối GPU với CPU/RAM hệ thống.</td></tr>
+  <tr><td><b>dtype</b></td><td>Kiểu lưu một số: số bit, cách chia dấu/mũ/mantissa. Ví dụ FP32, FP16, BF16, FP8, INT8.</td></tr>
+  <tr><td><b>Exponent / mantissa</b></td><td>Bit mũ quyết định khoảng giá trị; bit mantissa quyết định độ mịn.</td></tr>
+  <tr><td><b>BF16 (bfloat16)</b></td><td>16 bit: 1 dấu, 8 mũ, 7 mantissa. Khoảng như FP32, độ mịn thấp.</td></tr>
+  <tr><td><b>FP16</b></td><td>16 bit: 1 dấu, 5 mũ, 10 mantissa. Mịn hơn BF16 nhưng số lớn nhất chỉ 65 504.</td></tr>
+  <tr><td><b>TF32</b></td><td>Chế độ của tensor core Ampere: nhân FP32 với 10 bit mantissa bên trong. PyTorch mặc định tắt cho matmul.</td></tr>
+  <tr><td><b>FP8 (E4M3, E5M2)</b></td><td>8 bit; Ampere không có tensor core FP8.</td></tr>
+  <tr><td><b>eps</b></td><td>Khoảng cách từ 1 tới số lớn hơn kế tiếp mà dtype biểu diễn được (<code>torch.finfo(dtype).eps</code>).</td></tr>
+  <tr><td><b>Tràn số (overflow)</b></td><td>Số vượt giá trị lớn nhất của dtype, thành <code>inf</code>.</td></tr>
+  <tr><td><b>Tensor core</b></td><td>Phần cứng chuyên nhân ma trận nhanh với dtype ngắn (FP16, BF16, TF32, INT8…).</td></tr>
+  <tr><td><b>TFLOPS</b></td><td>Nghìn tỷ phép tính dấu phẩy động mỗi giây. Nhân 2 ma trận n × n tốn 2n³ phép tính.</td></tr>
+  <tr><td><b>CUDA context</b></td><td>Trạng thái driver + mã kernel + thư viện của một tiến trình trên GPU (~143 MiB đo được). Mất khi tiến trình kết thúc.</td></tr>
+  <tr><td><b>Lazy loading</b></td><td>CUDA chỉ nạp mã kernel khi cần, giảm bộ nhớ context (mặc định từ CUDA 12.2 trên Linux).</td></tr>
+  <tr><td><b>Activation / phần tạm</b></td><td>Kết quả trung gian của mỗi layer trong lúc forward. Khi inference, dùng xong là bỏ; chỉ thấy ở đỉnh.</td></tr>
+  <tr><td><b>Caching allocator</b></td><td>Bộ cấp phát của PyTorch giữ lại VRAM đã xin để dùng lại, thay vì trả driver ngay.</td></tr>
+  <tr><td><b>memory_allocated / memory_reserved</b></td><td>VRAM đang chứa tensor / VRAM PyTorch đang giữ (gồm phần trống).</td></tr>
+  <tr><td><b>max_memory_allocated</b></td><td>Đỉnh của memory_allocated kể từ lần <code>reset_peak_memory_stats()</code> gần nhất.</td></tr>
+  <tr><td><b>empty_cache</b></td><td>Trả phần cache trống của PyTorch về driver. Không giải phóng tensor đang sống.</td></tr>
+  <tr><td><b>Phân mảnh (fragmentation)</b></td><td>Tổng chỗ trống đủ nhưng không có khoảng liền đủ lớn.</td></tr>
+  <tr><td><b>expandable_segments</b></td><td>Tùy chọn allocator (thử nghiệm) cho vùng nhớ nới rộng dần, giảm phân mảnh. Đặt qua <code>PYTORCH_ALLOC_CONF</code> trước khi CUDA khởi tạo.</td></tr>
+  <tr><td><b>OOM (out of memory)</b></td><td>Lỗi khi không xin được bộ nhớ. PyTorch: <code>torch.OutOfMemoryError</code>.</td></tr>
+  <tr><td><b>System memory fallback</b></td><td>Trên Windows/WSL2, driver cho phần vượt VRAM nằm ở RAM hệ thống thay vì báo OOM — chạy tiếp nhưng chậm hẳn.</td></tr>
+  <tr><td><b>WDDM</b></td><td>Windows Display Driver Model: hệ thống của Windows quản lý bộ nhớ GPU. GPU của bạn chạy ở chế độ này.</td></tr>
+  <tr><td><b>nvidia-smi / NVML</b></td><td>Công cụ dòng lệnh / thư viện của NVIDIA để xem trạng thái GPU. Trên WSL chưa hỗ trợ đủ mọi truy vấn.</td></tr>
+  <tr><td><b>gpu_memory_utilization</b></td><td>Tham số vLLM: phần VRAM cho engine; phần còn lại sau weights + activation làm KV cache.</td></tr>
+  <tr><td><b>cuBLAS / workspace</b></td><td>cuBLAS: thư viện nhân ma trận của NVIDIA. Workspace: vùng nhớ tạm thư viện xin để tính.</td></tr>
+  <tr><td><b>CUDA graph</b></td><td>Ghi lại một chuỗi kernel rồi phát lại bằng 1 lệnh để giảm chi phí launch; tốn thêm bộ nhớ (Ch3, 5).</td></tr>
+  <tr><td><b>max_model_len / max_num_seqs / enforce_eager</b></td><td>Tham số vLLM: độ dài tối đa một request / số request chạy cùng lúc tối đa / tắt CUDA graph, chạy từng kernel.</td></tr>
+  <tr><td><b>SDPA</b></td><td>scaled dot-product attention: hàm attention tối ưu sẵn của PyTorch, mặc định trong Transformers.</td></tr>
+  <tr><td><b>Compute capability</b></td><td>Mã thế hệ tính năng của GPU NVIDIA; RTX 3060 Laptop là 8.6 (Ampere).</td></tr>
+</table>
+
+<h2 id="ref">Nguồn tham khảo (đã kiểm chứng 2026-12-28)</h2>
+<p class="src">Danh sách đầy đủ kèm trích dẫn: <code>knowledge_base/sources.md</code>, mục “Chương 2”.</p>
+<h3>Tài liệu chính thức</h3>
+<ul>
+  <li>NVIDIA — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">CUDA Programming Guide: programming model</a> (SM, warp, tầng bộ nhớ — mục 3.1) · <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html">compute capabilities</a> (CC 8.6, FP8 — mục 3.2) · <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/lazy-loading.html">lazy loading</a> (mục 3.3).</li>
+  <li>NVIDIA — <a href="https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf">Ampere GA102 whitepaper</a> (cấu trúc SM GA10x, TF32) · <a href="https://www.nvidia.com/en-us/geforce/laptops/compare/30-series/">RTX 30 Laptop specs</a> (3 840 CUDA core, 192-bit, 6 GB).</li>
+  <li>NVIDIA — <a href="https://docs.nvidia.com/cuda/wsl-user-guide/index.html">CUDA on WSL User Guide</a> (giới hạn NVML, bộ nhớ — mục 3.4) · <a href="https://www.nvidia.com/en-us/software/nvidia-app/release-highlights/">NVIDIA App release highlights</a> (CUDA System Fallback policy — mục 3.6).</li>
+  <li>PyTorch 2.14 — <a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">CUDA semantics: memory management, PYTORCH_ALLOC_CONF, TF32</a> · <a href="https://docs.pytorch.org/docs/2.14/torch_cuda_memory.html">Understanding CUDA memory usage (snapshot)</a> · <a href="https://docs.pytorch.org/docs/2.14/generated/torch.cuda.memory.mem_get_info.html">mem_get_info</a> · <a href="https://docs.pytorch.org/docs/2.14/notes/autograd.html">autograd</a> · <a href="https://docs.pytorch.org/docs/2.14/generated/torch.no_grad.html">no_grad</a>.</li>
+  <li>Hugging Face — <a href="https://huggingface.co/docs/transformers/main/en/models">Loading models (dtype)</a> · <a href="https://huggingface.co/docs/transformers/model_memory_anatomy">Model memory anatomy</a>.</li>
+  <li>vLLM — <a href="https://docs.vllm.ai/en/stable/configuration/engine_args.html">Engine arguments (gpu_memory_utilization)</a> · <a href="https://docs.vllm.ai/en/latest/configuration/conserving_memory.html">Conserving memory</a> (mục 8.1).</li>
+</ul>
+<h3>Paper</h3>
+<ul>
+  <li>Kalamkar et al., 2019 — <a href="https://arxiv.org/abs/1905.12322">A Study of BFLOAT16 for Deep Learning Training</a> (bố cục bit FP32/FP16/BF16 — mục 3.2).</li>
+  <li>Micikevicius et al., 2022 — <a href="https://arxiv.org/abs/2209.05433">FP8 Formats for Deep Learning</a> (E4M3, E5M2 — mục 3.2).</li>
+  <li>Google Cloud — <a href="https://docs.cloud.google.com/tpu/docs/bfloat16">The bfloat16 numerical format</a> (mục 3.2).</li>
+</ul>
+<h3>Học thêm (theo thứ tự nên đọc)</h3>
+<ol>
+  <li>PyTorch blog — <a href="https://pytorch.org/blog/understanding-gpu-memory-1/">Understanding GPU Memory 1</a>: dùng memory snapshot để xem từng lần cấp phát.</li>
+  <li>Zach DeVito — <a href="https://zdevito.github.io/2022/08/04/cuda-caching-allocator.html">A guide to PyTorch's CUDA Caching Allocator</a>: allocator chia, gộp và giữ block thế nào.</li>
+  <li>Horace He — <a href="https://horace.io/brrr_intro.html">Making Deep Learning Go Brrrr From First Principles</a>: compute, memory bandwidth, overhead — nền cho Chương 3.</li>
+  <li>EleutherAI — <a href="https://blog.eleuther.ai/transformer-math/">Transformer Math 101</a>: tính bộ nhớ và compute của Transformer.</li>
+</ol>
+</main>
+</body>
+</html>

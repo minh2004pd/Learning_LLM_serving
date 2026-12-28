@@ -23,20 +23,23 @@
    ],
    "status": "published",
    "published": "2026-12-23",
-   "updated": "2026-12-25"
+   "updated": "2026-12-28"
   },
   {
    "num": 2,
    "phase": "I",
    "title": "GPU, VRAM và quản lý bộ nhớ",
-   "dir": null,
-   "summary": "Weights, KV cache, activation, CUDA context chiếm bao nhiêu; dtype; vì sao OOM.",
+   "dir": "ch02-gpu-memory",
+   "summary": "GPU đọc dữ liệu từ đâu (SM, L2, VRAM, PCIe), dtype (FP32/FP16/BF16/FP8), VRAM của một tiến trình gồm 6 phần, caching allocator và phân mảnh, OOM và tràn sang RAM trên WSL2, lập ngân sách VRAM. 24 slide, mô phỏng ngân sách VRAM, 6 lab đo thật.",
    "tags": [
     "VRAM",
     "dtype",
+    "allocator",
     "OOM"
    ],
-   "status": "planned"
+   "status": "published",
+   "published": "2026-12-28",
+   "updated": "2026-12-28"
   },
   {
    "num": 3,
@@ -203,6 +206,10 @@
   }
  ],
  "updates": [
+  {
+   "date": "2026-12-28",
+   "text": "Xuất bản Chương 2 — GPU, VRAM và quản lý bộ nhớ: 6 lab đo thật (VRAM thật sự dùng được ~5.6 GiB và tràn sang RAM chậm ≈ 65 lần trên WSL2, dtype, đỉnh prefill, phân mảnh và thông báo OOM), 24 slide, quiz 12 câu, mô phỏng lập ngân sách VRAM."
+  },
   {
    "date": "2026-12-27",
    "text": "Chương 1: thêm mục 3.2b “Embedding: từ id thành vector, qua từng layer, rồi về lại id” (theo câu hỏi của người học) — lab 8 đo thật: tra bảng = one-hot × ma trận, bảng nằm trong checkpoint (27.6% tham số), token gần nghĩa có hàng gần nhau, residual qua 24 layer, logit lens, LM head dùng chung bảng embedding. Kèm Hình 3, 2 slide, 3 câu quiz, notebook cell 3b."

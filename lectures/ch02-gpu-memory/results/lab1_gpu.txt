@@ -1,0 +1,19 @@
+tên GPU               : NVIDIA GeForce RTX 3060 Laptop GPU
+compute capability    : 8.6
+số SM                 : 30
+VRAM tổng (PyTorch)   : 6,441,926,656 byte = 6.00 GiB
+L2 cache              : 3,145,728 byte = 3.0 MiB
+warp size             : 32
+PyTorch / CUDA        : 2.14.1+cu126 / 12.6
+
+nvidia-smi: name, driver_version, memory.total [MiB], memory.used [MiB], memory.free [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz], power.limit [W], pstate
+NVIDIA GeForce RTX 3060 Laptop GPU, 610.60, 6144 MiB, 0 MiB, 5994 MiB, 2100 MHz, 7001 MHz, [N/A], P0
+
+torch.cuda.mem_get_info: trống 5,118 MiB / tổng 6,144 MiB → 'đã dùng' 1,026 MiB; nvidia-smi lại báo 0 MiB trước khi chạy. Hai công cụ không khớp → đo trực tiếp bên dưới
+
+đã cấp phát (MiB) → băng thông của khối vừa xin (GB/s):
+  256:297.9  768:285.2  1280:290.0  1792:282.6  2304:295.5  2816:275.4  3328:282.0  3840:190.5  4352:292.5  4864:189.5  5376:270.7  5888:17.4  6400:3.9  6912:4.8  7424:3.9  7936:4.6  8448:4.4  8960:3.8
+trung vị: khối nhanh 283.9 GB/s, khối vượt tổng VRAM 4.4 GB/s → chậm ≈ 65 lần
+khối cuối còn nhanh (> 100 GB/s) ở mốc 5,632 MiB; sau đó: [4, 5, 17] GB/s
+cấp phát được 9,216 MiB mà KHÔNG báo OOM; mem_get_info lúc này báo trống 0 MiB
+đã ghi lab1_oversubscribe.csv

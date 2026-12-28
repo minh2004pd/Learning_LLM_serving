@@ -1,0 +1,24 @@
+1) BẢNG DTYPE (torch.finfo)
+   dtype           byte   số lớn nhất  bước quanh 1 (eps)  số dương nhỏ nhất (normal)
+   float32            4     3.403e+38           1.192e-07                   1.175e-38
+   float16            2      6.55e+04           0.0009766                   6.104e-05
+   bfloat16           2      3.39e+38            0.007812                   1.175e-38
+   float8_e4m3fn      1           448               0.125                     0.01562
+   float8_e5m2        1     5.734e+04                0.25                   6.104e-05
+
+2) VÍ DỤ
+   float32   70000 → 70000.0  | 1 + 1/512 → 1.0019531   | cộng 10 000 lần 0.01 → 100.0030
+   float16   70000 → inf      | 1 + 1/512 → 1.0019531   | cộng 10 000 lần 0.01 → 32.0000
+   bfloat16  70000 → 70144.0  | 1 + 1/512 → 1.0000000   | cộng 10 000 lần 0.01 → 4.0000
+
+3) WEIGHTS CỦA QWEN2.5-0.5B THEO DTYPE (memory_allocated sau khi nạp)
+   float32    1885.3 MiB (lý thuyết 494,032,768 × 4 byte = 1884.6 MiB) | token kế: ' Việt' p=0.577 | lệch xác suất lớn nhất so với FP32: 0.0000
+   bfloat16    949.9 MiB (lý thuyết 494,032,768 × 2 byte = 942.3 MiB) | token kế: ' Việt' p=0.562 | lệch xác suất lớn nhất so với FP32: 0.0151
+   float16     950.4 MiB (lý thuyết 494,032,768 × 2 byte = 942.3 MiB) | token kế: ' Việt' p=0.581 | lệch xác suất lớn nhất so với FP32: 0.0042
+
+4) TỐC ĐỘ MATMUL 4096×4096 (TFLOPS = 2·n³ / thời gian; median 10 lần)
+   FP32 (không TF32)    39.4 ms →   3.5 TFLOPS
+   FP32 + TF32          15.4 ms →   8.9 TFLOPS
+   FP16                  8.1 ms →  17.0 TFLOPS
+   BF16                  8.1 ms →  16.9 TFLOPS
+   (mặc định PyTorch: torch.backends.cuda.matmul.allow_tf32 = False)

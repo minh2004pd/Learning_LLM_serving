@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="960" height="560" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker></defs>
+<text x="20" y="30" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">GPU có bộ nhớ riêng: dữ liệu đi VRAM → L2 → SM (RTX 3060 Laptop)</text>
+<rect x="20" y="50" width="640" height="330" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+<text x="36" y="74" font-size="14" font-weight="700" fill="#475569" text-anchor="start">Chip GPU (GA106, Ampere, CC 8.6)</text>
+<rect x="40" y="88" width="108" height="118" rx="8" fill="#eef4ff" stroke="#3478f6" stroke-width="1.5"/>
+<text x="94" y="110" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">SM 0</text>
+<text x="94" y="132" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">128 CUDA core</text>
+<text x="94" y="150" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">4 tensor core</text>
+<text x="94" y="168" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">thanh ghi 256 KB</text>
+<text x="94" y="186" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">L1/shared 128 KB</text>
+<rect x="162" y="88" width="108" height="118" rx="8" fill="#eef4ff" stroke="#3478f6" stroke-width="1.5"/>
+<text x="216" y="110" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">SM 1</text>
+<text x="216" y="132" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">128 CUDA core</text>
+<text x="216" y="150" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">4 tensor core</text>
+<text x="216" y="168" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">thanh ghi 256 KB</text>
+<text x="216" y="186" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">L1/shared 128 KB</text>
+<rect x="284" y="88" width="108" height="118" rx="8" fill="#eef4ff" stroke="#3478f6" stroke-width="1.5"/>
+<text x="338" y="110" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">SM 2</text>
+<text x="338" y="132" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">128 CUDA core</text>
+<text x="338" y="150" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">4 tensor core</text>
+<text x="338" y="168" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">thanh ghi 256 KB</text>
+<text x="338" y="186" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">L1/shared 128 KB</text>
+<rect x="406" y="88" width="108" height="118" rx="8" fill="#eef4ff" stroke="#3478f6" stroke-width="1.5"/>
+<text x="460" y="110" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">SM 3</text>
+<text x="460" y="132" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">128 CUDA core</text>
+<text x="460" y="150" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">4 tensor core</text>
+<text x="460" y="168" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">thanh ghi 256 KB</text>
+<text x="460" y="186" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">L1/shared 128 KB</text>
+<rect x="528" y="88" width="108" height="118" rx="8" fill="#eef4ff" stroke="#3478f6" stroke-width="1.5"/>
+<text x="582" y="110" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">… SM 29</text>
+<text x="582" y="132" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">128 CUDA core</text>
+<text x="582" y="150" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">4 tensor core</text>
+<text x="582" y="168" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">thanh ghi 256 KB</text>
+<text x="582" y="186" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">L1/shared 128 KB</text>
+<text x="644" y="74" font-size="12" font-weight="400" fill="#475569" text-anchor="end">30 SM chạy song song · mỗi SM chạy nhiều warp (nhóm 32 thread)</text>
+<path d="M94 268 L94 210" stroke="#3478f6" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M216 268 L216 210" stroke="#3478f6" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M338 268 L338 210" stroke="#3478f6" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M460 268 L460 210" stroke="#3478f6" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M582 268 L582 210" stroke="#3478f6" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="40" y="270" width="600" height="44" rx="8" fill="#e6f6f2" stroke="#19a88a" stroke-width="1.5"/>
+<text x="340" y="297" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">L2 cache — 3 MiB, dùng chung cho cả 30 SM</text>
+<text x="350" y="350" font-size="12" font-weight="400" fill="#475569" text-anchor="start">dữ liệu đi lên</text>
+<rect x="40" y="400" width="600" height="70" rx="8" fill="#fff4ec" stroke="#e8590c" stroke-width="2"/>
+<text x="340" y="428" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">VRAM (GDDR6) — 6 GiB, nằm cạnh chip</text>
+<text x="340" y="452" font-size="12.5" font-weight="400" fill="#475569" text-anchor="middle">lý thuyết 336 GB/s · đo được ~284 GB/s (lab 1) · chứa weights, KV cache, activation</text>
+<path d="M340 398 L340 318" stroke="#e8590c" stroke-width="2.2" fill="none" marker-end="url(#a)"/>
+<rect x="720" y="400" width="220" height="70" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="830" y="428" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">RAM hệ thống (CPU)</text>
+<text x="830" y="452" font-size="12.5" font-weight="400" fill="#475569" text-anchor="middle">WSL: 7.6 GB</text>
+<defs><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker></defs>
+<path d="M664 372 L830 372 L830 396" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="6 4" fill="none" marker-start="url(#r)" marker-end="url(#r)"/>
+<text x="940" y="492" font-size="12.5" font-weight="700" fill="#dc2626" text-anchor="end">PCIe (chip GPU ↔ RAM): ~4.4 GB/s khi tràn (lab 1)</text>
+<rect x="690" y="60" width="250" height="300" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="706" y="86" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">Càng xa SM: càng to, càng chậm</text>
+<text x="706" y="120" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="start">thanh ghi</text>
+<text x="706" y="138" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">256 KB / SM</text>
+<text x="706" y="164" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="start">L1 / shared</text>
+<text x="706" y="182" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">128 KB / SM</text>
+<text x="706" y="208" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="start">L2</text>
+<text x="706" y="226" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">3 MiB / cả chip</text>
+<text x="706" y="252" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="start">VRAM</text>
+<text x="706" y="270" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">6 GiB · ~284 GB/s</text>
+<text x="706" y="296" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="start">RAM qua PCIe</text>
+<text x="706" y="314" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">~4.4 GB/s</text>
+<text x="20" y="536" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">Nguồn: get_device_properties (30 SM, L2 3 MiB) · whitepaper GA102 (cấu trúc SM GA10x) · số GB/s: lab 1 trên máy này</text>
+</svg>

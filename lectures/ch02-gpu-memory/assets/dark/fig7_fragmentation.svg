@@ -1,0 +1,77 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="960" height="400" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="20" y="30" font-size="17" font-weight="700" fill="#d5ddf0" text-anchor="start">Phân mảnh: còn 1 448 MiB trống mà không xin được 1 100 MiB liền (lab 6, trần 2 048 MiB)</text>
+<text x="20" y="76" font-size="15" font-weight="700" fill="#d5ddf0" text-anchor="start">Mặc định</text>
+<text x="20" y="100" font-size="12.5" font-weight="400" fill="#aab5c5" text-anchor="start">vùng 1 200 MiB (30 khối × 40 MiB):</text>
+<rect x="250" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="268" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="286" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="304" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="322" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="340" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="358" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="376" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="394" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="412" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="430" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="448" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="466" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="484" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="502" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="520" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="538" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="556" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="574" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="592" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="610" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="628" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="646" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="664" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="682" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="700" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="718" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="736" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="754" y="86" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="772" y="86" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<text x="250" y="130" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">ô đặc = đang dùng (600 MiB) · ô rỗng = đã trả nhưng nằm xen giữa (600 MiB, mỗi mẩu 40 MiB)</text>
+<rect x="250" y="144" width="381.6" height="30" rx="8" fill="#111827" stroke="#51637b" stroke-width="1.5"/>
+<text x="258" y="164" font-size="12.5" font-weight="400" fill="#aab5c5" text-anchor="start">còn xin thêm được 848 MiB vùng mới</text>
+<rect x="250" y="180" width="495.0" height="30" rx="8" fill="#360d0d" stroke="#d92323" stroke-width="1.5"/>
+<text x="258" y="200" font-size="12.5" font-weight="700" fill="#eb8484" text-anchor="start">cần 1 100 MiB LIỀN → không vừa mẩu nào, không vừa 848 → OOM</text>
+<text x="20" y="241" font-size="15" font-weight="700" fill="#d5ddf0" text-anchor="start">expandable_segments:True</text>
+<text x="20" y="265" font-size="12.5" font-weight="400" fill="#aab5c5" text-anchor="start">vùng 1 200 MiB (30 khối × 40 MiB):</text>
+<rect x="250" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="268" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="286" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="304" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="322" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="340" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="358" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="376" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="394" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="412" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="430" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="448" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="466" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="484" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="502" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="520" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="538" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="556" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="574" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="592" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="610" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="628" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="646" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="664" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="682" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="700" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="718" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="736" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<rect x="754" y="251" width="16" height="26" rx="2" fill="#111827" stroke="#094dcb"/>
+<rect x="772" y="251" width="16" height="26" rx="2" fill="#3478f6" stroke="#094dcb"/>
+<text x="250" y="295" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">ô đặc = đang dùng (600 MiB) · ô rỗng = đã trả nhưng nằm xen giữa (600 MiB, mỗi mẩu 40 MiB)</text>
+<rect x="250" y="309" width="495.0" height="30" rx="8" fill="#19352e" stroke="#57e6c8" stroke-width="1.5"/>
+<text x="258" y="329" font-size="12.5" font-weight="700" fill="#89f0e8" text-anchor="start">xin 1 100 MiB → THÀNH CÔNG</text>
+<text x="258" y="357" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">vùng nhớ được nới rộng dần thay vì phải tạo vùng mới liền 1 100 MiB (docs PyTorch)</text>
+<text x="20" y="388" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">Thông báo OOM của PyTorch nói rõ: &#x27;600 MiB is reserved by PyTorch but unallocated&#x27; → dấu hiệu phân mảnh.</text>
+</svg>

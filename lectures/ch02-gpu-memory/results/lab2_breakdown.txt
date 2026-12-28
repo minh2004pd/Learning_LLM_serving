@@ -1,0 +1,18 @@
+trước khi PyTorch chạm vào GPU: nvidia-smi báo đã dùng 0 MiB (mốc gốc; CUDA context = nvidia-smi − mốc gốc − reserved)
+
+giai đoạn                                    |  (đơn vị MiB)
+1. tạo CUDA context + tensor 1 phần tử       | nvidia-smi   111 | GPU đã dùng   1028 | reserved      2 | allocated      0 | đỉnh allocated      0
+2. sau phép matmul đầu tiên (cuBLAS)         | nvidia-smi   165 | GPU đã dùng   1082 | reserved     22 | allocated      8 | đỉnh allocated      8
+3. nạp weights BF16                          | nvidia-smi  1155 | GPU đã dùng   2072 | reserved   1012 | allocated    958 | đỉnh allocated    958
+   lý thuyết weights = 494,032,768 tham số × 2 byte = 942.3 MiB
+4. prefill 2048 token, logits MỌI vị trí     | nvidia-smi  1855 | GPU đã dùng   2772 | reserved   1712 | allocated   1576 | đỉnh allocated   1580
+   còn giữ sau forward (ngoài weights): 618.0 MiB = KV cache 24.0 MiB (= 2048 × 12,288 byte) + logits 593.5 MiB ((1, 2048, 151936), torch.bfloat16)
+   đỉnh trong lúc forward (ngoài weights): 621.5 MiB → phần tạm (activation) ≈ 3.5 MiB
+4. prefill 2048 token, logits chỉ vị trí cuối | nvidia-smi  1855 | GPU đã dùng   2772 | reserved   1712 | allocated    983 | đỉnh allocated   1057
+   còn giữ sau forward (ngoài weights): 24.3 MiB = KV cache 24.0 MiB (= 2048 × 12,288 byte) + logits 0.3 MiB ((1, 1, 151936), torch.bfloat16)
+   đỉnh trong lúc forward (ngoài weights): 98.5 MiB → phần tạm (activation) ≈ 74.2 MiB
+5. sau khi xóa output (cache PyTorch vẫn giữ) | nvidia-smi  1855 | GPU đã dùng   2772 | reserved   1712 | allocated    958 | đỉnh allocated   1057
+6. sau torch.cuda.empty_cache()              | nvidia-smi  1155 | GPU đã dùng   2072 | reserved   1012 | allocated    958 | đỉnh allocated   1057
+7. xóa model + empty_cache                   | nvidia-smi   163 | GPU đã dùng   1080 | reserved     20 | allocated      8 | đỉnh allocated   1057
+
+→ phần không về 0 ở bước 7 (≈ 1080 MiB GPU đã dùng, allocated 8) là CUDA context + thư viện + VRAM của Windows/app khác — PyTorch không quản lý phần này.

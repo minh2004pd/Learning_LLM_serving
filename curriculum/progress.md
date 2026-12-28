@@ -5,8 +5,14 @@ Tiêu chí **hoàn thành chương**: (1) chạy xong notebook lab trên máy m�
 | Chương | Trạng thái | Quiz | Lab | Tự giải thích | Ghi chú lỗ hổng |
 |---|---|---|---|---|---|
 | 1. Bản chất LLM inference | 📘 đã soạn, chờ học | – | – | – | – |
+| 2. GPU, VRAM và quản lý bộ nhớ | 📘 đã soạn, chờ học | – | – | – | – |
 
 ## Chương 1 — câu tự giải thích
 1. Giải thích cho một đồng nghiệp backend vì sao chatbot trả lời "từng chữ một" và vì sao không thể sinh cả câu một lúc.
 2. KV cache lưu gì, vì sao không lưu Q, và nó đánh đổi cái gì?
 3. Prompt dài 6 000 token và output 150 token: phần nào ảnh hưởng TTFT, phần nào ảnh hưởng tổng thời gian? Vì sao?
+
+## Chương 2 — câu tự giải thích
+1. Giải thích cho một đồng nghiệp vì sao "model 3 GB trên GPU 6 GB" vẫn có thể chậm hẳn hoặc OOM khi prompt dài. Dùng ít nhất 3 phần của VRAM.
+2. allocated, reserved và số nvidia-smi khác nhau thế nào? Khi nào chênh lệch giữa chúng là đáng lo?
+3. Vì sao LLM thường dùng BF16 thay vì FP16 hay FP32? Nêu một chỗ BF16 kém hơn FP16.

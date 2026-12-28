@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mô phỏng: lập ngân sách VRAM — Chương 2</title>
+<style>
+  :root{--deck:#0B1422;--bg:#14243A;--panel:#1B3050;--line:#2B4568;--ink:#F3F5F8;--mute:#A9B8CC;--blue:#7FAAF9;--teal:#4FD1B2;--orange:#FB923C;--purple:#C084FC;--gray:#64748B;--red:#F87171;--warn:#F5A524}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--deck);color:var(--ink);font:16px/1.55 "Inter","Segoe UI",Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
+  a{color:var(--blue)} h1{font-size:26px;margin:4px 0} .sub{color:var(--mute);margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:14px;margin-top:12px;align-items:start}
+  .panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  label{display:block;margin:10px 0 2px;color:var(--mute);font-size:14px} select,input[type=range]{width:100%}
+  select{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+  input[type=range]{accent-color:#3478F6}
+  .val{font-family:"JetBrains Mono",Consolas,monospace;color:var(--ink);float:right}
+  .seg{display:flex;gap:6px;flex-wrap:wrap} .seg button{font:inherit;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+  .seg button.on{background:#3478F6;border-color:#3478F6}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:10px} td{padding:5px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;font-family:"JetBrains Mono",Consolas,monospace}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .verdict{font-size:19px;font-weight:700;margin:6px 0 4px} .ok{color:var(--teal)} .bad{color:var(--red)} .mid{color:var(--warn)}
+  .note{background:#2a2410;border-left:4px solid var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+  .src{color:var(--mute);font-size:13.5px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="font-size:14px"><a href="../../../index.html">Trang chủ</a> · <a href="../lecture.html#budget">Bài giảng mục 5</a> · <a href="../slides.html">Slide</a></div>
+  <h1>Mô phỏng: lập ngân sách VRAM cho RTX 3060 Laptop (6 GiB)</h1>
+  <p class="sub">Chọn model, dtype, độ dài prompt, batch. Thanh bên phải cộng từng phần VRAM lúc <b>đỉnh</b> (prefill) và lúc decode, so với VRAM nhanh đo được (context ~143 MiB + ~5 632 MiB tensor) và VRAM tổng (6 144 MiB). Các hệ số đều từ số đo lab 2–4 của chương; chỗ nào là ước tính thì ghi rõ.</p>
+  <div class="grid">
+    <div class="panel">
+      <label>Model</label><select id="model"></select>
+      <label>dtype của weights</label><div class="seg" id="dtype"></div>
+      <label>Độ dài prompt <span class="val" id="pv"></span></label><input type="range" id="prompt" min="9" max="15" step="1" value="13">
+      <label>Số token sinh ra <span class="val" id="ov"></span></label><input type="range" id="out" min="0" max="12" step="1" value="9">
+      <label>Batch (số request cùng lúc) <span class="val" id="bv"></span></label><input type="range" id="batch" min="1" max="16" step="1" value="1">
+      <label>Logits lúc prefill</label><div class="seg" id="logits"></div>
+    </div>
+    <div class="panel">
+      <svg id="bar" viewBox="0 0 760 210" width="100%"></svg>
+      <div class="verdict" id="verdict"></div>
+      <div id="why" style="color:var(--mute);font-size:14.5px"></div>
+      <table id="tbl"></table>
+    </div>
+  </div>
+  <div class="note"><b>Giới hạn của mô phỏng:</b> (1) “phần tạm” chỉ đo cho batch 1 (lab 4); với batch &gt; 1, mô phỏng <b>giả định</b> nó tăng tỉ lệ với batch × prompt — chưa đo. (2) INT8/INT4 là <b>ước tính</b> (1 byte, 0.5 byte/tham số, chưa tính scale) — Chương 4 sẽ đo. (3) Không tính cache trống của allocator và phân mảnh (lab 6): thực tế cần chừa thêm. (4) “5 632 MiB tensor nhanh” đo trên máy này lúc ít app khác dùng GPU (lab 1), theo bước 256 MiB — giới hạn thật nằm trong khoảng 5 632–5 888 MiB; khi mở trình duyệt/game, con số nhỏ hơn. (5) Thanh trượt prompt chỉ có lũy thừa của 2; mốc đo ở lab 5 (28 672 nhanh / 30 720 chậm) nằm giữa 16k và 32k.</div>
+  <p class="src">Nguồn số: lab 2 (CUDA context + thư viện ≈ 143 MiB), lab 3–4 (weights đo được: 0.5B 950 MiB, 1.5B 2 953 MiB ở BF16; FP32 0.5B 1 885 MiB), lab 4 (phần tạm khi chỉ tính logits vị trí cuối ≈ 36 KiB/token cho 0.5B, ≈ 65 KiB/token cho 1.5B; khi tính logits mọi vị trí ≈ 2.9 và 3.5 KiB/token), công thức KV cache (Ch1 mục 5.2), lab 1 (VRAM nhanh).</p>
+</div>
+<script>
+const MiB = 2 ** 20;
+const M = {
+  "Qwen2.5-0.5B-Instruct": {params: 494032768, wBF16: 950.2, L: 24, kv: 2, hd: 64, vocab: 151936, tmpKiB: 36.0, tmpAllKiB: 2.92},
+  "Qwen2.5-1.5B-Instruct": {params: 1543714304, wBF16: 2953.4, L: 28, kv: 2, hd: 128, vocab: 151936, tmpKiB: 65.0, tmpAllKiB: 3.5},
+};
+const DT = {"FP32": 4, "BF16": 2, "FP16": 2, "INT8 (ước tính)": 1, "INT4 (ước tính)": 0.5};
+const CTX = 143, FAST = 5632, TOTAL = 6144;
+const LIM = CTX + FAST;   // lab 1 đo 5 632 MiB TENSOR xin được trước khi chậm; CUDA context nằm ngoài con số đó
+const COL = {ctx: "#64748B", w: "#7FAAF9", kv: "#4FD1B2", tmp: "#C084FC", lg: "#FB923C"};
+let st = {model: "Qwen2.5-1.5B-Instruct", dtype: "BF16", logits: "cuối"};
+const $ = id => document.getElementById(id);
+Object.keys(M).forEach(k => $("model").add(new Option(k, k))); $("model").value = st.model;
+function seg(id, opts, key){ $(id).innerHTML = ""; opts.forEach(o => { const b = document.createElement("button"); b.textContent = o;
+  b.className = st[key] === o ? "on" : ""; b.onclick = () => { st[key] = o; draw(); }; $(id).append(b); }); }
+["prompt", "out", "batch"].forEach(id => $(id).oninput = draw); $("model").onchange = e => { st.model = e.target.value; draw(); };
+const num = v => v.toLocaleString("en").replace(/,/g, " ");
+const fmt = v => v >= 1024 ? (v / 1024).toFixed(2) + " GiB" : num(Math.round(v)) + " MiB";
+function draw(){
+  seg("dtype", Object.keys(DT), "dtype"); seg("logits", ["cuối", "mọi vị trí"], "logits");
+  const m = M[st.model], P = 2 ** +$("prompt").value, O = +$("out").value ? 2 ** +$("out").value : 0, B = +$("batch").value;
+  $("pv").textContent = num(P) + " token"; $("ov").textContent = num(O) + " token"; $("bv").textContent = B;
+  // weights: BF16/FP16 dùng số đo; dtype khác = số đo BF16 × (byte / 2)
+  const w = m.wBF16 * DT[st.dtype] / 2;
+  // FP32: KV cache và activation cũng 4 byte → ×2 (ước tính); dtype khác: giữ BF16 cho KV/activation
+  const actScale = st.dtype === "FP32" ? 2 : 1;
+  const kvTok = 2 * m.L * m.kv * m.hd * 2 * actScale;            // byte / token
+  const kvPre = P * B * kvTok / MiB, kvDec = (P + O) * B * kvTok / MiB;
+  // phần tạm đo riêng cho từng chế độ (lab 4): đỉnh lúc tạo logits mọi vị trí xảy ra khi phần tạm của layer đã giải phóng
+  const tmpK = (st.logits === "cuối" ? m.tmpKiB : m.tmpAllKiB) * actScale;
+  const tmp = P * B * tmpK / 1024;
+  const lg = (st.logits === "cuối" ? B : P * B) * m.vocab * 2 / MiB;
+  const pre = [["CUDA context + thư viện", CTX, "ctx"], ["weights " + st.dtype, w, "w"], ["KV cache (prompt)", kvPre, "kv"], ["phần tạm lúc prefill", tmp, "tmp"], ["logits", lg, "lg"]];
+  const dec = [["CUDA context + thư viện", CTX, "ctx"], ["weights " + st.dtype, w, "w"], ["KV cache (prompt + output)", kvDec, "kv"]];
+  const sum = a => a.reduce((s, x) => s + x[1], 0), tp = sum(pre), td = sum(dec);
+  const W = 640, X0 = 110, scale = W / Math.max(TOTAL * 1.6, tp * 1.05, td * 1.05);
+  let s = "";
+  [["đỉnh prefill", pre, 40], ["decode (cuối)", dec, 110]].forEach(([lab, parts, y]) => {
+    let x = X0; s += `<text x="0" y="${y + 24}" fill="#A9B8CC" font-size="14">${lab}</text>`;
+    parts.forEach(([n, v, c]) => { const ww = v * scale; s += `<rect x="${x}" y="${y}" width="${Math.max(ww, 0.5)}" height="38" fill="${COL[c]}"><title>${n}: ${fmt(v)}</title></rect>`; x += ww; });
+    s += `<text x="${Math.min(x + 6, 700)}" y="${y + 24}" fill="#F3F5F8" font-size="14" font-weight="700">${fmt(sum(parts))}</text>`;
+  });
+  const fx = X0 + LIM * scale, tx = X0 + TOTAL * scale;
+  s += `<rect x="${fx}" y="20" width="${760 - fx}" height="150" fill="#F87171" opacity="0.10"/>`;
+  s += `<line x1="${fx}" x2="${fx}" y1="20" y2="170" stroke="#F87171" stroke-dasharray="5 4"/><text x="${fx - 4}" y="16" text-anchor="end" fill="#F87171" font-size="12.5">context + 5 632 MiB tensor nhanh</text>`;
+  s += `<line x1="${tx}" x2="${tx}" y1="20" y2="170" stroke="#A9B8CC" stroke-dasharray="2 3"/><text x="${tx + 4}" y="16" fill="#A9B8CC" font-size="12.5">tổng 6 144 MiB</text>`;
+  s += `<text x="${fx + 6}" y="192" fill="#F87171" font-size="12.5">vùng này: tràn sang RAM (WSL2), chậm</text>`;
+  $("bar").innerHTML = s;
+  const worst = Math.max(tp, td);
+  if (worst <= LIM - 0.1 * FAST) { $("verdict").className = "verdict ok"; $("verdict").textContent = "Vừa, còn dư " + fmt(LIM - worst); }
+  else if (worst <= LIM) { $("verdict").className = "verdict mid"; $("verdict").textContent = "Vừa sát — chỉ dư " + fmt(LIM - worst) + " (allocator cache, app khác có thể đẩy qua ngưỡng)"; }
+  else { $("verdict").className = "verdict bad"; $("verdict").textContent = "Vượt VRAM nhanh " + fmt(worst - LIM) + " → trên WSL2 sẽ chậm hẳn (Linux: thường OOM, chưa đo)"; }
+  const big = pre.slice(2).sort((a, b) => b[1] - a[1])[0];
+  $("why").textContent = `Phần lớn nhất ngoài weights lúc prefill: ${big[0]} (${fmt(big[1])}).` + (st.logits === "mọi vị trí" ? " Gợi ý: dùng logits_to_keep=1." : "");
+  $("tbl").innerHTML = "<tr><td></td><td class='n'>prefill</td><td class='n'>decode</td><td style='color:#A9B8CC'>cách tính</td></tr>" + [
+    ["ctx", "CUDA context + thư viện", CTX, CTX, "đo lab 2"],
+    ["w", "weights", w, w, st.dtype.startsWith("INT") ? "ước tính: số đo BF16 × byte/2" : (st.dtype === "BF16" || st.dtype === "FP16" ? "đo lab 4" : "số đo BF16 × 2 (lab 3: 0.5B FP32 đo 1 885 MiB)")],
+    ["kv", "KV cache", kvPre, kvDec, `${num(kvTok)} byte/token × token × batch${actScale > 1 ? " (FP32: ước tính)" : ""}`],
+    ["tmp", "phần tạm", tmp, 0, `${tmpK} KiB/token (đo ở chế độ logits “${st.logits}”, batch 1${actScale > 1 ? "; ×2 cho FP32: ước tính" : ""}) × prompt × batch`],
+    ["lg", "logits", lg, 0, st.logits === "cuối" ? "batch × vocab × 2 byte" : "prompt × batch × vocab × 2 byte"],
+  ].map(([c, n, a, b, h]) => `<tr><td><span class="sw" style="background:${COL[c]}"></span>${n}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}</td><td style="color:#A9B8CC;font-size:13px">${h}</td></tr>`).join("");
+}
+draw();
+</script>
+</body>
+</html>

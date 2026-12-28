@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 460" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="1000" height="460" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker></defs>
+<text x="20" y="30" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">Một số được lưu bằng: 1 bit dấu + bit mũ (khoảng giá trị) + bit mantissa (độ mịn)</text>
+<text x="150" y="58" font-size="12" font-weight="400" fill="#475569" text-anchor="start">bit</text>
+<text x="800" y="58" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">lớn nhất</text>
+<text x="890" y="58" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">bước quanh 1</text>
+<text x="20" y="92" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="start">FP32</text>
+<text x="20" y="110" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">4 byte</text>
+<rect x="150" y="76" width="13" height="26" rx="2" fill="#94a3b8"/>
+<rect x="165" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="180" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="195" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="210" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="225" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="240" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="255" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="270" y="76" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="285" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="300" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="315" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="330" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="345" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="360" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="375" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="390" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="405" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="420" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="435" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="450" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="465" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="480" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="495" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="510" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="525" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="540" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="555" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="570" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="585" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="600" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="615" y="76" width="13" height="26" rx="2" fill="#19a88a"/>
+<text x="638" y="94" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">8 mũ · 23 mantissa</text>
+<text x="800" y="94" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">3.4e38</text>
+<text x="890" y="94" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">1.2e-7</text>
+<text x="20" y="142" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="start">TF32 *</text>
+<text x="20" y="160" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">trong tensor core</text>
+<rect x="150" y="126" width="13" height="26" rx="2" fill="#94a3b8"/>
+<rect x="165" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="180" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="195" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="210" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="225" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="240" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="255" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="270" y="126" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="285" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="300" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="315" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="330" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="345" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="360" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="375" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="390" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="405" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="420" y="126" width="13" height="26" rx="2" fill="#19a88a"/>
+<text x="443" y="144" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">8 mũ · 10 mantissa</text>
+<text x="800" y="144" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">3.4e38</text>
+<text x="890" y="144" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">9.8e-4</text>
+<text x="20" y="192" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="start">FP16</text>
+<text x="20" y="210" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">2 byte</text>
+<rect x="150" y="176" width="13" height="26" rx="2" fill="#94a3b8"/>
+<rect x="165" y="176" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="180" y="176" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="195" y="176" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="210" y="176" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="225" y="176" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="240" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="255" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="270" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="285" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="300" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="315" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="330" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="345" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="360" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="375" y="176" width="13" height="26" rx="2" fill="#19a88a"/>
+<text x="398" y="194" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">5 mũ · 10 mantissa</text>
+<text x="800" y="194" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">65 504</text>
+<text x="890" y="194" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">9.8e-4</text>
+<text x="20" y="242" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="start">BF16</text>
+<text x="20" y="260" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">2 byte</text>
+<rect x="150" y="226" width="13" height="26" rx="2" fill="#94a3b8"/>
+<rect x="165" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="180" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="195" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="210" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="225" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="240" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="255" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="270" y="226" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="285" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="300" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="315" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="330" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="345" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="360" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="375" y="226" width="13" height="26" rx="2" fill="#19a88a"/>
+<text x="398" y="244" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">8 mũ · 7 mantissa</text>
+<text x="800" y="244" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">3.4e38</text>
+<text x="890" y="244" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">7.8e-3</text>
+<text x="20" y="292" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="start">FP8 E4M3 **</text>
+<text x="20" y="310" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">1 byte</text>
+<rect x="150" y="276" width="13" height="26" rx="2" fill="#94a3b8"/>
+<rect x="165" y="276" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="180" y="276" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="195" y="276" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="210" y="276" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="225" y="276" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="240" y="276" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="255" y="276" width="13" height="26" rx="2" fill="#19a88a"/>
+<text x="278" y="294" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">4 mũ · 3 mantissa</text>
+<text x="800" y="294" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">448</text>
+<text x="890" y="294" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">0.125</text>
+<text x="20" y="342" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="start">FP8 E5M2 **</text>
+<text x="20" y="360" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">1 byte</text>
+<rect x="150" y="326" width="13" height="26" rx="2" fill="#94a3b8"/>
+<rect x="165" y="326" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="180" y="326" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="195" y="326" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="210" y="326" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="225" y="326" width="13" height="26" rx="2" fill="#3478f6"/>
+<rect x="240" y="326" width="13" height="26" rx="2" fill="#19a88a"/>
+<rect x="255" y="326" width="13" height="26" rx="2" fill="#19a88a"/>
+<text x="278" y="344" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">5 mũ · 2 mantissa</text>
+<text x="800" y="344" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">57 344</text>
+<text x="890" y="344" font-size="14" font-weight="400" fill="#0f172a" text-anchor="start">0.25</text>
+<rect x="150" y="380" width="14" height="14" rx="2" fill="#94a3b8"/>
+<text x="170" y="392" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">dấu</text>
+<rect x="380" y="380" width="14" height="14" rx="2" fill="#3478f6"/>
+<text x="400" y="392" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">mũ: quyết định số lớn/nhỏ tới đâu</text>
+<rect x="610" y="380" width="14" height="14" rx="2" fill="#19a88a"/>
+<text x="630" y="392" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">mantissa: quyết định độ mịn</text>
+<text x="20" y="420" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">* TF32 chỉ dùng bên trong tensor core khi nhân FP32 (PyTorch mặc định tắt cho matmul). ** Ampere (CC 8.6) không có tensor core FP8.</text>
+<text x="20" y="438" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">Số: torch.finfo (lab 3); bố cục bit: Kalamkar et al. 2019, Micikevicius et al. 2022, whitepaper GA102 (TF32)</text>
+</svg>

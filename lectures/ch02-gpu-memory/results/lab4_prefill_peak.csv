@@ -1,0 +1,15 @@
+model,logits,prompt,weights_mib,kv_mib,logits_mib,peak_mib,temp_mib,ms,status
+Qwen/Qwen2.5-0.5B-Instruct,cuối,2048,950.2,24.0,0.3,1056.8,82.4,1129,ok
+Qwen/Qwen2.5-0.5B-Instruct,cuối,8192,950.2,96.0,0.3,1340.9,294.5,627,ok
+Qwen/Qwen2.5-0.5B-Instruct,cuối,16384,950.2,192.0,0.3,1722.5,580.1,1591,ok
+Qwen/Qwen2.5-0.5B-Instruct,cuối,32768,950.2,384.0,0.3,2486.8,1152.3,4702,ok
+Qwen/Qwen2.5-0.5B-Instruct,mọi vị trí,2048,950.2,24.0,593.5,1579.8,12.1,254,ok
+Qwen/Qwen2.5-0.5B-Instruct,mọi vị trí,4096,950.2,48.0,1187.0,2201.3,16.2,384,ok
+Qwen/Qwen2.5-0.5B-Instruct,mọi vị trí,8192,950.2,96.0,2374.0,3442.9,22.7,770,ok
+Qwen/Qwen2.5-0.5B-Instruct,mọi vị trí,12288,950.2,144.0,3561.0,4690.1,35.0,1273,ok
+Qwen/Qwen2.5-1.5B-Instruct,cuối,2048,2953.4,56.0,0.3,3142.4,132.7,868,ok
+Qwen/Qwen2.5-1.5B-Instruct,cuối,8192,2953.4,224.0,0.3,3697.5,519.8,1831,ok
+Qwen/Qwen2.5-1.5B-Instruct,cuối,16384,2953.4,448.0,0.3,4441.7,1040.0,4893,ok
+Qwen/Qwen2.5-1.5B-Instruct,cuối,32768,2953.4,896.0,0.3,5929.9,2080.2,34888,ok
+Qwen/Qwen2.5-1.5B-Instruct,mọi vị trí,2048,2953.4,56.0,593.5,3609.4,6.5,2904,ok
+Qwen/Qwen2.5-1.5B-Instruct,mọi vị trí,4096,2953.4,112.0,1187.0,4266.4,14.0,1072,ok
