@@ -82,3 +82,19 @@ figure{box-shadow:var(--ui-shadow)}
 .result .rev{margin:0 0 8px}
 .result .qj{min-height:32px;padding:3px 10px;margin:2px 2px;border-radius:8px;border:1px solid var(--ui-line);background:var(--ui-soft);color:var(--ink,#0f172a);font:inherit;font-size:14px;cursor:pointer}
 .result .spc{display:flex;gap:6px;align-items:flex-start;font-size:14px}
+
+/* ---------- cột phải (≥ 1440 px): mục con + thuật ngữ đang đọc + tiến độ ---------- */
+#rail{display:none}
+@media (min-width:1440px){
+  #rail{display:block;position:fixed;top:80px;left:calc(250px + 880px + 28px);width:min(320px,calc(100vw - 250px - 880px - 56px));max-height:calc(100vh - 110px);overflow:auto;font-size:14px;line-height:1.5}
+  #rail .rb{padding:12px 14px;margin:0 0 12px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-card)}
+  #rail h4{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ui-mute)}
+  #rail ol{list-style:none;margin:0;padding:0} #rail ol li{margin:0}
+  #rail ol a{display:block;padding:4px 8px;border-left:2px solid var(--ui-line);color:var(--ui-mute);text-decoration:none}
+  #rail ol a:hover{color:var(--ui-acc)} #rail ol a.active{border-left-color:var(--ui-acc);color:var(--ui-acc);font-weight:600;background:color-mix(in srgb,var(--ui-acc) 8%,transparent)}
+  #rail .none{color:var(--ui-mute);font-style:italic;margin:0}
+  #rail dl{margin:0} #rail dt{font-weight:700;margin-top:8px} #rail dt:first-child{margin-top:0} #rail dd{margin:2px 0 0;color:var(--ui-mute)}
+  #rail .rp{list-style:none;margin:0 0 8px;padding:0} #rail .rp li{display:flex;align-items:center;gap:6px;margin:3px 0;color:var(--ui-mute)} #rail .rp li.ok{color:#16a34a}
+  #rail .rl{display:flex;gap:12px;margin:0} #rail .rl a{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+  @media (prefers-reduced-motion:no-preference){#rail dl{transition:opacity .15s ease-out}}
+}

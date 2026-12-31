@@ -14,7 +14,7 @@
    "phase": "I",
    "title": "Bản chất của LLM inference",
    "dir": "ch01-inference-basics",
-   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, head / KV head / GQA, head thật nhìn vào đâu, KV cache. 38 slide, 4 mô phỏng tương tác, số đo thật trên RTX 3060 Laptop.",
+   "summary": "Một request đi qua model thế nào: token → logits → sampling, prefill vs decode, head / KV head / GQA, head thật nhìn vào đâu, KV cache. 75 slide tự đọc (slidedoc), 4 mô phỏng tương tác, số đo thật trên RTX 3060 Laptop.",
    "tags": [
     "prefill",
     "decode",
@@ -36,7 +36,7 @@
    "phase": "I",
    "title": "GPU, VRAM và quản lý bộ nhớ",
    "dir": "ch02-gpu-memory",
-   "summary": "GPU đọc dữ liệu từ đâu (SM, L2, VRAM, PCIe), dtype (FP32/FP16/BF16/FP8), VRAM của một tiến trình gồm 6 phần, caching allocator và phân mảnh, OOM và tràn sang RAM trên WSL2, lập ngân sách VRAM. 25 slide, mô phỏng ngân sách VRAM, 6 lab đo thật.",
+   "summary": "GPU đọc dữ liệu từ đâu (SM, L2, VRAM, PCIe), dtype (FP32/FP16/BF16/FP8), VRAM của một tiến trình gồm 6 phần, caching allocator và phân mảnh, OOM và tràn sang RAM trên WSL2, lập ngân sách VRAM. 51 slide tự đọc (slidedoc), mô phỏng ngân sách VRAM, 6 lab đo thật.",
    "tags": [
     "VRAM",
     "dtype",
@@ -58,7 +58,7 @@
    "phase": "I",
    "title": "Compute-bound, memory-bound, overhead và roofline",
    "dir": "ch03-roofline-overhead",
-   "summary": "FLOP, byte, arithmetic intensity; roofline của RTX 3060 Laptop (băng thông đo, trần tính từ thông số); profiler: decode eager chỉ dùng ~6–9% GPU vì overhead; CUDA graph (static cache + torch.compile) 52 → 5.8 ms/token; batch tới 4 844 token/s; đo TTFT/TPOT/ITL theo phân vị. 23 slide, mô phỏng roofline, 9 script lab.",
+   "summary": "FLOP, byte, arithmetic intensity; roofline của RTX 3060 Laptop (băng thông đo, trần tính từ thông số); profiler: decode eager chỉ dùng ~6–9% GPU vì overhead; CUDA graph (static cache + torch.compile) 52 → 5.8 ms/token; batch tới 4 844 token/s; đo TTFT/TPOT/ITL theo phân vị. 38 slide tự đọc (slidedoc), mô phỏng roofline, 9 script lab.",
    "tags": [
     "roofline",
     "overhead",
@@ -228,6 +228,10 @@
   }
  ],
  "updates": [
+  {
+   "date": "2026-12-31",
+   "text": "Làm lại slide cả 3 chương theo khuôn slidedoc (tự đọc được, không cần người giảng): tiêu đề là câu kết luận, bằng chứng + giải thích bằng câu đầy đủ, thuật ngữ mới định nghĩa ngay trên slide, “Cách đọc hình”, dòng “Nhớ”, kiểm tra bởi người đọc vai người mới."
+  },
   {
    "date": "2026-12-31",
    "text": "Xuất bản Chương 3 — Compute-bound, memory-bound, overhead và roofline: kiểm chứng giả thuyết Ch1 bằng profiler (GPU bận ~6–9% ở decode eager), CUDA graph nhanh ≈ 9× (52 → 5.8 ms/token), batch tới 4 844 token/s, vì sao compile đôi khi đổi output greedy, đo TTFT/TPOT/ITL theo phân vị kèm xung nhịp GPU. 23 slide, quiz 12 câu, mô phỏng roofline."

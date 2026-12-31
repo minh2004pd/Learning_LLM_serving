@@ -116,3 +116,96 @@ html.read .grid2,html.read .grid3,html.read .grid4,html.read .codegrid{grid-temp
 html.read .slide{overflow:hidden}
 html.read .fig{flex-direction:column}
 html.read .fig::after{content:"bấm hình để phóng to";font-size:12px;color:var(--mute);margin-top:4px}
+
+/* ===== Slidedoc: deck TỰ ĐỌC, không có người giảng (skill slide-visual-designer, mục "Slidedoc") =====
+   Khuôn: thanh định vị → tiêu đề-khẳng định (câu đầy đủ) → bằng chứng (~60%) | giải thích bằng câu → "Nhớ:" */
+.crumb{position:absolute;top:16px;left:60px;right:60px;display:flex;justify-content:space-between;font-size:13px;color:#7d8ea8;letter-spacing:.03em}
+.crumb b{color:var(--blue-ink);font-weight:700}
+.slide.sd{padding:46px 56px 34px}
+.slide.sd h2{font-size:31px;line-height:1.25;margin:0 0 6px;max-width:1120px}
+.slide.sd .lead{font-size:19px;color:var(--mute);margin:0 0 14px;max-width:1100px;line-height:1.45}
+.doc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;flex:1;min-height:0;align-items:start}
+.doc.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.doc.one{grid-template-columns:minmax(0,1fr)}
+.ev{min-height:0;display:flex;flex-direction:column;gap:10px}
+.ev .fig{flex:none} .ev .fig img{max-height:430px}
+.ex p,.ex li{font-size:19.5px;line-height:1.5;margin:0 0 9px}
+.ex ol,.ex ul{padding-left:22px;margin:0 0 8px}
+.read{background:#0f1d33;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px}
+.read h5,.terms h5{margin:0 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--blue-ink)}
+.read li{font-size:17px;line-height:1.45;margin:0 0 4px}
+.terms{background:#142a3f;border:1px dashed #3d6491;border-radius:10px;padding:10px 14px;margin:0 0 10px}
+.terms p{font-size:17px;line-height:1.45;margin:0 0 5px} .terms b{color:#bcd3ff}
+.take{margin-top:auto;display:flex;gap:10px;align-items:baseline;border-left:5px solid var(--teal);background:#0f2a2a;border-radius:10px;padding:10px 16px;font-size:20px;line-height:1.4}
+.take::before{content:"Nhớ:";font-weight:800;color:var(--teal-ink);flex:none}
+.slide.sd .take{margin-top:12px}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;margin-right:6px;vertical-align:2px}
+.tag.m{background:#1e3a8a;color:#dbeafe} .tag.s{background:#14532d;color:#bbf7d0} .tag.e{background:#713f12;color:#fef3c7}
+/* phép tính từng bước (worked example) */
+.calc{display:flex;flex-direction:column;gap:8px}
+.calc .r{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:baseline;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px}
+.calc .r .num{margin:0}
+.calc .r p{font-size:19px;margin:0;line-height:1.45} .calc .r code{font-size:17px}
+.calc .ans{border-color:var(--teal);background:#0f2a2a}
+/* số lớn */
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bignum{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.bignum small{display:block;font-size:15px;color:var(--mute)} .bignum b{display:block;font:700 46px/1.15 var(--sans)} .bignum span{font-size:16px;color:var(--mute)}
+/* so sánh đời thường */
+.ana{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ana .card{padding:14px 16px} .ana .card h4{font-size:20px;display:flex;gap:8px;align-items:center} .ana .card p{font-size:17px;line-height:1.45;margin:0 0 6px}
+.ana .card .gpu{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--blue-ink);font-size:16px}
+.ana .ico{font-size:28px;line-height:1}
+/* slide mở phần */
+.slide.part{justify-content:center;background:radial-gradient(900px 500px at 85% 10%,#1b355c 0%,var(--bg) 65%)}
+.slide.part .pn{font:800 90px/1 var(--sans);color:#2b4a78}
+.slide.part h2{font-size:44px;margin:8px 0 14px}
+.slide.part .q{font-size:24px;color:var(--blue-ink);max-width:1000px;line-height:1.4}
+.slide.part .map{display:flex;gap:8px;margin-top:28px;flex-wrap:wrap}
+.slide.part .map span{font-size:15px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.slide.part .map span.on{border-color:var(--blue);color:#fff;background:#1e3a8a}
+/* từ khóa trước khi vào bài */
+.kw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.kw div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px}
+.kw b{font-size:19px;color:#fff} .kw p{font-size:16.5px;line-height:1.4;margin:3px 0 0;color:var(--mute)} .kw p i{color:#cfe0ff;font-style:normal}
+/* chế độ đọc trên điện thoại */
+html.read .doc,html.read .doc.even,html.read .big2,html.read .ana,html.read .kw{grid-template-columns:minmax(0,1fr)}
+html.read .crumb{position:static;margin:0 0 6px;font-size:12px}
+html.read .slide.sd h2{font-size:21px} html.read .ex p,html.read .ex li,html.read .calc .r p{font-size:16px!important}
+html.read .slide.part .pn{font-size:48px} html.read .slide.part h2{font-size:26px} html.read .slide.part .q{font-size:17px}
+html.read .bignum b{font-size:32px} html.read .take{font-size:16px}
+/* slidedoc — cỡ lớn hơn + căn giữa theo chiều dọc để dùng hết khung (vòng 2) */
+.slide.sd h2{font-size:34px;text-wrap:balance}
+.slide.sd .lead{font-size:21px}
+.slide.sd .doc{align-items:center;gap:30px}
+.slide.sd .doc.fig{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.slide.sd .ex p,.slide.sd .ex li{font-size:22px;line-height:1.5;margin-bottom:12px}
+.slide.sd .calc{gap:11px} .slide.sd .calc .r{padding:12px 16px} .slide.sd .calc .r p{font-size:21.5px} .slide.sd .calc .r code{font-size:19px}
+.slide.sd .terms p,.slide.sd .read li{font-size:18.5px}
+.slide.sd .bignum{padding:20px 22px} .slide.sd .bignum small{font-size:17px} .slide.sd .bignum b{font-size:60px;margin:6px 0} .slide.sd .bignum span{font-size:18px}
+.slide.sd .card h4{font-size:22px} .slide.sd .card p{font-size:19.5px;line-height:1.5}
+.slide.sd .grid3 .card{padding:18px 20px}
+.slide.sd .kw{gap:14px 18px} .slide.sd .kw div{padding:13px 16px} .slide.sd .kw b{font-size:22px} .slide.sd .kw p{font-size:18.5px}
+.slide.sd .ana .card{padding:20px} .slide.sd .ana .card h4{font-size:23px} .slide.sd .ana .card p{font-size:19.5px} .slide.sd .ana .card .gpu{font-size:18px} .slide.sd .ana .ico{font-size:36px}
+.slide.sd pre{font-size:15.5px;white-space:pre;overflow:hidden}
+.slide.sd pre.out{font-size:16px;line-height:1.6}
+.slide.sd table{font-size:20px} .slide.sd th,.slide.sd td{padding:12px 14px}
+.slide.sd .qa{font-size:22px;padding:18px 22px} .slide.sd .qa .a{font-size:21px}
+.slide.sd .take{font-size:21px;padding:12px 18px}
+.slide.sd .ev .fig img{max-height:470px}
+.slide.part .q{font-size:27px}
+html.read .slide.sd .doc.fig{grid-template-columns:minmax(0,1fr)}
+html.read .slide.sd .bignum b{font-size:34px} html.read .slide.sd .ex p,html.read .slide.sd .card p,html.read .slide.sd .kw p,html.read .slide.sd .terms p,html.read .slide.sd .read li{font-size:16px!important}
+html.read .slide.sd pre{white-space:pre;overflow-x:auto;font-size:12px}
+.slide.sd .bignum b{font-size:52px;white-space:nowrap}
+.slide.sd pre.out{white-space:pre-wrap}
+.slide.sd .ck label{font-size:22px;margin-bottom:18px} .slide.sd .ck input{width:26px;height:26px}
+.slide.sd .col .card{font-size:20px;padding:16px 18px}
+.slide.sd td{font-variant-numeric:tabular-nums} .slide.sd table td:not(:first-child){white-space:nowrap}
+.slide.sd > .row{flex:1;align-items:center}
+/* "Nhớ:" dạng block để chữ + tooltip không bị flex tách khoảng trắng */
+.slide.sd .take,.take{display:block} .take::before{margin-right:10px}
+/* bảng chữ (không phải bảng số): cho phép xuống dòng */
+.slide.sd table.text td{white-space:normal!important}
+/* hình rất rộng (~3:1): hình + cách đọc ở trên, giải thích bên dưới */
+.slide.sd .doc.wide{grid-template-columns:minmax(0,1fr);align-items:start}

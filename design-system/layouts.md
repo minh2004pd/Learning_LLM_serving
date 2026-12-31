@@ -1,5 +1,7 @@
 # Layouts (class trong design-system/slides.css)
 
+> **Từ 2026-12-31, deck dùng khuôn SLIDEDOC** (`section.slide.sd`, slide mở phần `section.slide.part`): thanh định vị → tiêu đề-khẳng định → `.doc` (`.ev` bằng chứng | `.ex` giải thích) → `.take` "Nhớ:". Thành phần: `.calc` (tính từng bước), `.read` (cách đọc hình), `.terms` (thuật ngữ mới), `.bignum`, `.ana` (so sánh đời thường), `.kw` (từ khóa trước khi vào bài), `.tag.m/.s/.e` (đo / đã xác lập / ước tính). Quy tắc đầy đủ: skill `slide-visual-designer`, mục "Slidedoc". Các layout `l-*` dưới đây là kiểu cũ (slide thuyết trình), chỉ dùng lại thành phần.
+
 Trên `<section>` dùng `class="slide l-<layout>"` (tiền tố `l-` tránh trùng class tiện ích như `.steps`, `.result`). Ngoại lệ: slide mở bài dùng `class="slide title"`.
 
 Một slide = **một thông điệp chính** (ghi trong storyboard). Chọn layout theo mục đích, không lặp một layout quá 3 slide liền nhau.

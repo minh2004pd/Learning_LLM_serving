@@ -73,6 +73,41 @@
       w.appendChild(b);
     });
     endCard(main);
+    rail(main);
+  }
+
+  // Cột phải trên màn rộng (≥ 1440 px): mục con của phần đang đọc (NN/g: sticky TOC ở rail, sáng mục hiện tại)
+  // + định nghĩa các thuật ngữ đang hiện trên màn hình (Tufte: ghi chú bên lề, mắt không phải nhảy) + tiến độ chương.
+  function rail(main) {
+    if (!matchMedia("(min-width: 1440px)").matches && !matchMedia("print").matches) { addEventListener("resize", function once() { if (innerWidth >= 1440) { removeEventListener("resize", once); rail(main); } }); return; }
+    if (document.getElementById("rail")) return;
+    const r = document.createElement("aside"); r.id = "rail"; r.setAttribute("aria-label", "Trong mục này và thuật ngữ");
+    r.innerHTML = `<div class="rb"><h4>${I("list-checks")} Trong mục này</h4><ol id="rail-sub"></ol></div>
+      <div class="rb"><h4>${I("lightbulb")} Thuật ngữ ở đoạn đang đọc</h4><dl id="rail-terms"></dl></div>
+      <div class="rb" id="rail-prog"></div>`;
+    document.body.appendChild(r);
+    const h2s = [...main.querySelectorAll("h2[id]")];
+    main.querySelectorAll("h3").forEach((h, i) => { if (!h.id) h.id = "sec-" + (i + 1); });
+    const sub = r.querySelector("#rail-sub"), terms = r.querySelector("#rail-terms"), prog = r.querySelector("#rail-prog");
+    let curH2 = null;
+    const update = () => {
+      // phần (h2) đang đọc và các h3 của nó
+      let h2 = h2s[0]; for (const h of h2s) if (h.getBoundingClientRect().top < innerHeight * 0.3) h2 = h;
+      if (h2 !== curH2) { curH2 = h2; const list = [];
+        for (let e = h2 && h2.nextElementSibling; e && e.tagName !== "H2"; e = e.nextElementSibling) if (e.tagName === "H3") list.push(e);
+        sub.innerHTML = list.length ? list.map(h => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join("") : `<li class="none">${h2 ? h2.textContent : ""}</li>`; }
+      let cur = null; sub.querySelectorAll("a").forEach(a => { const t = document.getElementById(a.getAttribute("href").slice(1)); if (t.getBoundingClientRect().top < innerHeight * 0.35) cur = a; });
+      sub.querySelectorAll("a").forEach(a => a.classList.toggle("active", a === cur));
+      // thuật ngữ đang hiện (tối đa 6, theo thứ tự xuất hiện)
+      const seen = new Map();
+      for (const ab of main.querySelectorAll("abbr.t")) { const b = ab.getBoundingClientRect(); if (b.bottom < 60 || b.top > innerHeight) continue;
+        const k = ab.textContent.trim(); if (!seen.has(k)) seen.set(k, ab.dataset.tip || ab.title); if (seen.size >= 6) break; }
+      terms.innerHTML = seen.size ? [...seen].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") : `<dd class="none">Đoạn này không có thuật ngữ mới. Tra mọi thuật ngữ của chương ở <a href="#glossary">Glossary</a>.</dd>`;
+    };
+    const q = getJ("quiz:" + DIR), st = [["Đọc hết bài", !!localStorage.getItem("read:" + DIR)], ["Làm quiz", !!q], ["Quiz ≥ 80%", !!(q && q.best / q.total >= .8)]];
+    prog.innerHTML = `<h4>${I("target")} Tiến độ chương</h4><ul class="rp">${st.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${I(ok ? "circle-check" : "target")}${t}</li>`).join("")}</ul>
+      <p class="rl"><a href="slides.html">${I("presentation")} Slide</a> <a href="quiz.html">${I("list-checks")} Quiz</a></p>`;
+    let raf = 0; addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); }, { passive: true }); update();
   }
 
   // Thẻ cuối bài (peak-end + curiosity gap): việc đã làm được, kết quả đo thật, câu hỏi mở của chương sau

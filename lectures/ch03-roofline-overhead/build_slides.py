@@ -1,4 +1,4 @@
-"""Sinh slides.html cho Chương 3 theo storyboard.md + design-system (phần công cụ chép từ build_slides.py của Chương 1).
+"""Sinh slides.html cho Chương 3 — slidedoc (deck tự đọc) theo skill slide-visual-designer + design-system (phần công cụ chép từ build_slides.py của Chương 1).
 
   uv run python lectures/ch03-roofline-overhead/build_slides.py
 
@@ -88,198 +88,353 @@ def IMG(f, alt, h=420):
 
 
 
-S.append('''<section class="slide title">
-  <div class="kicker">LLM Inference &amp; Serving Engineering · Chương 3</div>
-  <h1>Compute-bound, memory-bound,<br>overhead và roofline</h1>
-  <p class="mute" style="font-size:22px">Một phép tính bị giới hạn bởi tính, bởi đọc bộ nhớ, hay bởi CPU gửi lệnh? Tính trước, đo để xác nhận, rồi gỡ.</p>
-  <p class="q">❓ Lý thuyết 3.5 ms/token, đo được 52 ms — 15 lần chênh lệch nằm ở đâu?</p>
-  <aside class="notes">Câu hỏi mở đầu được trả lời ở slide 8–13. Phím N bật/tắt ghi chú; ← → chuyển slide.</aside>
+
+# ======================= Slidedoc (deck TỰ ĐỌC) — khuôn: skill slide-visual-designer, mục "Slidedoc" =======================
+PARTS = ["Vấn đề", "FLOP, byte, AI", "Roofline", "Overhead", "CUDA graph", "Batching", "Đo cho đúng", "Tổng kết"]
+
+
+def sd(part, title, ev, ex="", lead="", take="", src="", notes="", cols=""):
+    """Một slide tự đọc: tiêu đề-khẳng định + bằng chứng | giải thích + Nhớ."""
+    crumb = f'<div class="crumb"><span>Chương 3 · <b>{PARTS[part - 1]}</b></span><span>Phần {part}/{len(PARTS)}</span></div>'
+    body = (f'<div class="doc {cols}"><div class="ev">{ev}</div><div class="ex">{ex}</div></div>' if ex
+            else f'<div class="doc one"><div class="ev">{ev}</div></div>')
+    tb = annotate(f"<h2>{title}</h2>" + (f'<p class="lead">{lead}</p>' if lead else "") + body + (f'<div class="take">{take}</div>' if take else ""))
+    S.append(f'''<section class="slide sd">{crumb}
+  {tb}
+  {f'<div class="src">{src}</div>' if src else ''}
+  <aside class="notes">{notes or "Không có ý bắt buộc nào ở đây — mọi thứ cần hiểu đã nằm trên slide."}</aside>
 </section>''')
 
+
+def part(n, q):
+    m = "".join(f'<span class="{"on" if i + 1 == n else ""}">{i + 1}. {p}</span>' for i, p in enumerate(PARTS))
+    S.append(f'''<section class="slide part"><div class="pn">{n:02d}</div><h2>{PARTS[n - 1]}</h2><p class="q">{annotate(q)}</p><div class="map">{m}</div>
+  <aside class="notes">Slide mở phần: câu hỏi của phần này. Trả lời được câu hỏi này là đã nắm phần.</aside></section>''')
+
+
+def NEW(*kv):
+    return '<div class="terms"><h5>Thuật ngữ mới</h5>' + "".join(f"<p><b>{k}</b> — {v}</p>" for k, v in kv) + "</div>"
+
+
+def READ(*items):
+    return '<div class="read"><h5>Cách đọc hình</h5><ol>' + "".join(f"<li>{i}</li>" for i in items) + "</ol></div>"
+
+
+def CALC(rows, ans=None):
+    r = "".join(f'<div class="r"><span class="num">{i + 1}</span><p>{t}</p></div>' for i, t in enumerate(rows))
+    if ans:
+        r += f'<div class="r ans"><span class="num">=</span><p>{ans}</p></div>'
+    return f'<div class="calc">{r}</div>'
+
+
+M_ = '<span class="tag m">đo trên laptop</span>'
+S_ = '<span class="tag s">đã xác lập</span>'
+E_ = '<span class="tag e">ước tính</span>'
+
+o1 = cell_out("for M in [1, 64, 4096]:")
+import re as _re
+_rows = [_re.findall(r"[\d,.]+", l) for l in o1.splitlines() if l.startswith("M =")]
+AI_TABLE = ('<table><tr><th>M (số token)</th><th>FLOP</th><th>byte chở</th><th>AI = FLOP ÷ byte</th></tr>'
+            + "".join(f"<tr><td>{r[0]}</td><td>{r[1].replace(',', ' ')}</td><td>{r[2].replace(',', ' ')}</td><td><b>{r[3]}</b></td></tr>" for r in _rows)
+            + '</table>')
 o3 = cell_out("for attempt in range(2)")
 o4 = cell_out('for label, kw in [("eager", {}), ("static + compile"')
-slide("problem", "Vấn đề", "Lý thuyết 3.48 ms/token, đo được 52.26 ms", '''
-<div class="grid2">
-  <div class="card"><h4>Nếu chỉ cần đọc weights 1 lần</h4><p style="font-size:44px;margin:6px 0"><b>3.48 ms</b></p><p>988 MB ÷ 284 GB/s (băng thông đo ở Ch2)</p></div>
-  <div class="card"><h4>Đo được (eager, batch 1)</h4><p style="font-size:44px;margin:6px 0" class="blue"><b>52.26 ms</b></p><p>chậm ≈ 15 lần — Ch1 đoán là do CPU gửi lệnh</p></div>
-</div>
-<p style="font-size:20px;margin-top:16px">Chương này: công cụ để biết phép tính bị giới hạn bởi gì (<b>roofline</b>), đo bằng <b>profiler</b>, gỡ bằng <b>CUDA graph</b> và <b>batch</b>.</p>''',
-      "988 065 536 byte ÷ 284 × 10^9 byte/s ≈ 3.48 ms. 52.26 ms: lab 3 (generate, eager, batch 1). 52.26 ÷ 3.48 ≈ 15.",
-      "Số đo: lab/03_decode_speedup.py · Ch2 lab 1")
 
-slide("concept", "Mục tiêu", "Sau chương này bạn làm được 5 việc", '''
-<div class="steps" style="gap:12px">
-  <div class="step"><span class="num">1</span><span><b>Tính FLOP, byte, AI</b> của một phép nhân và một bước decode.</span></div>
-  <div class="step"><span class="num">2</span><span><b>Vẽ roofline</b> cho GPU của mình và đặt phép tính lên đó.</span></div>
-  <div class="step"><span class="num">3</span><span><b>Nhận ra overhead</b> bằng profiler và gỡ nó.</span></div>
-  <div class="step"><span class="num">4</span><span><b>Giải thích</b> vì sao batch làm throughput tăng gần miễn phí.</span></div>
-  <div class="step"><span class="num">5</span><span><b>Đo TTFT/TPOT/ITL cho đúng</b>: phân vị + điều kiện GPU.</span></div>
-</div>''', "Trùng mục 1.2 của bài giảng và checklist ở slide cuối.")
+# ---------------- 0. Mở đầu ----------------
+S.append('''<section class="slide title">
+  <div class="kicker">LLM Inference &amp; Serving Engineering · Chương 3</div>
+  <h1>Vì sao GPU mạnh mà sinh token vẫn chậm?</h1>
+  <p class="mute" style="font-size:23px;line-height:1.5;max-width:1000px">Chương này học cách nhìn một phép tính và biết ngay nó bị chặn bởi đâu: <b>tốc độ tính</b>, <b>tốc độ đọc bộ nhớ</b>, hay <b>tốc độ CPU gửi lệnh</b>. Rồi đo trên chính laptop của bạn để xác nhận, và gỡ nút thắt.</p>
+  <p class="q">❓ Lý thuyết chỉ cần 3.5 ms cho mỗi token. Đo được 52 ms. 15 lần chênh lệch đi đâu?</p>
+  <p class="mute" style="font-size:16px;margin-top:26px">Deck này đọc một mình được: mọi ý cần hiểu đều nằm trên slide. Phím → sang slide, N mở ghi chú đào sâu (không bắt buộc).</p>
+  <aside class="notes">Câu hỏi mở đầu được trả lời dần ở Phần 1–5.</aside>
+</section>''')
 
-slide("concept", "Nguyên lý", "Mỗi phép tính tốn FLOP và byte — cái nào lâu hơn quyết định", f'''
-<div class="formula">thời gian tính ≈ FLOP ÷ (FLOP/s) &nbsp;·&nbsp; thời gian đọc ≈ byte ÷ (byte/s) &nbsp;·&nbsp; AI = FLOP ÷ byte</div>
-<div class="codegrid">
-  <div><p class="lbl">X (M × 896) @ W (896 × 4864), BF16</p>
-    <p style="font-size:18px">FLOP = 2·M·K·N · byte = 2·(MK + KN + MN). M = 1 (decode batch 1): mỗi byte chỉ dùng cho <b>1 phép tính</b>.</p>
-    <div class="callout teal">NVIDIA: GEMV (M = 1) “always memory limited”.</div>
-    <p style="font-size:17px;margin-top:8px"><b>ridge point</b> = AI mà từ đó trở lên mới có thể chạm trần tính ≈ 92 ở máy này (slide sau).</p></div>
-  <div><p class="lbl">Output thật — notebook cell 1</p><pre class="out">{E(cell_out("for M in [1, 64, 4096]:"))}</pre></div>
-</div>''',
-      "FLOP = 2MNK theo NVIDIA Matrix Multiplication Background. Ridge point = 26.2 × 10^12 ÷ 284 × 10^9 ≈ 92 FLOP/byte.",
-      '<a href="https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html">NVIDIA: Matrix Multiplication</a> · notebook cell 1')
+sd(1, "Trước khi vào bài: 6 từ khóa, mỗi từ một câu", '''<div class="kw">
+  <div><b>FLOP</b><p>1 phép tính số thực: một phép nhân <i>hoặc</i> một phép cộng. TFLOPS = 10<sup>12</sup> FLOP mỗi giây.</p></div>
+  <div><b>byte & băng thông</b><p>Dữ liệu phải chở từ VRAM vào chip. <i>Băng thông</i> = chở được bao nhiêu byte mỗi giây (GB/s).</p></div>
+  <div><b>weights</b><p>Các số của model. Qwen2.5-0.5B có 494 triệu số, mỗi số 2 byte (BF16) → <i>988 MB</i>.</p></div>
+  <div><b>kernel</b><p>Một "lệnh" chạy trên GPU, ví dụ một phép nhân ma trận. GPU không tự chạy code Python: <i>CPU</i> chạy chương trình và gửi từng kernel cho GPU.</p></div>
+  <div><b>request · batch</b><p>Request: một yêu cầu của người dùng (một prompt). Batch: <i>nhóm</i> request được xử lý cùng lúc trong một bước.</p></div>
+  <div><b>eager</b><p>Cách PyTorch chạy mặc định: Python gửi từng kernel một, ngay khi tới dòng code đó.</p></div>
+</div>''', lead=f"Đọc lướt 6 từ này trước; slide nào có thuật ngữ mới sẽ giải thích ngay tại chỗ. Nhãn trên slide: {M_}= đo trên chính laptop này, {S_}= có nguồn chính thức, {E_}= tính gần đúng / suy luận.",
+   take="Mọi phép tính trên GPU tốn 2 thứ: FLOP (tính) và byte (chở dữ liệu). Chương này xoay quanh việc thứ nào chậm hơn.")
 
-slide("figure", "Nguyên lý + số đo", "Roofline: M nhỏ bám trần băng thông, M lớn chạm trần tính",
-      IMG("fig1_roofline.svg", "roofline với số đo", 500),
-      "Roofline (Williams et al.): hiệu năng ≤ min(trần tính, AI × băng thông). Trần tính 26.2 TFLOPS = 30 SM (Streaming Multiprocessor, cụm lõi tính) × 256 FMA (fused multiply-add = 2 FLOP; BF16 cộng dồn FP32) × 2 × 1.703 GHz (xung boost NVIDIA ghi — không phải giới hạn cứng: lab 1c đo 26.9 TFLOPS ở ~1 890 MHz); lab 1 đo tối đa 25.85. Trần băng thông 284 GB/s (Ch2). Ridge ≈ 92. Lab 1: M = 1–64 thời gian gần như không đổi 35–44 µs (đọc W), M = 128 đạt 19.8 TFLOPS (76% trần), từ M = 256 thời gian tỉ lệ với M.",
-      'Số đo: lab/01_matmul_roofline.py · <a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html">Williams et al.</a>')
+sd(1, "Ôn nhanh từ Chương 1–2: những gì xảy ra khi model sinh chữ", '''<div class="kw">
+  <div><b>token</b><p>Một mẩu chữ — thường là một từ hoặc một phần của từ. Model đọc và sinh chữ theo từng token.</p></div>
+  <div><b>prefill → decode</b><p><i>Prefill</i>: đọc cả prompt trong 1 lượt để ra token đầu tiên. <i>Decode</i>: sau đó sinh từng token một, mỗi token 1 lượt qua cả model.</p></div>
+  <div><b>KV cache</b><p>Kết quả trung gian (K, V) của các token đã xử lý, giữ lại để token mới không phải tính lại. Mỗi token sinh thêm → cache dài thêm 1 ô.</p></div>
+  <div><b>VRAM và chip</b><p>VRAM: bộ nhớ lớn (6 GB) của card, nằm <i>ngoài</i> chip tính. Bộ nhớ đệm trong chip (L2) chỉ 3 MiB.</p></div>
+  <div><b>BF16</b><p>Cách lưu một số thực bằng 2 byte. Chỉ ~2–3 chữ số có nghĩa, nên mọi phép tính đều có làm tròn.</p></div>
+  <div><b>CUDA</b><p>Nền tảng của NVIDIA để chạy chương trình trên GPU. PyTorch gọi CUDA bên dưới.</p></div>
+</div>''', lead="Chương này dùng lại 6 ý từ hai chương trước. Nếu ý nào lạ, xem lại Chương 1 (token, prefill, KV cache) hoặc Chương 2 (VRAM, BF16).",
+   take="Weights (988 MB) lớn hơn bộ nhớ trong chip (3 MiB) hàng trăm lần → mỗi token phải chở lại từ VRAM.",
+   src="Ch1 mục 3 · Ch2 mục 3.1–3.2")
 
-slide("steps", "Ví dụ tính tay", "Decode batch 1: AI ≈ 1 → lẽ ra 3.48 ms/token", '''
-<div class="steps">
-  <div class="step"><span class="num">1</span><span>FLOP ≈ 2 × 494 032 768 ≈ 9.9 × 10⁸ mỗi token</span></div>
-  <div class="step"><span class="num">2</span><span>Byte ≈ đọc weights 988 065 536 byte</span></div>
-  <div class="step"><span class="num">3</span><span>AI ≈ <b>1 FLOP/byte</b> — kém ridge (92) gần 100 lần → <b>memory-bound</b></span></div>
-  <div class="step"><span class="num">4</span><span>Tối thiểu ≈ 988 065 536 ÷ 284 × 10⁹ ≈ <b>3.48 ms</b>; tính chỉ ≈ 0.038 ms</span></div>
-</div>''', "Đây là giới hạn nếu GPU luôn có việc. Đo được 52 ms → còn thứ khác: overhead (slide sau).")
+# ---------------- 1. Vấn đề ----------------
+part(1, "Đọc hết weights một lần chỉ mất 3.48 ms. Vì sao một token lại mất 52 ms?")
 
-slide("concept", "Đoán trước", "Trong 1 bước decode eager, GPU thật sự bận bao nhiêu %?", '''
-<div class="grid3">
-  <div class="card"><h4>A. ~90%</h4><p>GPU gần như chạy liên tục</p></div>
-  <div class="card"><h4>B. ~50%</h4><p>một nửa thời gian chờ</p></div>
-  <div class="card"><h4>C. ~10%</h4><p>phần lớn thời gian ngồi chờ</p></div>
-</div>
-<div class="callout warn" style="margin-top:16px">Ghi đáp án ra giấy. Kết quả profiler ở slide sau.</div>''', "Đoán trước rồi đối chiếu giúp nhớ lâu.")
+sd(1, "Mỗi token, GPU phải đọc lại cả 988 MB weights: tối thiểu 3.48 ms", CALC([
+    "Qwen2.5-0.5B có <b>494 032 768</b> số, mỗi số BF16 2 byte → weights = <b>988 065 536 byte</b> ≈ 988 MB.",
+    "Sinh 1 token = 1 lượt qua cả model. Bộ nhớ trong chip chỉ 3 MiB, không giữ nổi weights → mỗi token lại đọc cả 988 MB từ VRAM.",
+    "Băng thông đo ở Chương 2: <b>284 GB/s</b> = 284 × 10<sup>9</sup> byte mỗi giây."],
+    "988 065 536 ÷ 284 × 10<sup>9</sup> ≈ <b>3.48 ms</b> mỗi token — nếu GPU chỉ phải chở dữ liệu."),
+   f'''<p>Đây là <b>giới hạn dưới</b>: không cách nào sinh 1 token nhanh hơn thời gian chở weights từ VRAM vào chip.</p>
+   <p>Phép tính thì rất ít: mỗi số weight được dùng cho 1 phép nhân + 1 phép cộng (Phần 2 sẽ đếm kỹ) → 9.9 × 10<sup>8</sup> FLOP. GPU tính được ~26 × 10<sup>12</sup> FLOP/s, nên phần <b>tính chỉ ~0.04 ms</b>.</p>
+   <p>Vậy theo lý thuyết, việc <b>chở dữ liệu</b> mới là thứ quyết định — chậm gấp gần 100 lần việc tính.</p>''',
+   take="Lý thuyết: decode 1 token ≈ 3.48 ms, và gần như toàn bộ là thời gian đọc weights.",
+   src="Số tham số: config Qwen2.5-0.5B · băng thông: Ch2 lab 1")
 
-slide("code", "Code · Notebook cell 3", "Profiler: ~1 031 kernel mỗi bước, GPU bận chỉ ~6%", f'''
-<div class="codegrid">
-  <div><p class="lbl">Đọc kết quả</p>
-    <ul style="font-size:18px"><li>Mỗi bước decode: <b>1 031 kernel</b>, trung bình <b>5.8 µs</b>/kernel</li>
-    <li>Tổng kernel 5.9 ms / bước; có profiler 1 bước ~95 ms</li>
-    <li>Cùng vòng lặp, không profiler: 68.5 ms/bước (lab 2b) → GPU bận ≈ 9% (ước tính)</li></ul>
-    <div class="callout warn" style="margin-top:10px">Giả thuyết Ch1 được xác nhận: <b>overhead-bound</b>.</div></div>
-  <div><p class="lbl">Output thật</p><pre class="out">{E(o3)}</pre></div>
-</div>''',
-      "Profiler làm chậm phía CPU, nên dùng để xem tỉ lệ và kernel nào, không lấy thời gian tuyệt đối làm benchmark. Lab 2 (10 bước): 97.76 ms/bước có profiler, kernel 5.94 ms (6.1%), 1 031 kernel. Lab 2b chạy đúng vòng lặp đó không profiler: trung vị 68.49 ms/bước → 5.94 ÷ 68.49 ≈ 9% (ước tính, giả định thời gian kernel không đổi). Trên WSL2 lần profile đầu có thể rỗng — chạy 2 lần.",
-      "Notebook cell 3 · lab/02_decode_profile.py")
+sd(1, "Nhưng đo thật được 52.26 ms — chậm hơn lý thuyết 15 lần", '''<div class="big2">
+  <div class="bignum"><small>Lý thuyết (chỉ đọc weights)</small><b>3.48 ms</b><span>988 MB ÷ 284 GB/s</span></div>
+  <div class="bignum"><small>Đo được (PyTorch eager, batch 1)</small><b class="blue">52.26 ms</b><span>lab 3, trung bình 128 token</span></div>
+</div>''', f'''<p>{M_}Cùng model, cùng laptop: mỗi token mất <b>52.26 ms</b>, tức chỉ ~19 token mỗi giây.</p>
+<p>52.26 ÷ 3.48 ≈ <b>15 lần</b>. Chỉ việc chở weights và việc tính thì không giải thích được ~48 ms còn lại.</p>
+<p>Chương 1 đã <b>đoán</b>: CPU gửi lệnh cho GPU quá chậm. Chương này sẽ <b>đo</b> để biết đoán đúng hay sai.</p>''',
+   take="Khoảng cách 3.48 ms → 52 ms là câu hỏi của cả chương.", src="lab/03_decode_speedup.py")
 
-slide("figure", "Số đo", "Timeline thật: GPU bận từng chút, phần lớn là chờ CPU",
-      IMG("fig2_decode_timeline.svg", "timeline 1 bước decode", 470),
-      "Trên: % của mỗi 1 ms mà GPU chạy kernel (độ rộng thật). Dưới: phóng to 1 ms — cam = CPU gửi 1 kernel (cudaLaunchKernel), xanh = GPU chạy kernel đó, khoảng trống = GPU chờ (vẽ xấp xỉ: vài kernel như memset không có lệnh gửi riêng). Bước này 69.6 ms, GPU bận 8.5% — file timeline 2 bước riêng. Tự xem: mở results/decode_trace.json bằng ui.perfetto.dev.",
-      "Số đo: lab 2 · results/decode_trace.json")
+sd(1, "Một phép tính có thể bị chặn bởi 1 trong 3 thứ — giống một bếp ăn", '''<div class="ana">
+  <div class="card"><h4><span class="ico">👨‍🍳</span>Đầu bếp nấu</h4><p>Nấu nhanh tới đâu thì cũng có giới hạn số món mỗi phút.</p><span class="gpu">GPU: <b>tốc độ tính</b> (FLOP/s). Bị chặn ở đây = <b>compute-bound</b>.</span></div>
+  <div class="card"><h4><span class="ico">🚚</span>Xe chở nguyên liệu</h4><p>Món cần nhiều nguyên liệu thì bếp đứng chờ xe chở từ kho.</p><span class="gpu">GPU: <b>băng thông VRAM</b> (byte/s). Bị chặn ở đây = <b>memory-bound</b>.</span></div>
+  <div class="card"><h4><span class="ico">🧾</span>Người chuyển phiếu order</h4><p>Bếp và xe đều rảnh, nhưng phiếu order đến chậm từng tờ.</p><span class="gpu">GPU: <b>CPU gửi kernel</b>. Bị chặn ở đây = <b>overhead-bound</b> (overhead = thời gian phụ, không phải tính, không phải chở).</span></div>
+</div>''', lead="So sánh đời thường để dễ hình dung (minh họa ý niệm, không phải mô hình chính xác):",
+   take="Muốn tăng tốc, trước hết phải biết đang chờ ai: đầu bếp, xe chở, hay phiếu order. Tối ưu sai chỗ thì không nhanh hơn.")
 
-slide("concept", "Khái niệm", "Trần thứ ba: overhead", '''
-<div class="grid3">
-  <div class="card"><h4>Compute</h4><p>FLOP ÷ tốc độ tính. Prefill dài, GEMM lớn.</p></div>
-  <div class="card"><h4>Memory</h4><p>byte ÷ băng thông. Decode batch nhỏ.</p></div>
-  <div class="card"><h4>Overhead</h4><p>“Everything else”: Python, framework, CPU gửi kernel. Nhiều kernel nhỏ → GPU chờ.</p></div>
-</div>
-<div class="callout teal" style="margin-top:14px">Dấu hiệu overhead-bound: tăng batch mà thời gian gần như không đổi (Horace He). Nhưng memory-bound cũng phẳng (lab 1, M = 1–64) → cần profiler để tách.</div>''',
-      "Horace He chia thời gian thành Compute / Memory / Overhead; overhead gồm cả “time spent launching CUDA kernels (but not executing them)”. Lab 1: với kernel lớn (≥ 35 µs) Python loop ≈ CUDA graph — overhead chỉ lộ ra khi kernel nhỏ và nhiều.",
-      '<a href="https://horace.io/brrr_intro.html">Horace He — Go Brrrr</a>')
+# ---------------- 2. FLOP, byte, AI ----------------
+part(2, "Làm sao biết một phép tính cần nhiều tính hay nhiều chở dữ liệu?")
 
-slide("figure", "Giải pháp", "CUDA graph: chụp chuỗi kernel 1 lần, phát lại bằng 1 lệnh",
-      IMG("fig6_cuda_graph.svg", "eager vs CUDA graph", 470),
-      "PyTorch: CUDA graph bỏ qua overhead Python/C++/driver bằng một lần cudaGraphLaunch; cần shape và địa chỉ bộ nhớ cố định. KV cache động dài thêm mỗi bước → không chụp được → dùng static cache. Transformers: generate(..., cache_implementation=\"static\") tự torch.compile phần decode (mode reduce-overhead dùng CUDA graph).",
-      '<a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">PyTorch: CUDA Graphs</a> · <a href="https://huggingface.co/docs/transformers/kv_cache">HF: static cache</a>')
+sd(2, "Đếm thử một phép nhân thật trong model: 8.7 triệu FLOP cho 8.7 triệu byte", CALC([
+    "Một phép nhân trong khối MLP của mỗi layer: <code>X (1 × 896) @ W (896 × 4 864)</code> (<code>@</code> = nhân ma trận; 896, 4 864 lấy từ config).",
+    "Mỗi số kết quả = 896 phép nhân + 896 phép cộng. Có 4 864 số kết quả → FLOP = 2 × 1 × 896 × 4 864 = <b>8 716 288</b>.",
+    "Byte phải chở (BF16 = 2 byte): đọc X (896 số) + đọc W (896 × 4 864 số) + ghi kết quả (4 864 số) → 2 × 4 363 904 = <b>8 727 808</b>."],
+    "Gần như <b>1 FLOP cho mỗi byte</b> chở vào."),
+   f'''<p>{S_}Tổng quát: nhân ma trận (M × K) với (K × N) — M là số token, K và N là kích thước W — thì FLOP = 2·M·K·N, byte = 2·(M·K + K·N + M·N) ở BF16.</p>
+<p>Khi M = 1 (decode, 1 token), gần như toàn bộ byte là ma trận W. Mỗi số trong W được chở vào chỉ để dùng <b>đúng 1 lần</b>.</p>
+<p>Giống xe chở cả một bao gạo tới chỉ để nấu một bát cơm.</p>''',
+   take="Với 1 token, phép nhân ma trận gần như chỉ là chở dữ liệu.",
+   src='<a href="https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html">NVIDIA: Matrix Multiplication Background</a> · notebook cell 1')
 
-slide("code", "Code · Notebook cell 4", "Static cache + torch.compile: nhanh ≈ 9–11 lần", f'''
-<div class="codegrid">
-  <div><p class="lbl">Code chính</p><pre>{code('model.generate(ids, max_new_tokens=n,' + chr(10) + '    cache_implementation="static")   # tự compile')}</pre>
-    <p class="lbl" style="margin-top:12px">Nhận xét</p><p style="font-size:18px">Lần chạy đầu phải biên dịch (vài chục giây). Lab 3: 52.26 → <b>5.83 ms/token</b>; MBU ≈ 60%.</p></div>
-  <div><p class="lbl">Output thật</p><pre class="out">{E(o4)}</pre></div>
-</div>''',
-      "Lab 3: eager 52.26 ms, compile 5.83 ms (≈ 9.0×). Notebook lần này: eager cao hơn (dao động giữa các lần chạy). Suy luận (so sánh thô): 5.83 ms cùng cỡ tổng thời gian kernel của 1 bước eager (5.94 ms, lab 2) → CUDA graph xóa phần lớn thời gian GPU chờ. Nhưng lab 2 dùng vòng lặp tự viết, KV ~512 token; lab 3 dùng generate() 32–160 token; compile còn gộp kernel (fusion). Phần còn cách 3.48 ms có thể nằm ở chính các kernel — cần profile bản compile. MBU = 989.3 MB ÷ 5.83 ms ≈ 169.7 GB/s ≈ 60% của 284.",
-      "Notebook cell 4 · lab/03_decode_speedup.py")
+sd(2, "Arithmetic intensity = FLOP ÷ byte: con số cho biết phép tính “nặng tính” hay “nặng chở”", AI_TABLE,
+   NEW(("Arithmetic intensity (AI)", "số phép tính làm được cho mỗi byte chở vào. AI lớn = nặng tính; AI nhỏ = nặng chở.")) + f'''
+<p><span class="tag s">tính bằng công thức</span>Cùng ma trận W, chỉ đổi M (số token xử lý cùng lúc). M = 1 là decode 1 token; M = 4 096 giống prefill một prompt dài.</p>
+<p>W chở <b>1 lần</b> nhưng dùng cho M token → M càng lớn, mỗi byte càng được dùng nhiều lần.</p>''',
+   take="AI tăng gần theo số token xử lý cùng lúc. Đây là chìa khóa của batching ở Phần 6.",
+   src="Output thật của notebook cell 1, trình bày thành bảng · lab/01_matmul_roofline.py")
 
-slide("figure", "Kết quả", "52.3 → 5.8 ms/token, còn cách giới hạn băng thông 1.7×",
-      IMG("fig3_tpot.svg", "TPOT các cấu hình", 400),
-      "Giới hạn băng thông: 988 MB weights + 1.2 MB KV, chia 284 GB/s (đo) = 3.48 ms hoặc 336 GB/s (lý thuyết) = 2.94 ms.",
-      "Số đo: lab 3")
+# ---------------- 3. Roofline ----------------
+part(3, "AI bao nhiêu thì GPU bị chặn bởi băng thông, bao nhiêu thì bị chặn bởi tốc độ tính?")
 
-slide("concept", "Cảnh báo", "Compile không đổi output… trừ khi 2 token hòa điểm", '''
-<div class="grid3">
-  <div class="card"><h4>Logits lệch nhỏ</h4><p>Kernel khác → làm tròn BF16 khác. Lệch tới 0.35–0.41 giữa 2 cách.</p></div>
-  <div class="card"><h4>Thường cùng token</h4><p>Prompt 1: 64/64 token greedy giống nhau.</p></div>
-  <div class="card"><h4>Hòa điểm → rẽ hướng</h4><p>Prompt 3, bước 34: 2 token đều 12.9375 → “ như” vs “ nhé” → chỉ 34/64 giống.</p></div>
-</div>
-<div class="callout warn" style="margin-top:14px">Test “tối ưu không đổi kết quả”: so logits/xác suất gần đúng, đừng đòi chuỗi giống hệt.</div>''',
-      "Lab 3b: 3 prompt, mỗi prompt sinh 64 token greedy bằng eager và static + compile, so logits từng bước (chỉ ô hữu hạn). Prompt 2 (đệm token rác): hòa điểm 9.9375 ở bước 11 → 41/64.",
-      "Số đo: lab/03b_divergence.py")
+sd(3, "GPU của bạn có 2 trần: chở 284 GB/s và tính 26.2 TFLOPS", CALC([
+    f"{M_}<b>Trần băng thông</b> = 284 GB/s (đo ở Chương 2; thông số NVIDIA cho phép tối đa 336 GB/s, đo thật luôn thấp hơn).",
+    f"{E_}<b>Trần tính BF16</b> = 30 SM × 256 FMA/chu kỳ × 2 FLOP × 1.703 GHz ≈ <b>26.2 TFLOPS</b>.",
+    "Mỗi giây chở được 284 tỉ byte → làm được tối đa AI × 284 tỉ FLOP. Con số này chạm trần tính khi AI = 26.2 × 10<sup>12</sup> ÷ 284 × 10<sup>9</sup> ≈ <b>92</b>."],
+    "Ridge point ≈ <b>92 FLOP/byte</b>: AI phải ≥ 92 thì mới có thể dùng hết sức tính."),
+   NEW(("SM", "Streaming Multiprocessor — một cụm lõi tính; RTX 3060 Laptop có 30 SM."),
+       ("FMA", "fused multiply-add: a·b + c trong 1 lệnh = 2 FLOP.")) + '''
+<p>Nếu AI &lt; 92: xe chở không kịp → <b>memory-bound</b>. Nếu AI &gt; 92: bếp bận → <b>compute-bound</b>.</p>
+<p>26.2 là trần ở xung nhịp chuẩn 1.703 GHz (1.7 tỉ chu kỳ mỗi giây). Khi GPU tự tăng xung, trần nhích lên theo (lab 1c đo 26.9 TFLOPS).</p>''',
+   take="Ridge point ≈ 92: dưới 92 là bị chặn bởi băng thông, trên 92 là bị chặn bởi tốc độ tính.",
+   src='<a href="https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf">GA102 whitepaper</a> · Ch2 lab 1 · lab 1c')
 
-slide("figure", "Kết quả", "Batch: mỗi bước gần như không chậm, throughput tăng gần tỉ lệ",
-      IMG("fig4_batch.svg", "batch decode", 440),
-      "Lab 4: eager 50–55 ms/bước ở batch 1–32 (62 ở 64) → 19.2 → 1 027 token/s. Compile 5.77 → 13.21 ms → 173 → 4 844 token/s. Suy ra: AI ≈ batch (weights đọc 1 lần cho cả batch) nên còn memory/overhead-bound tới khá xa. Pope et al.: ở batch nhỏ thời gian đọc weights chiếm chủ đạo. Vì sao compile batch 64 chậm hơn roofline 3.6×: chưa rõ, cần profile.",
-      'Số đo: lab/04_batch_decode.py · <a href="https://arxiv.org/abs/2211.05102">Pope et al. 2022</a>')
+sd(3, "Roofline vẽ cả 2 trần lên một hình: phép tính không thể nằm trên mái", IMG("fig1_roofline.svg", "roofline với số đo", 480),
+   READ("Trục ngang: AI; trục dọc: TFLOPS. <b>Thang log</b> — mỗi vạch gấp 10 lần.",
+        "<b>Đường nghiêng</b>: trần băng thông = AI × 284 GB/s.",
+        "<b>Đường ngang</b>: trần tính 26.2 TFLOPS.",
+        "<b>Chấm</b>: phép nhân đo ở lab 1. M ≤ 64 nằm sát <i>dưới</i> đường nghiêng, M ≥ 256 sát dưới đường ngang.") + f'''
+<p>{S_}Hiệu năng (TFLOPS = FLOP ÷ thời gian đo) ≤ min(trần tính, AI × băng thông).</p>''',
+   take="Biết AI của phép tính → nhìn roofline là biết nó bị chặn bởi gì, trước khi đo.",
+   cols="fig", src='<a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html">Williams, Waterman, Patterson</a> · lab/01_matmul_roofline.py')
 
-slide("concept", "Đo đúng", "TTFT / TPOT / ITL: hỏi định nghĩa, báo phân vị, ghi điều kiện", '''
-<table><tr><th>Công cụ</th><th>Định nghĩa</th></tr>
-<tr><td>NVIDIA NIM</td><td>TTFT gồm cả xếp hàng + mạng; ITL “also known as TPOT”</td></tr>
-<tr><td>vLLM</td><td>“Metric terminology is not standardized”; TPOT ≠ ITL; mặc định báo p99</td></tr>
-<tr><td>Khóa học này</td><td>TTFT tới token đầu; ITL giữa 2 token; TPOT = trung bình ITL của 1 request</td></tr></table>
-<div class="callout teal" style="margin-top:12px">Luôn kèm: số mẫu, phân vị (p50/p90/p99), xung nhịp + công suất GPU lúc đo.</div>''',
-      "Nguồn: NIM metrics, vLLM benchmark docs, vllm bench serve (--metric-percentiles mặc định 99).",
-      '<a href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NIM</a> · <a href="https://docs.vllm.ai/en/latest/benchmarking/cli/">vLLM</a>')
+sd(3, "Đo xác nhận: M = 1 → 64, thời gian gần như không đổi — GPU vẫn chỉ chờ chở W", '''<pre class="out">    M | AI (FLOP/byte) | thời gian (µs) | TFLOPS
+    1 |           1.00 |          35.31 |   0.25
+   64 |          59.01 |          43.89 |  12.71
+  128 |         109.48 |          56.28 |  19.82
+  256 |         191.28 |         101.59 |  21.97
+ 4096 |         638.65 |        1380.96 |  25.85</pre>''', f'''<p>{M_}Tăng M lên 64 lần (1 → 64) mà thời gian chỉ tăng 35 → 44 µs: GPU vẫn đang chờ chở 8.7 MB của W, phép tính thêm vào gần như "miễn phí".</p>
+<p>Từ M = 256, thời gian tăng tỉ lệ với M: đã chạm trần tính. M = 4 096 đạt <b>25.85 TFLOPS</b> — sát trần 26.2.</p>
+<p>Đây chính là hai đoạn của hình roofline ở slide trước.</p>''',
+   take="Bên trái ridge, thêm phép tính không tốn thêm thời gian. Bên phải, thời gian tăng theo phép tính.",
+   src="lab/01_matmul_roofline.py — đo bằng CUDA graph (Phần 5) để bỏ thời gian chờ CPU, chỉ đo kernel; lấy lần nhanh nhất trong 5")
 
-slide("figure", "Kết quả", "ITL p50 49.5 ms nhưng p99 129 ms; GPU chạy ở ~800 MHz",
-      IMG("fig5_ttft_tpot.svg", "TTFT và ITL", 400),
-      "Lab 5: 24 request, prompt 64–2 048, 64 token, eager. TTFT p50 134.6 ms. ITL 1 512 mẫu: p50 49.5, p99 129.1. Với 24 request, p99 của TTFT gần như là max → chưa đáng tin. Xung nhịp SM trung vị 802 MHz (412–1 717), công suất trung vị 26.5 W — suy luận: GPU chờ CPU nên tự hạ xung. Máy này báo giới hạn công suất 115 W (đo 115 W khi nhân ma trận lớn, lab 1b) — nên không phải bị khóa xung.",
-      "Số đo: lab/05_ttft_tpot.py")
+sd(3, "Tự kiểm tra: decode 1 token nằm ở đâu trên roofline?", '''<div class="qa"><b>Câu hỏi.</b> Một bước decode đọc 988 MB weights và làm ~9.9 × 10<sup>8</sup> FLOP. AI ≈ ? Nằm bên trái hay phải ridge (92)? Thời gian tối thiểu ≈ ? <span class="hint">(nghĩ xong rồi bấm)</span>
+  <div class="a">AI ≈ 9.9 × 10<sup>8</sup> ÷ 9.9 × 10<sup>8</sup> ≈ <b>1</b> — cách ridge ~92 lần, bên trái → <b>memory-bound</b>. Thời gian tối thiểu = thời gian chở weights ≈ <b>3.48 ms</b>.</div></div>''',
+   '''<p>Tự nhớ lại trước khi xem đáp án giúp nhớ lâu hơn đọc lại (retrieval practice).</p>
+<p>Câu hỏi tiếp theo của chương: nếu decode bị chặn bởi băng thông thì lẽ ra mất ~3.5 ms. Vậy <b>48 ms còn lại</b> nằm ở đâu?</p>''',
+   take="Theo roofline, decode batch 1 là memory-bound, ~3.5 ms. Đo được 52 ms → còn một trần khác.")
 
-slide("concept", "Ứng dụng", "Serving engine gỡ từng trần thế nào?", '''
-<div class="grid3">
-  <div class="card"><h4>Overhead</h4><p>vLLM chụp CUDA graph mặc định (<code>enforce_eager</code> tắt); llama.cpp viết bằng C/C++ (Ch8).</p></div>
-  <div class="card"><h4>Băng thông</h4><p>Batching nhiều request; giảm byte bằng quantization (Ch4).</p></div>
-  <div class="card"><h4>Tính toán</h4><p>Kernel attention tốt (FlashAttention, Ch5); chia prefill thành đoạn (Ch7).</p></div>
-</div>''', "CUDA graph tốn thêm bộ nhớ (vLLM: conserving memory) — đánh đổi tốc độ lấy VRAM.",
-      '<a href="https://docs.vllm.ai/en/latest/configuration/conserving_memory.html">vLLM: conserving memory</a>')
+# ---------------- 4. Overhead ----------------
+part(4, "Roofline giả định GPU luôn có việc. Nếu GPU ngồi chờ CPU thì sao?")
 
-slide("myth", "Ôn tập", "5 hiểu sai hay gặp", '''
-<table class="myth">
-  <tr><th style="width:46%">❌ Hiểu sai</th><th>✅ Thực tế</th></tr>
-  <tr><td>Decode chậm vì GPU yếu</td><td>Eager batch 1: GPU bận ~6–9%; nút cổ chai là CPU gửi lệnh</td></tr>
-  <tr><td>Memory-bound thì mua GPU nhiều TFLOPS</td><td>Cần băng thông hoặc giảm byte; TFLOPS không giúp</td></tr>
-  <tr><td>Tăng batch thì mỗi request chậm tương ứng</td><td>Eager: 52 ms ở batch 1, 51 ms ở batch 32; compile: 5.8 → 13.2 ms ở batch 64</td></tr>
-  <tr><td>torch.compile luôn cho output y hệt</td><td>Logits lệch nhỏ; greedy rẽ hướng ở chỗ hòa điểm</td></tr>
-  <tr><td>Báo trung bình là đủ</td><td>Báo phân vị + số mẫu; ITL p99 ≈ 2.6 × p50</td></tr>
-</table>''', "Mỗi dòng ứng với lab 2, mục 3.1, lab 4, lab 3b, lab 5.")
+sd(4, "Đoán trước: khi decode eager, GPU thật sự bận bao nhiêu % thời gian?", '''<div class="grid3">
+  <div class="card"><h4>A. ~90%</h4><p>GPU gần như chạy liên tục.</p></div>
+  <div class="card"><h4>B. ~50%</h4><p>Một nửa thời gian chờ.</p></div>
+  <div class="card"><h4>C. ~10%</h4><p>Phần lớn thời gian ngồi chờ.</p></div></div>''',
+   '<p>Chọn một đáp án trước khi sang slide sau. Đoán sai cũng tốt: bất ngờ khi thấy kết quả giúp nhớ hơn (prediction).</p>',
+   take="Đáp án đo bằng profiler ở slide sau.")
 
-slide("check", "Tự kiểm tra", "3 câu hỏi — trả lời trong đầu rồi bấm để xem đáp án", '''
-<div class="qa"><b>1.</b> Prefill 2 048 token: compute-bound hay memory-bound? <span class="hint">(bấm)</span>
-  <div class="a">Như phép nhân M = 2 048: AI ≈ 552 ≫ ridge 92 → compute-bound. TTFT tăng theo độ dài prompt (số đo nhiễu).</div></div>
+sd(4, "Profiler cho thấy: GPU chỉ chạy kernel ~9% thời gian, còn lại ngồi chờ", f'''<div class="big2">
+  <div class="bignum"><small>Số kernel mỗi bước decode</small><b>1 031</b><span>trung bình mỗi kernel chỉ 5.8 µs</span></div>
+  <div class="bignum"><small>GPU thật sự chạy kernel</small><b class="blue">5.94 ms</b><span>trong một bước dài 68.5 ms</span></div></div>
+<pre class="out">{E(o3)}</pre>''', NEW(("profiler", "công cụ ghi lại mỗi kernel GPU chạy lúc nào và bao lâu (ở đây: torch.profiler).")) + f'''
+<p>{M_}Lab này dùng prompt dài hơn (~512 token) nên 1 bước dài <b>68.5 ms</b> (khác 52.26 ms ở Phần 1). Bật profiler thì chậm thêm (95 ms) → tính % theo bản không profiler: 5.94 ÷ 68.5 ≈ <b>9%</b> ({E_}giả định kernel không đổi).</p>
+<p>Đáp án là <b>C</b>: GPU rảnh ~90%. Slide sau cho thấy nó chờ ai.</p>''',
+   take="GPU chạy kernel chỉ ~6% (có profiler) đến ~9% (không profiler) thời gian của một bước decode eager.",
+   src="notebook cell 3 · lab/02_decode_profile.py · lab/02b_step_noprof.py")
+
+sd(4, "Nhìn tận mắt: các kernel nhỏ xíu, xen giữa là những khoảng GPU chờ", IMG("fig2_decode_timeline.svg", "timeline 1 bước decode", 430),
+   READ("<b>Hình trên</b>: mỗi cột = 1 ms của bước decode; chiều cao = % thời gian của ms đó mà GPU đang chạy kernel.",
+        "Hầu hết cột thấp dưới 25% → GPU rảnh phần lớn mỗi ms.",
+        "<b>Hình dưới</b>: phóng to 1 ms (trục µs). <b>Cam</b> = CPU đang gửi 1 kernel, <b>xanh</b> = GPU chạy kernel đó (vài µs), <b>khoảng trống</b> = GPU chờ.") + '''
+<p>Mỗi kernel chạy vài µs, nhưng CPU (Python → PyTorch → driver, tức phần mềm điều khiển GPU) cần lâu hơn thế để gửi kernel tiếp theo. Giả thuyết Chương 1 đúng: GPU chờ CPU gửi lệnh.</p>''',
+   take="Overhead lộ ra khi kernel nhỏ và nhiều: 1 031 kernel × vài µs, mỗi cái phải chờ CPU gửi.",
+   cols="fig", src="lab 2 · results/decode_trace.json (mở bằng ui.perfetto.dev)")
+
+sd(4, "Overhead là trần thứ ba: mọi thứ ngoài tính và chở dữ liệu", '''<div class="grid3">
+  <div class="card"><h4>Compute</h4><p>FLOP ÷ tốc độ tính. Ví dụ: prefill prompt dài.</p></div>
+  <div class="card"><h4>Memory</h4><p>byte ÷ băng thông. Ví dụ: decode batch nhỏ, khi đã gỡ hết overhead.</p></div>
+  <div class="card"><h4>Overhead</h4><p>Python, framework, CPU gửi từng kernel. Ví dụ: decode eager.</p></div></div>''',
+   f'''<p>{S_}Horace He chia thời gian chạy thành 3 phần như trên; overhead gồm cả “thời gian <i>gửi</i> kernel CUDA, không phải thời gian <i>chạy</i> chúng”.</p>
+<p>Cẩn thận: cả memory-bound lẫn overhead-bound đều có dấu hiệu "tăng batch mà thời gian không đổi". Muốn tách hai trường hợp, phải dùng profiler.</p>''',
+   take="Thứ tự chẩn đoán: profiler xem GPU bận bao nhiêu % → nếu thấp, đó là overhead; nếu cao, xem roofline.",
+   src='<a href="https://horace.io/brrr_intro.html">Horace He — Making Deep Learning Go Brrrr</a>')
+
+# ---------------- 5. CUDA graph ----------------
+part(5, "Nếu vấn đề là CPU gửi 1 031 lệnh mỗi bước, có cách nào gửi một lần cho cả bước không?")
+
+sd(5, "CUDA graph: ghi lại cả chuỗi kernel một lần, sau đó phát lại bằng 1 lệnh", IMG("fig6_cuda_graph.svg", "eager vs CUDA graph", 410),
+   READ("<b>Trên (eager)</b>: CPU gửi từng kernel (ô cam); giữa các kernel GPU chờ.",
+        "<b>Dưới (CUDA graph)</b>: CPU gửi 1 lệnh; GPU chạy liền cả chuỗi.") + f'''
+<p>{S_}Điều kiện: mỗi lần phát lại dùng <b>cùng shape và cùng địa chỉ bộ nhớ</b> (PyTorch docs). KV cache thường dài thêm 1 ô mỗi bước → phải dùng <b>static cache</b>: giữ sẵn chỗ cho độ dài tối đa, kích thước không đổi.</p>''',
+   take="CUDA graph biến 1 031 lần gửi lệnh thành 1 lần — đổi lại phải cố định shape.",
+   cols="fig", src='<a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">PyTorch: CUDA Graphs</a> · <a href="https://huggingface.co/docs/transformers/kv_cache">HF: KV cache</a>')
+
+sd(5, "Static cache + torch.compile (bên trong có CUDA graph): decode nhanh ≈ 9 lần", IMG("fig3_tpot.svg", "thời gian mỗi token của các cấu hình", 330) + f'<pre>{code(chr(10).join(["model.generate(ids, max_new_tokens=n,", "    cache_implementation=\"static\")  # + tự compile"]))}</pre>',
+   READ("Mỗi thanh = thời gian sinh 1 token (ms), ngắn hơn là tốt hơn.",
+        "Cam: eager (mặc định). Xanh: static cache + torch.compile. Xám: giới hạn băng thông.") + f'''
+<p>{M_}52.26 → <b>5.83 ms/token</b>. Thư viện Transformers tự gọi <b>torch.compile</b> (bộ dịch của PyTorch): gộp kernel nhỏ + dùng CUDA graph. Lab không tách riêng hai phần này.</p>
+<p>Vẫn chậm hơn giới hạn 3.48 ms <b>1.7 lần</b> (~60% băng thông).</p>''',
+   take="Gỡ overhead đưa decode từ 19 lên 171 token/s. Muốn nhanh hơn nữa phải tối ưu chính các kernel (Ch5).",
+   src="notebook cell 4 · lab/03_decode_speedup.py")
+
+sd(5, "Lưu ý: bản compile đôi khi sinh chữ khác — khi 2 token hòa điểm", '''<div class="grid3">
+  <div class="card"><h4>Logits lệch nhỏ</h4><p>Kernel khác → làm tròn BF16 khác. Điểm của token đầu bảng cỡ 10–13; hai cách lệch nhau tới 0.35–0.41.</p></div>
+  <div class="card"><h4>Thường không sao</h4><p>Prompt 1: cả 64 token greedy giống hệt nhau.</p></div>
+  <div class="card"><h4>Hòa điểm → rẽ hướng</h4><p>Prompt 3: 34 token đầu giống nhau; ở token kế tiếp hai ứng viên cùng 12.9375 → “ như” vs “ nhé”.</p></div></div>''',
+   NEW(("logits", "điểm số model cho mỗi token có thể đi tiếp; greedy chọn token điểm cao nhất.")) + f'''
+<p>{M_}Không phải compile làm sai model: hai cách tính cho ra số hơi khác nhau ở chữ số cuối. Khi hai token bằng điểm, một chút lệch cũng đổi lựa chọn.</p>''',
+   take="Khi kiểm tra “tối ưu không đổi kết quả”, so logits gần đúng; đừng đòi chuỗi chữ giống hệt.",
+   src="lab/03b_divergence.py")
+
+# ---------------- 6. Batching ----------------
+part(6, "Một lần chở weights phục vụ 1 request. Phục vụ 64 request cùng lúc thì tốn thêm bao nhiêu?")
+
+sd(6, "Batching: chở weights 1 lần, dùng cho cả b request → AI tăng gần b lần", CALC([
+    "Batch 1: chở 988 MB weights, làm ~2 × 494 triệu FLOP → AI ≈ 1.",
+    "Batch b: vẫn chở 988 MB weights (một lần), nhưng làm b lần số FLOP → AI ≈ b.",
+    "Nhưng mỗi request còn phải đọc KV cache của chính nó — phần này tăng theo b."],
+    "Nếu chỉ tính weights: b &lt; 92 thì mỗi bước gần như không chậm thêm. Thực tế vẫn chậm dần vì KV cache và kernel chưa đạt trần."),
+   f'''<p>{E_}Đây là suy ra từ Phần 2 (không phải trích dẫn): giống phép nhân với M = b ở lab 1.</p>
+<p>Giống xe chở một chuyến nguyên liệu cho 64 suất ăn thay vì 1 suất: chi phí chuyến xe gần như không đổi.</p>''',
+   take="Ở batch nhỏ, GPU dư sức — thêm request rất rẻ. Vì vậy serving engine (phần mềm phục vụ model cho nhiều người dùng) luôn gom batch.",
+   src='<a href="https://arxiv.org/abs/2211.05102">Pope et al. 2022</a>')
+
+sd(6, "Đo thật: batch 64 cho 4 844 token/s, gấp 28 lần batch 1 cùng cấu hình", IMG("fig4_batch.svg", "batch decode", 420),
+   READ("<b>Trái</b>: thời gian mỗi bước (ms) theo batch. <b>Phải</b>: tổng token/s của cả batch (thang log).",
+        "Trục ngang: batch 1, 2, 4 … 64 (mỗi vạch gấp đôi).") + f'''
+<p>{M_}<b>Eager</b>: mỗi bước 52 → 62 ms từ batch 1 tới 64 — gần phẳng vì vẫn kẹt overhead. Throughput (tổng token/s) 19 → 1 027.</p>
+<p>{M_}<b>Static + compile</b>: 5.8 → 13.2 ms (chậm thêm 2.3 lần) nhưng phục vụ 64 người → token/s 173 → <b>4 844</b>.</p>''',
+   take="Cái giá của batch: KV cache tăng theo số request (Ch2), và phải xếp lịch request khéo (Ch7).",
+   cols="fig", src="lab/04_batch_decode.py")
+
+# ---------------- 7. Đo cho đúng ----------------
+part(7, "Người dùng cảm nhận tốc độ thế nào, và đo sao cho không tự lừa mình?")
+
+sd(7, "Ba con số người dùng cảm nhận: TTFT, ITL, TPOT", '''<div class="card" style="padding:16px 18px">
+  <p class="lbl">Một request, theo thời gian →</p>
+  <div style="display:flex;align-items:center;gap:6px;margin:10px 0 6px;font:14px var(--mono)">
+    <span style="flex:3.2;background:#1e3a8a;border-radius:6px;padding:8px;text-align:center">gửi prompt → prefill</span>
+    <span style="background:#19A88A;border-radius:6px;padding:8px 10px">tok 1</span><span style="flex:.6"></span>
+    <span style="background:#19A88A;border-radius:6px;padding:8px 10px">tok 2</span><span style="flex:.6"></span>
+    <span style="background:#19A88A;border-radius:6px;padding:8px 10px">tok 3</span><span style="flex:.6"></span><span style="color:var(--mute)">…</span></div>
+  <div style="display:flex;gap:6px;font-size:15px;color:var(--blue-ink)"><span style="flex:3.6;border-top:2px solid #3478F6;padding-top:4px">TTFT: tới token đầu tiên</span><span style="flex:1.4;border-top:2px solid #19A88A;padding-top:4px;color:var(--teal-ink)">ITL: giữa 2 token</span><span style="flex:1"></span></div></div>''',
+   NEW(("TTFT", "time to first token — từ lúc gửi request tới khi thấy chữ đầu tiên; do prefill quyết định."),
+       ("ITL", "inter-token latency — khoảng giữa 2 token liên tiếp. <b>TPOT</b> = trung bình ITL của 1 request. Cả hai do decode quyết định.")) + f'''
+<p>{S_}Mỗi công cụ định nghĩa hơi khác: NIM (dịch vụ chạy model của NVIDIA) coi ITL “cũng là TPOT”; vLLM tách riêng hai số. Khi đọc số của người khác, hỏi định nghĩa trước.</p>''',
+   take="TTFT = chờ bao lâu mới thấy chữ. ITL = chữ chạy ra đều hay khựng.",
+   src='<a href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NIM metrics</a> · <a href="https://docs.vllm.ai/en/latest/benchmarking/cli/">vLLM</a>')
+
+sd(7, "Báo phân vị, không chỉ trung bình: ITL thường 50 ms nhưng có lúc 129 ms", IMG("fig5_ttft_tpot.svg", "TTFT và ITL", 420),
+   READ("<b>Trái</b>: mỗi chấm = 1 request; prompt dài → TTFT lớn.",
+        "<b>Phải</b>: 1 512 khoảng ITL; vạch p50, p99.") +
+   NEW(("p50 / p99", "50% / 99% số mẫu nhỏ hơn giá trị này. p99 cho biết những lúc chậm nhất mà người dùng gặp.")) + f'''
+<p>{M_}ITL p50 = <b>49.5 ms</b>, p99 = <b>129 ms</b>: lúc “khựng” gấp 2.6 lần bình thường. TTFT chỉ có 24 mẫu → p99 chưa đáng tin.</p>''',
+   take="Luôn ghi: số mẫu, p50/p90/p99, và điều kiện máy lúc đo.", cols="fig", src="lab/05_ttft_tpot.py")
+
+sd(7, "Ghi cả điều kiện phần cứng: lúc decode eager, GPU chỉ chạy ~800 MHz", '''<div class="big2">
+  <div class="bignum"><small>Xung nhịp trung vị (= p50) khi decode eager</small><b>802 MHz</b><span>dao động 412–1 717 MHz</span></div>
+  <div class="bignum"><small>Khi nhân ma trận lớn liên tục</small><b class="blue">~1 725 MHz</b><span>công suất 115 W (lab 1b)</span></div></div>''',
+   f'''<p>{M_}Cùng GPU, xung nhịp chênh hơn 2 lần tùy việc đang chạy.</p>
+<p>{E_}Suy luận: GPU rảnh ~90% thời gian khi decode eager, nên tự hạ xung để tiết kiệm điện — thêm một hệ quả của overhead.</p>
+<p>Vì vậy một con số benchmark không kèm xung nhịp, công suất, phiên bản phần mềm thì khó so sánh với máy khác.</p>''',
+   take="Benchmark = con số + điều kiện đo. Thiếu điều kiện thì con số không lặp lại được.",
+   src="lab/05_ttft_tpot.py (nvidia-smi mỗi lần đo) · lab/01b_matmul_clock.py")
+
+# ---------------- 8. Tổng kết ----------------
+part(8, "Ghép lại: nhìn một phép tính, biết nó bị chặn ở đâu và gỡ bằng gì.")
+
+sd(8, "Serving engine thật gỡ cả 3 trần — đó là nội dung các chương tới", '''<div class="grid3">
+  <div class="card"><h4>Overhead</h4><p><b>vLLM</b> (serving engine phổ biến) dùng CUDA graph cho decode theo mặc định. <b>llama.cpp</b> viết bằng C/C++ nên không có chi phí Python (Ch8).</p></div>
+  <div class="card"><h4>Băng thông</h4><p>Gom batch nhiều request; quantization lưu weights ít bit hơn → chở ít byte hơn mỗi token (Ch4).</p></div>
+  <div class="card"><h4>Tính toán</h4><p>Kernel <b>attention</b> (phần so token mới với các token cũ) tốt hơn, ví dụ FlashAttention, làm prefill dài nhanh hơn (Ch5).</p></div></div>''',
+   f'''<p>{S_}CUDA graph tốn thêm VRAM vì phải giữ sẵn bộ nhớ cố định cho mỗi graph — vLLM ghi rõ đánh đổi này.</p>
+<p>Từ giờ, mỗi kỹ thuật tối ưu mới đều có thể hỏi: nó gỡ trần nào trong 3 trần?</p>''',
+   take="Mỗi tối ưu trong khóa học đều nhắm vào một trong ba trần: tính, chở dữ liệu, hoặc gửi lệnh.",
+   src='<a href="https://docs.vllm.ai/en/latest/configuration/conserving_memory.html">vLLM: conserving memory</a>')
+
+sd(8, "5 hiểu sai hay gặp — và số đo trả lời", '''<table class="myth">
+  <tr><th style="width:44%">❌ Hiểu sai</th><th>✅ Chương này cho thấy</th></tr>
+  <tr><td>Decode chậm vì GPU yếu</td><td>GPU chỉ bận ~6–9% ở eager batch 1; nút thắt là CPU gửi lệnh (lab 2).</td></tr>
+  <tr><td>Memory-bound thì mua GPU nhiều TFLOPS</td><td>Theo roofline: cần băng thông lớn hơn hoặc chở ít byte hơn; thêm TFLOPS không giúp.</td></tr>
+  <tr><td>Thêm request thì mỗi request chậm tương ứng</td><td>Eager: 52 ms ở batch 1, 51 ms ở batch 32 (lab 4).</td></tr>
+  <tr><td>torch.compile luôn cho output y hệt</td><td>Logits lệch nhỏ; greedy rẽ hướng ở chỗ hòa điểm (lab 3b).</td></tr>
+  <tr><td>Báo trung bình là đủ</td><td>ITL p99 ≈ 2.6 × p50 (lab 5).</td></tr></table>''', take="Mỗi lần nghi ngờ, quay lại câu hỏi: số đo nói gì?")
+
+sd(8, "Tự kiểm tra: 3 câu — nghĩ ra câu trả lời rồi mới bấm", '''<div class="qa"><b>1.</b> Prefill 2 048 token cùng lúc: compute-bound hay memory-bound? <span class="hint">(bấm)</span>
+  <div class="a">Như phép nhân M = 2 048 ở lab 1: AI ≈ 552 ≫ ridge 92 → compute-bound. Thời gian ∝ FLOP, mà FLOP ∝ số token → TTFT tăng theo độ dài prompt.</div></div>
 <div class="qa"><b>2.</b> Vì sao CUDA graph cần static cache? <span class="hint">(bấm)</span>
-  <div class="a">Graph phát lại đúng shape và địa chỉ đã chụp; KV cache động dài thêm mỗi bước nên shape đổi.</div></div>
+  <div class="a">Graph phát lại đúng shape và địa chỉ đã ghi; KV cache mặc định dài thêm mỗi bước nên shape đổi.</div></div>
 <div class="qa"><b>3.</b> Tăng batch eager từ 1 lên 32, thời gian mỗi bước gần như không đổi. Điều đó nói gì? <span class="hint">(bấm)</span>
-  <div class="a">GPU đang rảnh — bị giới hạn bởi overhead (hoặc băng thông), chưa phải tính toán. Throughput tăng gần 32 lần.</div></div>''',
-      "Làm đủ quiz.html để được chấm điểm và lưu kết quả lên trang chủ.")
+  <div class="a">GPU còn dư sức: đang bị chặn bởi overhead (hoặc băng thông), chưa phải tính toán. Throughput tăng gần 32 lần.</div></div>''',
+   take="Làm quiz đầy đủ để được chấm và lưu điểm lên trang chủ.")
 
-slide("summary", "Tổng kết", "Chương 3 trong một hình",
-      IMG("fig7_summary.svg", "tổng kết", 520),
-      "3 trần: băng thông (AI < ridge), tính toán (AI > ridge), overhead (CPU gửi lệnh). Mỗi trần có cách gỡ riêng. Đo trước khi tối ưu.")
+sd(8, "Cả chương trong một hình: 3 trần và cách gỡ từng trần", IMG("fig7_summary.svg", "tổng kết", 470),
+   READ("Trái: một phép tính, đặc trưng bằng AI.", "Giữa: 3 trần — băng thông, tính toán, overhead — kèm dấu hiệu và ví dụ.", "Phải: cách gỡ từng trần.") +
+   "<p>Câu hỏi chẩn đoán theo thứ tự: GPU có bận không (profiler)? Nếu bận: AI so với ridge là bao nhiêu (roofline)?</p>", cols="fig", take="AI &lt; ridge → chở dữ liệu · AI &gt; ridge → tính · GPU bận thấp → overhead. Đo trước, tối ưu sau.")
 
-slide("summary", "Tổng kết", "5 điều phải nhớ", '''
-<div class="steps" style="gap:14px">
-  <div class="step" style="font-size:21px"><span class="num">1</span><span><b>AI = FLOP ÷ byte.</b> &lt; ridge (~92) → memory-bound; &gt; ridge → compute-bound.</span></div>
-  <div class="step" style="font-size:21px"><span class="num">2</span><span><b>Decode batch 1: AI ≈ 1</b> → lẽ ra ~3.5 ms/token.</span></div>
-  <div class="step" style="font-size:21px"><span class="num">3</span><span><b>Eager còn chậm hơn nhiều</b>: 1 031 kernel nhỏ, GPU bận ~6–9%.</span></div>
-  <div class="step" style="font-size:21px"><span class="num">4</span><span><b>CUDA graph</b>: 52 → 5.8 ms; <b>batch</b>: tới 4 844 token/s.</span></div>
-  <div class="step" style="font-size:21px"><span class="num">5</span><span><b>Đo đúng</b>: profiler, CUDA event, phân vị, xung nhịp + công suất.</span></div>
-</div>''', "Nếu chỉ nhớ một câu: tính AI để biết trần nào, rồi đo bằng profiler — trên laptop này, eager batch 1 bị overhead chứ không phải băng thông.")
+sd(8, "5 điều phải nhớ", '''<div class="calc">
+  <div class="r"><span class="num">1</span><p><b>AI = FLOP ÷ byte.</b> Nhỏ hơn ridge (~92 trên máy này) → memory-bound; lớn hơn → compute-bound.</p></div>
+  <div class="r"><span class="num">2</span><p><b>Decode batch 1 có AI ≈ 1</b> → lẽ ra bị chặn bởi băng thông, ~3.5 ms/token.</p></div>
+  <div class="r"><span class="num">3</span><p><b>Nhưng eager chậm hơn nhiều</b> vì overhead: 1 031 kernel nhỏ mỗi bước, GPU bận ~6–9%.</p></div>
+  <div class="r"><span class="num">4</span><p><b>CUDA graph</b> (static cache + torch.compile): 52 → 5.8 ms/token. <b>Batch</b>: tới 4 844 token/s.</p></div>
+  <div class="r"><span class="num">5</span><p><b>Đo cho đúng</b>: profiler để biết GPU bận bao nhiêu, phân vị cho TTFT/ITL, ghi xung nhịp và công suất.</p></div></div>''')
 
-slide("checklist", "Tự đánh giá", "Bạn đã nắm Chương 3 chưa?", '''
+S.append('''<section class="slide sd"><div class="crumb"><span>Chương 3 · <b>Tổng kết</b></span><span>Phần 8/8</span></div>
+<h2>Bạn đã nắm Chương 3 chưa? Đánh dấu những việc bạn làm được</h2>
 <div class="row">
   <div class="col ck" style="flex:1.4">
-    <label><input type="checkbox"><span>1. Tính FLOP, byte, AI của một phép nhân</span></label>
-    <label><input type="checkbox"><span>2. Vẽ roofline cho GPU của mình từ 2 số đo</span></label>
-    <label><input type="checkbox"><span>3. Dùng profiler biết GPU bận bao nhiêu %</span></label>
+    <label><input type="checkbox"><span>1. Tính FLOP, byte, AI của một phép nhân ma trận</span></label>
+    <label><input type="checkbox"><span>2. Vẽ roofline cho GPU của mình từ 2 con số</span></label>
+    <label><input type="checkbox"><span>3. Dùng profiler để biết GPU bận bao nhiêu %</span></label>
     <label><input type="checkbox"><span>4. Giải thích vì sao CUDA graph cần static cache</span></label>
-    <label><input type="checkbox"><span>5. Báo TTFT/TPOT/ITL theo phân vị kèm điều kiện đo</span></label>
+    <label><input type="checkbox"><span>5. Báo TTFT/ITL theo phân vị, kèm điều kiện đo</span></label>
   </div>
   <div class="col"><p class="lbl">Bước tiếp theo</p>
     <a class="card" href="lab/ch03_lab.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>1. Notebook</b> — chạy từng cell trên laptop</a>
     <a class="card" href="quiz.html" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>2. Quiz</b> — cần ≥ 80%</a>
     <a class="card" href="lecture.html#s10" style="display:block;margin-bottom:10px;text-decoration:none;color:var(--ink)"><b>3. 3 câu tự giải thích</b> — gửi để được chấm</a>
-    <a class="card" href="interactive/roofline.html" style="display:block;text-decoration:none;color:var(--ink)"><b>▶ Mô phỏng roofline</b></a></div>
-</div>''', "Các ô tick được lưu trong trình duyệt (localStorage). Chương chỉ hoàn thành khi làm xong notebook, quiz ≥ 80% và 3 câu tự giải thích đạt.")
-
+    <a class="card" href="interactive/roofline.html" style="display:block;text-decoration:none;color:var(--ink)"><b>▶ Mô phỏng roofline</b> — tự kéo M và batch</a></div>
+</div>
+<aside class="notes">Các ô tick được lưu trong trình duyệt (localStorage).</aside></section>''')
 
 page = f'''<!DOCTYPE html>
 <html lang="vi">
