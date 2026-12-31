@@ -30,6 +30,7 @@
   .src{color:var(--mute);font-size:13.5px;margin-top:14px}
   kbd{background:var(--panel);border-radius:4px;padding:0 5px;font-family:Consolas,monospace}
 </style>
+<link rel="stylesheet" href="../../../design-system/mobile.css">
 </head>
 <body>
 <div class="wrap">
@@ -165,5 +166,6 @@ document.getElementById("mNo").onclick = () => setMode(false);
 addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(step + 1); } if (e.key === "ArrowLeft") go(step - 1); });
 draw();
 </script>
+<script src="../../../design-system/mobile.js"></script>
 </body>
 </html>

@@ -30,3 +30,6 @@ Quy tắc:
 - Phần tử `display:flex` chứa chữ + tooltip (`label`, `.step`, `.bar span`) phải bọc chữ trong 1 `<span>`, nếu không flex nuốt khoảng trắng ("launchkernel").
 - Class bố cục dùng tiền tố `l-` (`.slide.l-steps`) — tránh trùng class tiện ích (lỗi: mọi slide hiện slide 13).
 - Mẫu tái dùng cho chương mới: copy `build_slides.py` của Chương 1 (IMG chọn bản vẽ tay, `cell_out()` lấy output thật từ notebook, `annotate()`).
+
+## Điện thoại
+slides.js tự chuyển sang *chế độ đọc* khi màn hẹp (≤ 760 px) hoặc thấp (≤ 500 px): slide xếp dọc, lưới 1 cột, ghi chú mở dưới mỗi slide. Giữ bố cục bằng các lớp chung (`grid2/grid3/codegrid/row/steps/callout`) để chế độ đọc xử lý được; tránh `width`/`height` cố định trong inline style. Xem skill `ui-ux-designer`.

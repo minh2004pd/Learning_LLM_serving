@@ -7,7 +7,8 @@
 - Kiểm tra mọi file được link tới đều tồn tại.
 Thêm chương mới: sửa chapters.json (status "published", dir, ngày) + thêm 1 dòng "updates", rồi chạy lại script.
 """
-import html, json, pathlib, subprocess, sys
+import html
+import re, json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPO = "https://github.com/minh2004pd/Learning_LLM_serving"
@@ -19,7 +20,26 @@ def notebook_html(ch_dir: pathlib.Path):
     nbs = sorted((ch_dir / "lab").glob("ch*_lab.ipynb"))
     for nb in nbs:
         subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "html", "--log-level", "WARN", str(nb)], check=True)
+        add_nav(nb.with_suffix(".html"))
     return nbs
+
+
+# Thanh điều hướng cho notebook HTML (nbconvert không có): luôn có đường về trang chủ, cả trên điện thoại.
+NB_NAV = ('<div id="sitenav" style="position:sticky;top:0;z-index:100;background:#0f172a;padding:10px 14px;'
+          'font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif">'
+          '<a href="../../../index.html" style="color:#93c5fd;font-weight:600;text-decoration:none">← Trang chủ</a>'
+          '<span style="color:#64748b"> · </span><a href="../lecture.html" style="color:#cbd5e1;text-decoration:none">Bài giảng</a>'
+          '<span style="color:#64748b"> · </span><a href="../slides.html" style="color:#cbd5e1;text-decoration:none">Slide</a>'
+          '<span style="color:#64748b"> · </span><a href="../quiz.html" style="color:#cbd5e1;text-decoration:none">Quiz</a></div>')
+
+
+def add_nav(f: pathlib.Path):
+    s = f.read_text(encoding="utf-8")
+    if 'id="sitenav"' in s:
+        return
+    s = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + NB_NAV, s, count=1)
+    s = s.replace("</head>", '<link rel="stylesheet" href="../../../design-system/mobile.css">\n</head>', 1)
+    f.write_text(s, encoding="utf-8")
 
 
 def links(c):
@@ -125,6 +145,7 @@ page = f'''<!DOCTYPE html>
   footer{{margin:48px 0 0;padding:20px 0 40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}}
 </style>
 <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
+<link rel="stylesheet" href="design-system/mobile.css">
 </head>
 <body>
 <div class="wrap">
@@ -156,6 +177,7 @@ const t=document.getElementById("theme");
 t.onclick=()=>{{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("theme",d.dataset.theme)}};
 document.querySelectorAll(".score").forEach(el=>{{try{{const s=JSON.parse(localStorage.getItem(el.dataset.key));if(s)el.textContent=`quiz tốt nhất: ${{s.best}}/${{s.total}}`}}catch(e){{}}}});
 </script>
+<script src="design-system/mobile.js"></script>
 </body>
 </html>
 '''

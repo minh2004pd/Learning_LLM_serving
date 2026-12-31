@@ -50,6 +50,7 @@
   footer{margin:48px 0 0;padding:20px 0 40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </style>
 <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
+<link rel="stylesheet" href="design-system/mobile.css">
 </head>
 <body>
 <div class="wrap">
@@ -125,5 +126,6 @@ const t=document.getElementById("theme");
 t.onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("theme",d.dataset.theme)};
 document.querySelectorAll(".score").forEach(el=>{try{const s=JSON.parse(localStorage.getItem(el.dataset.key));if(s)el.textContent=`quiz tốt nhất: ${s.best}/${s.total}`}catch(e){}});
 </script>
+<script src="design-system/mobile.js"></script>
 </body>
 </html>

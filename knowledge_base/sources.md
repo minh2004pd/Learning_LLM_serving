@@ -163,3 +163,70 @@ Không có ở đây = chưa kiểm chứng → không dùng làm khẳng địn
 ### Tài liệu học (chương 3)
 - GPU MODE — Lecture 1: How to profile CUDA kernels in PyTorch (YouTube, xác minh qua oEmbed) — https://www.youtube.com/watch?v=LuhJEEJQgUM ; slide/code: https://github.com/gpu-mode/lectures
 - Horace He — brrr (ở trên) · kipply — Transformer Inference Arithmetic (ở trên) · JAX scaling book — All About Rooflines (ở trên) · Databricks LLM inference best practices (ở trên) · Baseten guide (ở trên)
+
+## UI/UX & responsive (kiểm tra 2026-12-31)
+
+### WCAG 2.2 (W3C/WAI, Understanding docs)
+- WCAG 2.2 SC 2.5.8 Target Size (Minimum), AA — https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html — "The size of the target for pointer inputs is at least 24 by 24 CSS pixels, except when:" (ngoại lệ Spacing, Equivalent, Inline, User Agent Control, Essential) — 2026-12-31
+- WCAG 2.2 SC 2.5.5 Target Size (Enhanced), AAA — https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html — "The size of the target for pointer inputs is at least 44 by 44 CSS pixels except when:" — 2026-12-31
+- WCAG 2.2 SC 1.4.10 Reflow, AA — https://www.w3.org/WAI/WCAG22/Understanding/reflow.html — "without requiring scrolling in two dimensions for: Vertical scrolling content at a width equivalent to 320 CSS pixels"; ngoại lệ nội dung 2 chiều, Note 2 nêu "data tables (not individual cells)" — 2026-12-31
+- WCAG 2.2 SC 1.4.12 Text Spacing, AA — https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html — không mất nội dung khi đặt line-height ≥ 1.5×, khoảng sau đoạn ≥ 2×, letter-spacing ≥ 0.12×, word-spacing ≥ 0.16× font size — 2026-12-31
+- WCAG 2.2 SC 1.4.3 Contrast (Minimum), AA — https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html — 4.5:1; chữ lớn 3:1; chữ lớn = "at least 18 point or 14 point bold" ≈ "18.5px and 24px"; không làm tròn tỉ lệ — 2026-12-31
+- WCAG 2.2 SC 1.4.11 Non-text Contrast, AA — https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html — "contrast ratio of at least 3:1 against adjacent color(s)" cho thành phần UI và "Parts of graphics required to understand the content" — 2026-12-31
+- WCAG 2.2 SC 1.4.8 Visual Presentation, AAA — https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html — "Width is no more than 80 characters or glyphs (40 if CJK)"; line spacing "at least space-and-a-half" — 2026-12-31
+- WCAG 2.2 SC 1.4.4 Resize Text, AA — https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html — "text can be resized without assistive technology up to 200 percent" — 2026-12-31
+- WCAG 2.2 SC 1.4.1 Use of Color, A — https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html — "Color is not used as the only visual means of conveying information" — 2026-12-31
+- WCAG 2.2 SC 1.4.13 Content on Hover or Focus, AA — https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html — nội dung hiện khi hover/focus phải Dismissible, Hoverable, Persistent; tooltip của thuộc tính `title` do trình duyệt điều khiển nên nằm ngoài phạm vi — 2026-12-31
+- WCAG 2.2 SC 2.4.7 Focus Visible, AA — https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html — "keyboard focus indicator is visible" — 2026-12-31
+- WCAG 2.2 SC 3.3.2 Labels or Instructions, A — https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html — "Labels or instructions are provided when content requires user input." — 2026-12-31
+- WCAG 2.2 SC 2.3.3 Animation from Interactions, AAA — https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html — "Motion animation triggered by interaction can be disabled, unless the animation is essential"; kỹ thuật C39 dùng prefers-reduced-motion — 2026-12-31
+- WCAG Technique C38 — https://www.w3.org/WAI/WCAG22/Techniques/css/C38 — label + input không gây thanh cuộn ngang ở 320 CSS px (dùng width, max-width, flexbox) — 2026-12-31
+
+### Responsive / iOS Safari
+- MDN `<meta name="viewport">` — https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport — khuyến nghị `width=device-width`; `viewport-fit=cover` "highly recommended to use the safe area inset variables"; cảnh báo `user-scalable=no` gây khó cho người thị lực kém; "iOS10+ ignores it by default" — 2026-12-31
+- MDN `env()` — https://developer.mozilla.org/en-US/docs/Web/CSS/env — safe-area-inset-*: "safe to place content into without risking it being cut off by the shape of a non‑rectangular display"; tham số 2 là fallback — 2026-12-31
+- WebKit blog, Designing Websites for iPhone X — https://webkit.org/blog/7929/designing-websites-for-iphone-x/ — `<meta name='viewport' content='initial-scale=1, viewport-fit=cover'>`; `padding-left: max(12px, env(safe-area-inset-left));` — 2026-12-31
+- MDN `<length>` (viewport units) — https://developer.mozilla.org/en-US/docs/Web/CSS/length — "vh is equivalent to lvh"; sv* ổn định, dv* "not stable" — 2026-12-31
+- web.dev, The large, small, and dynamic viewport units — https://web.dev/blog/viewport-units — "elements sized to be 100vh tall will bleed out of the viewport"; dv* "do not update at 60fps" — 2026-12-31
+- WebKit blog, New WebKit Features in Safari 15.4 — https://webkit.org/blog/12445/new-webkit-features-in-safari-15-4/ — svh/lvh/dvh có trong Safari 15.4; "100dvh ... will change as the user scrolls" — 2026-12-31
+- MDN `text-size-adjust` — https://developer.mozilla.org/en-US/docs/Web/CSS/text-size-adjust — điều khiển "text inflation algorithm" trên smartphone; ví dụ `-webkit-text-size-adjust: none`; tính năng experimental, không Baseline — 2026-12-31
+- MDN `@media (hover)` — https://developer.mozilla.org/en-US/docs/Web/CSS/@media/hover — `none`: thiết bị "cannot hover at all or cannot conveniently hover" — 2026-12-31
+- MDN `@media (pointer)` — https://developer.mozilla.org/en-US/docs/Web/CSS/@media/pointer — `coarse`: "such as a finger on a touchscreen" — 2026-12-31
+- MDN Visual Viewport API — https://developer.mozilla.org/en-US/docs/Web/API/Visual_Viewport_API — "on-screen keyboard (OSK) can shrink the visual viewport without affecting the layout viewport" — 2026-12-31
+- Chrome for Developers, viewport resize behavior — https://developer.chrome.com/blog/viewport-resize-behavior — Safari iOS chỉ resize visual viewport; "Elements that use position: fixed remain in place and can be obscured by the OSK" — 2026-12-31
+- web.dev, Responsive web design basics — https://web.dev/articles/responsive-web-design-basics — "giving all images a max-width of 100%"; "70 to 80 characters per line"; breakpoint theo nội dung, không theo thiết bị — 2026-12-31
+- MDN Responsive images — https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images — srcset/sizes; vector "scale well, and you should use them wherever possible" — 2026-12-31
+- MDN `overflow-wrap` — https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-wrap — `anywhere` cho chuỗi dài/URL không ngắt được — 2026-12-31
+- Adrian Roselli, Under-Engineered Responsive Tables (blog chuyên a11y, nguồn thứ cấp uy tín) — https://adrianroselli.com/2020/11/under-engineered-responsive-tables.html — bọc bảng `<div role="region" aria-labelledby="…" tabindex="0">` + `overflow: auto` — 2026-12-31
+- 456 Berea Street, iOS WebKit browsers and auto-zooming form controls (blog, nguồn thứ cấp) — https://456bereastreet.com/archive/201212/ios_webkit_browsers_and_auto-zooming_form_controls — iOS hết auto-zoom khi input có "calculated font-size of 16px"; **chưa tìm được tài liệu chính thức của Apple/WebKit** — 2026-12-31
+- Lighthouse font-size audit — https://developer.chrome.com/docs/lighthouse/seo/font-size — "at least 12 px on at least 60% of the text"; audit "has been removed as of Lighthouse 13" — 2026-12-31
+
+### Touch target (nền tảng)
+- Apple HIG, Accessibility — https://developer.apple.com/design/human-interface-guidelines/accessibility (đọc qua JSON https://developer.apple.com/tutorials/data/design/human-interface-guidelines/accessibility.json) — iOS/iPadOS: "Default control size 44x44 pt", "Minimum control size 28x28 pt"; padding ~12 pt (có bezel) / ~24 pt (không bezel); cỡ chữ iOS mặc định 17 pt, tối thiểu 11 pt; tương phản 4.5:1 (≤17 pt), 3:1 (≥18 pt hoặc bold) — 2026-12-31
+- Android Developers, Make apps more accessible — https://developer.android.com/guide/topics/ui/accessibility/apps — "touch target size, of at least 48dpx48dp. Larger is even better." (trang m3.material.io render bằng JS, không đọc được) — 2026-12-31
+- web.dev, Accessible tap targets — https://web.dev/articles/accessible-tap-targets — "around 48 device independent pixels"; "around 9mm"; cách nhau "about 8 pixels" — 2026-12-31
+
+### Widget truy cập được
+- MDN `:focus-visible` — https://developer.mozilla.org/en-US/docs/Web/CSS/:focus-visible — "removing focus styles makes keyboard navigation inaccessible"; vòng focus cần tương phản ≥ 3:1 — 2026-12-31
+- MDN `prefers-reduced-motion` — https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion — giá trị `no-preference` / `reduce` — 2026-12-31
+- MDN `prefers-color-scheme` — https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme — `light`/`dark`; liên quan thuộc tính `color-scheme` — 2026-12-31
+- MDN `<label>` — https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/label — chạm vào label chuyển focus vào input, tăng vùng chạm "including those using a touch-screen device" — 2026-12-31
+- MDN ARIA slider role — https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/slider_role — ưu tiên `<input type="range">`; aria-valuenow bắt buộc; phím mũi tên/Home/End; cần tabindex — 2026-12-31
+- MDN ARIA button role — https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role — ưu tiên `<button>`; Enter + Space; aria-pressed cho nút bật/tắt — 2026-12-31
+- MDN `title` attribute — https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/title — "highly problematic for: People using touch-only devices", người dùng bàn phím, screen reader — 2026-12-31
+
+### Usability (NN/g)
+- NN/g, 10 Usability Heuristics (Jakob Nielsen, reviewed 2024-01-30) — https://www.nngroup.com/articles/ten-usability-heuristics/ — 10 heuristic — 2026-12-31
+- NN/g, Progressive Disclosure (Nielsen, 2006) — https://www.nngroup.com/articles/progressive-disclosure/ — "defers advanced or rarely used features to a secondary screen"; "designs that go beyond 2 disclosure levels typically have low usability" — 2026-12-31
+- NN/g, Hamburger Menus and Hidden Navigation Hurt UX Metrics (Pernice & Budiu, 2016) — https://www.nngroup.com/articles/hamburger-menus/ — "more than 20% drop in discoverability"; "If your site has 4 or fewer top-level navigation links, display them as visible links." — 2026-12-31
+- NN/g, Basic Patterns for Mobile Navigation (Budiu, 2015) — https://www.nngroup.com/articles/mobile-navigation-patterns/ — top nav, tab bar, hamburger, navigation hub; hamburger kém discoverable — 2026-12-31
+- NN/g, Tooltip Guidelines (Kendrick, 2019) — https://www.nngroup.com/articles/tooltip-guidelines/ — tooltip "are not normally available on touchscreens"; không đặt thông tin thiết yếu chỉ trong tooltip — 2026-12-31
+- Baymard, Readability: The Optimal Line Length — https://baymard.com/blog/line-length-readability — "The optimal line length for body text is 50–75 characters" — 2026-12-31
+
+### Biểu đồ trên mobile
+- data.europa.eu Data Visualisation Guide, Scaling visualisations — https://data.europa.eu/apps/data-visualisation-guide/responsiveness-scaling-visualisations — "When scaled down, the text on a visualisation may also become too small to be read"; layout dọc scale tốt hơn — 2026-12-31
+- data.europa.eu, Adapting annotations, axes and legends — https://data.europa.eu/apps/data-visualisation-guide/responsiveness-adapting-annotations-axes-and-legends — giảm số nhãn trục; xoay nhãn trục x "is not good practice"; chuyển chú thích xuống dưới biểu đồ — 2026-12-31
+- data.europa.eu, Mobile interactivity — https://data.europa.eu/apps/data-visualisation-guide/mobile-interactivity — "fat finger problem"; dùng slider thay hover trên thiết bị cảm ứng — 2026-12-31
+- Hoffswell, Li, Liu — Techniques for Flexible Responsive Visualization Design (CHI 2020) — https://idl.uw.edu/papers/responsive-vis — phân tích 231 responsive news visualizations; chỉ đọc trang dự án, chưa đọc PDF — 2026-12-31
+- Datawrapper blog (Kokkelink, 2016) — https://www.datawrapper.de/blog/datawrapper-becomes-mobile-first-charting-tool — trên mobile "line charts switch from direct labeling to legend-based labeling" — 2026-12-31
+- Plotly.js Responsive / Fluid Layouts — https://plotly.com/javascript/responsive-fluid-layout/ — `config = {responsive: true}` để tự resize theo cửa sổ — 2026-12-31

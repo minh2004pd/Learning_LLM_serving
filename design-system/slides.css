@@ -78,3 +78,41 @@ aside.notes{display:none}
 #bar a{color:#9fbaf7;text-decoration:none} #bar kbd{background:#1B3050;border-radius:4px;padding:0 5px;font-family:var(--mono)}
 #prog{position:fixed;left:0;top:0;height:3px;background:var(--blue);z-index:6}
 #bar button{font:inherit;font-size:13px;background:#1B3050;color:#cfe0ff;border:1px solid #2B4568;border-radius:6px;padding:0 8px;cursor:pointer}
+/* ===== Chế độ đọc trên điện thoại (màn hẹp hoặc thấp): slide xếp dọc, chữ tự xuống dòng, lưới 1 cột.
+   slides.js bật class "read" trên <html> theo media query; máy tính vẫn trình chiếu canvas 1280x720 như cũ. */
+html.read,html.read body{height:auto;overflow:auto}
+html.read #stage{position:static;width:auto;height:auto;transform:none!important;padding:44px 10px 24px}
+html.read .slide{position:relative;inset:auto;display:flex!important;padding:20px 16px 34px;margin:0 0 14px;border-radius:12px;overflow:visible}
+html.read .slide.title{min-height:60vh}
+html.read .slide.title h1{font-size:30px}
+html.read .slide.title .q{font-size:18px}
+html.read .slide h2{font-size:22px;margin-bottom:12px}
+html.read .slide h3{font-size:19px}
+html.read .kicker{font-size:12px}
+html.read .slide p,html.read .slide li,html.read .slide [style*="font-size"]{font-size:16px!important;line-height:1.5}
+html.read .slide [style*="font-size:44px"]{font-size:28px!important}
+html.read .callout,html.read .qa,html.read .step,html.read .ck label{font-size:16px}
+html.read .formula{font-size:14px;overflow-x:auto;white-space:pre-wrap}
+html.read .card h4{font-size:16px} html.read .card p{font-size:15px}
+html.read .grid2,html.read .grid3,html.read .grid4,html.read .codegrid{grid-template-columns:1fr;gap:10px}
+html.read .row{flex-direction:column;gap:12px}
+html.read [style*="width:46%"],html.read [style*="width:24%"]{width:auto!important}
+html.read .col,html.read [style*="flex:1.4"]{flex:none}
+html.read pre{font-size:12px;overflow-x:auto;white-space:pre}
+html.read table{font-size:14px;display:block;overflow-x:auto}
+html.read th,html.read td{padding:6px 8px}
+html.read .fig{flex:none}
+html.read .fig img{max-height:none!important;width:100%;height:auto;cursor:zoom-in}
+html.read .bar span{font-size:12px}
+html.read .src{font-size:12px;margin-top:12px}
+html.read .foot{right:14px;bottom:10px}
+html.read details.mnotes{margin-top:12px;background:#0f1b2d;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.55;color:var(--mute)}
+html.read details.mnotes summary{cursor:pointer;color:var(--blue-ink);font-weight:600}
+html.read #bar{position:fixed;top:0;bottom:auto;padding:10px 8px;background:rgba(11,20,34,.96);border-bottom:1px solid var(--line);font-size:14px}
+html.read #bar .kb,html.read #bar kbd,html.read #bar button{display:none}
+html.read #prog,html.read #notes{display:none!important}
+html.read .slide *{min-width:0}
+html.read .grid2,html.read .grid3,html.read .grid4,html.read .codegrid{grid-template-columns:minmax(0,1fr)}
+html.read .slide{overflow:hidden}
+html.read .fig{flex-direction:column}
+html.read .fig::after{content:"bấm hình để phóng to";font-size:12px;color:var(--mute);margin-top:4px}

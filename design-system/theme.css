@@ -1,0 +1,37 @@
+/* Chế độ tối cho bài giảng + quiz (nền sáng là mặc định). theme.js đặt <html data-theme="dark|light">,
+   lưu lựa chọn ở localStorage "theme" — dùng chung với trang chủ. Hình tự đổi sang bản assets/dark/. */
+#themebtn{position:fixed;top:12px;right:12px;z-index:40;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line,#e2e8f0);
+  background:var(--card,#fff);color:var(--ink,#0f172a);font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#themebtn:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+@media (max-width:760px){#themebtn{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;min-height:44px}
+  main>h1:first-of-type,header>h1{padding-right:96px}}
+:root[data-theme=dark]{color-scheme:dark;--ink:#e5e7eb;--mute:#a3b1c6;--line:#263247;--acc:#7cb2ff;--bg:#0b1220;--card:#111a2b;--ok:#4ade80;--bad:#f87171}
+:root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+:root[data-theme=dark] a{color:#93c5fd} :root[data-theme=dark] a:visited{color:#c4b5fd}
+/* bài giảng */
+:root[data-theme=dark] nav{background:#0e1626;border-color:var(--line)}
+:root[data-theme=dark] nav a{color:var(--mute)} :root[data-theme=dark] nav a:hover{background:#172554;color:#bfdbfe}
+:root[data-theme=dark] nav a[style]{color:#93c5fd!important}
+:root[data-theme=dark] figure,:root[data-theme=dark] details,:root[data-theme=dark] table,:root[data-theme=dark] .formula{background:var(--card)}
+:root[data-theme=dark] th{background:#18233a}
+:root[data-theme=dark] .formula{border-color:#475569}
+:root[data-theme=dark] pre{background:#060b16;border:1px solid var(--line)}
+:root[data-theme=dark] :not(pre)>code{background:#1b2740;color:#e5e7eb}
+:root[data-theme=dark] .key{background:#0f1f43;border-color:#3b82f6}
+:root[data-theme=dark] .warn{background:#2a1a0b;border-color:#f97316}
+:root[data-theme=dark] .fact{background:#0c2418;border-color:#22c55e}
+:root[data-theme=dark] .src{color:var(--mute)}
+:root[data-theme=dark] abbr.t{border-bottom-color:#7cb2ff}
+:root[data-theme=dark] .p-ok{background:#14532d;color:#bbf7d0}
+:root[data-theme=dark] .p-meas{background:#1e3a8a;color:#dbeafe}
+:root[data-theme=dark] .p-est{background:#713f12;color:#fef3c7}
+/* quiz */
+:root[data-theme=dark] .q{background:var(--card);border-color:var(--line)}
+:root[data-theme=dark] .opt{background:#0e1626;color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] .opt.ok{background:#052e1a;border-color:var(--ok)}
+:root[data-theme=dark] .opt.bad{background:#3b0d0d;border-color:var(--bad)}
+:root[data-theme=dark] .exp{background:#18233a}
+:root[data-theme=dark] .tag{background:#1e1b4b;color:#c7d2fe}
+:root[data-theme=dark] #score{background:#020617;border-top:1px solid var(--line)}
+:root[data-theme=dark] .q img{border-color:var(--line)}
+:root[data-theme=dark] #score button{background:#e5e7eb;color:#0f172a}

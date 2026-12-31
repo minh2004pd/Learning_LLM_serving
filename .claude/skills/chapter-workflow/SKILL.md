@@ -16,6 +16,7 @@ Phần sản xuất bài giảng + slide + hình: theo skill `lecture-generator`
 8. **Xuất bản lên trang học** (GitHub Pages, https://minh2004pd.github.io/Learning_LLM_serving/):
    - Sửa `curriculum/chapters.json`: chương mới `status: "published"`, `dir`, `published`, `updated`; thêm 1 dòng vào `updates`.
    - Thêm link "← Trang chủ" (`../../index.html`) vào lecture/slides/quiz; quiz lưu điểm vào localStorage key `quiz:<dir>`.
+   - Giao diện: theo skill `ui-ux-designer` — trang mới chép `<head>` từ chương trước (mobile.css/js, theme.css/js), chạy `mobile_audit.mjs` + `home_check.mjs`.
    - `uv run python tools/build_site.py` (sinh `index.html` + notebook HTML, báo lỗi nếu thiếu file) → chụp kiểm tra `node tools/shot/page.mjs index.html out.png dark`.
    - Commit + push lên `main` khi người học đồng ý; Pages tự cập nhật sau ~1 phút.
 

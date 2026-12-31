@@ -40,6 +40,9 @@
   .pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;margin-right:4px}
   .p-ok{background:#dcfce7;color:#166534}.p-meas{background:#dbeafe;color:#1e40af}.p-est{background:#fef3c7;color:#92400e}
 </style>
+<link rel="stylesheet" href="../../design-system/mobile.css">
+<link rel="stylesheet" href="../../design-system/theme.css">
+<script src="../../design-system/theme.js"></script>
 </head>
 <body>
 <nav>
@@ -65,6 +68,7 @@
   <a href="interactive/roofline.html">▶ Mô phỏng roofline</a>
 </nav>
 <main>
+<p class="topnav"><a href="../../index.html">← Trang chủ</a> · <a href="slides.html">Slide</a> · <a href="quiz.html">Quiz</a> · <a href="lab/ch03_lab.html">Notebook</a></p>
 <h1>Chương 3 — Compute-bound, memory-bound, overhead và roofline</h1>
 <p class="lead">Một phép tính bị giới hạn bởi tốc độ tính, tốc độ đọc bộ nhớ, hay tốc độ CPU gửi lệnh? Cách tính trước, cách đo để xác nhận, và cách gỡ.</p>
 <p><span class="pill p-ok">Kiến thức đã xác lập</span> lấy từ paper / tài liệu chính thức.
@@ -369,5 +373,6 @@ uv run python make_charts.py && uv run python make_diagrams.py
   <li>GPU MODE Lecture 1 — <a href="https://www.youtube.com/watch?v=LuhJEEJQgUM">How to profile CUDA kernels in PyTorch</a> (video).</li>
 </ol>
 </main>
+<script src="../../design-system/mobile.js"></script>
 </body>
 </html>

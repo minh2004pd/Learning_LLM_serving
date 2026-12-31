@@ -17,3 +17,5 @@ Checklist cho MỖI slide/hình:
 8. Tooltip: không có chuỗi rác (`">` trong chữ hiển thị), không tooltip dính liền chữ, mỗi slide mọi thuật ngữ mới đều có tooltip hoặc giải thích trong câu.
 9. Bản vẽ tay: chữ tiếng Việt đủ dấu, đầu mũi tên còn, nội dung khớp bản chính xác.
 Sửa → render lại → chỉ xuất bản khi tất cả đạt. Ghi số lỗi đã sửa trong báo cáo cho người học.
+
+10. Mobile + theme (skill `ui-ux-designer`): `mobile_audit.mjs` không tràn ngang ở 390 px, `home_check.mjs` mọi trang có link trang chủ, xem ảnh cả theme sáng/tối.

@@ -17,3 +17,6 @@ Bắt buộc có:
 - Hoạt động bằng bàn phím (← → Space) và chuột; đọc được trên màn hình 1280×720.
 - Kiểm tra bằng Playwright: chạy qua mọi bước, không lỗi JS, chụp ảnh vài trạng thái và xem.
 Giai đoạn sau (chưa cài): Manim (animation toán), Motion Canvas (video kỹ thuật).
+
+## Điện thoại và truy cập
+Dùng lớp `.wrap/.grid/.stat/.row2/.seg` + nạp `design-system/mobile.css`, `mobile.js` (lưới tự về 1 cột, nút ≥ 44 px, chạm thay hover). Có link về trang chủ, `<label for>` cho mọi input, tôn trọng `prefers-reduced-motion` khi tự chạy. Xem skill `ui-ux-designer`.

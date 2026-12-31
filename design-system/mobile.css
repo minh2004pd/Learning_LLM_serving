@@ -1,0 +1,35 @@
+/* Hiển thị trên điện thoại cho bài giảng, quiz, mô phỏng, trang chủ (slide có chế độ đọc riêng trong slides.css).
+   Nạp SAU <style> của trang. Chỉ tác động khi màn hẹp; máy tính giữ nguyên. Xem skill ui-ux-designer. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,svg,video,canvas{max-width:100%}
+img{height:auto}
+/* tooltip thuật ngữ khi chạm (thiết bị không có hover) — mobile.js tạo #tip */
+#tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:#111827;color:#F3F5F8;border:1px solid #3478F6;
+  border-radius:10px;padding:10px 12px;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none}
+#tip.on{display:block}
+@media (max-width: 760px){
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  /* bố cục: mọi lưới về 1 cột, phần tử con được phép co */
+  .grid,.stat,.row2,.codegrid,.grid2,.grid3{grid-template-columns:minmax(0,1fr)!important}
+  .grid>*,.stat>*,.row2>*{min-width:0}
+  .wrap{padding:14px 12px 32px!important}
+  /* nội dung rộng: cuộn ngang trong khối, không làm tràn cả trang */
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  pre{max-width:100%;overflow-x:auto}
+  pre code{white-space:pre}
+  figure{margin-left:0;margin-right:0}
+  :not(pre)>code,.opt{overflow-wrap:anywhere}
+  p,li{overflow-wrap:break-word}
+  figure img,main img{cursor:zoom-in}
+  /* chữ ≥ 16px trong ô nhập để iOS Safari không tự phóng to khi chạm */
+  input,select,textarea{font-size:16px!important}
+  input[type=range]{width:100%!important}
+  /* vùng chạm ≥ 44 px (Apple HIG; WCAG 2.5.5) */
+  button,.seg button,select{min-height:44px}
+  .hb,.qh{min-height:40px}
+  h1{font-size:clamp(24px,7vw,32px)!important;line-height:1.2!important}
+  h2{font-size:clamp(20px,5.6vw,26px)!important}
+}
+/* bài giảng: menu trái ẩn khi ≤ 900 px → hiện thanh link trên cùng để luôn có đường về trang chủ */
+.topnav{display:none}
+@media (max-width: 900px){.topnav{display:block;margin:0 0 14px;padding-right:96px;font-size:15px;font-weight:600}}

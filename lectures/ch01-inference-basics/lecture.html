@@ -40,6 +40,9 @@
   .pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;margin-right:4px}
   .p-ok{background:#dcfce7;color:#166534}.p-meas{background:#dbeafe;color:#1e40af}.p-est{background:#fef3c7;color:#92400e}
 </style>
+<link rel="stylesheet" href="../../design-system/mobile.css">
+<link rel="stylesheet" href="../../design-system/theme.css">
+<script src="../../design-system/theme.js"></script>
 </head>
 <body>
 <nav>
@@ -66,6 +69,7 @@
   <a href="interactive/vram-calculator.html">▶ Máy tính VRAM</a>
 </nav>
 <main>
+<p class="topnav"><a href="../../index.html">← Trang chủ</a> · <a href="slides.html">Slide</a> · <a href="quiz.html">Quiz</a> · <a href="lab/ch01_lab.html">Notebook</a></p>
 <h1>Chương 1 — Bản chất của LLM Inference</h1>
 <p class="lead">Một request đi qua model như thế nào, GPU làm gì ở mỗi bước, và vì sao sinh văn bản lại chậm theo cách rất riêng của nó.</p>
 <p><span class="pill p-ok">Kiến thức đã xác lập</span> lấy từ paper / tài liệu chính thức.
@@ -775,5 +779,6 @@ số lần gọi nn.Linear trong 1 bước decode: 169  (= 24 layer × 7 + 1 LM 
   <li>Stanford CS336 — <a href="https://cs336.stanford.edu/spring2025/">Language Modeling from Scratch</a>, bài 10 "Inference".</li>
 </ol>
 </main>
+<script src="../../design-system/mobile.js"></script>
 </body>
 </html>
