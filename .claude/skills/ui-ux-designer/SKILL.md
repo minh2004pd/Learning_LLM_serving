@@ -92,3 +92,6 @@ Trang mới: chép `<head>` từ trang cùng loại của chương trước (đ�
 - **Link trang chủ nằm trong menu trái** nên bị ẩn trên điện thoại.
 - **Notebook do nbconvert sinh không có điều hướng.** `add_nav()` đã xử lý.
 - **Nút cố định ở đáy đè lên thanh điểm của quiz.** Nút theme trên mobile đặt `position:absolute` ở góc trên.
+
+## 5. Động lực và ghi nhớ
+Mọi thứ nhằm tạo hứng khởi (tiến độ, quiz, thẻ cuối bài, sơ đồ kiến thức, animation): theo skill `learner-engagement`. Lớp giao diện chung: `design-system/ui.css` + `ui.js` + `icons.js` (Lucide, ISC) + `site-data.js` (sinh bởi build_site.py); quyết định đã chốt: `design-system/ui-refresh.md`.

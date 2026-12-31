@@ -43,6 +43,10 @@
 <link rel="stylesheet" href="../../design-system/mobile.css">
 <link rel="stylesheet" href="../../design-system/theme.css">
 <script src="../../design-system/theme.js"></script>
+<link rel="stylesheet" href="../../design-system/ui.css">
+<script src="../../design-system/site-data.js" defer></script>
+<script src="../../design-system/icons.js" defer></script>
+<script src="../../design-system/ui.js" defer></script>
 </head>
 <body>
 <nav>
@@ -121,7 +125,7 @@
 </table>
 <div class="box key"><p><b>Ý chính:</b> training tối ưu cho “xử lý nhiều dữ liệu nhanh”. Inference phải trả lời từng người dùng, từng token một. Hầu hết kỹ thuật trong khóa học này (KV cache, batching, <abbr class="t" title="Kỹ thuật của vLLM: chia KV cache thành các block cố định, giống phân trang bộ nhớ, để giảm lãng phí VRAM.">PagedAttention</abbr>, speculative decoding…) tồn tại để xử lý hệ quả của việc <b>sinh tuần tự</b>.</p></div>
 
-<h3>3.2 Đường đi của một bước inference</h3>
+<h3 id="pipeline">3.2 Đường đi của một bước inference</h3>
 <figure><img src="assets/fig1_pipeline.svg" alt="Pipeline inference">
 <figcaption>Hình 2. Một lần forward. Shape lấy từ config của Qwen2.5-0.5B (hidden 896, 24 layer, vocab 151 936) — chính model dùng trong lab.</figcaption></figure>
 <ol>
@@ -177,12 +181,12 @@ h = h + MLP(norm(h))         ← biến đổi riêng từng token</code></pre>
 <p>Nhiều model dùng 2 ma trận riêng cho embedding và LM head. Muốn biết, xem <code>tie_word_embeddings</code> trong <code>config.json</code> của model.</p>
 <div class="box key"><p><b>Liên quan tới serving:</b> tra bảng rất rẻ — mỗi token chỉ đọc 896 số. Ngược lại, LM head là phép nhân với cả ma trận 136M tham số, và tạo ra 151 936 logits cho <b>mỗi vị trí</b> được tính. Lúc prefill, chỉ vị trí cuối của prompt cần logits để đoán token tiếp theo; tính cho mọi vị trí là phí. Vì thế engine serving chỉ tính logits ở vị trí cuối (lab 6).</p></div>
 
-<h3>3.3 Autoregressive: vì sao phải tuần tự</h3>
+<h3 id="autoreg">3.3 Autoregressive: vì sao phải tuần tự</h3>
 <p>LLM dạng decoder-only mô hình hoá xác suất của chuỗi bằng cách nhân các xác suất có điều kiện:</p>
 <div class="formula">P(y₁, y₂, …, y_T | prompt) = P(y₁ | prompt) × P(y₂ | prompt, y₁) × … × P(y_T | prompt, y₁…y_{T−1})</div>
 <p>Muốn tính phân phối cho y₂, bạn phải biết y₁ là gì — mà y₁ chỉ có sau khi sampling xong bước trước. Nên các bước <b>nối tiếp nhau</b>, không thể làm cùng lúc. GPU vẫn chạy song song rất mạnh <i>bên trong</i> một bước (theo chiều hidden, theo head, theo nhiều request trong batch), nhưng không song song được theo chiều thời gian của output.</p>
 
-<h3>3.4 Prefill và Decode</h3>
+<h3 id="prefill">3.4 Prefill và Decode</h3>
 <figure><img src="assets/fig2_prefill_decode.svg" alt="Prefill vs decode">
 <figcaption>Hình 4. Một request trải qua 2 giai đoạn. Prefill xử lý cả prompt trong một lần; decode xử lý một token mỗi lần.</figcaption></figure>
 <table>
@@ -328,7 +332,7 @@ L8H7 + L1H9 + L0H11   | 0.11  | 0.13   | 0.85  | 65/87 = 75%</code></pre>
 </ul></div>
 <div class="box fact"><p><b>▶ Tự tay thử:</b> <a href="interactive/attention-heads.html">mô phỏng “mỗi head nhìn vào đâu?”</a> có dữ liệu thật của cả 336 head. Chọn layer, chọn head, bấm vào một token để xem nó nhìn đâu. Thử: layer 8, bấm lần lượt head 7 → 13 (cùng một KV head) để thấy chúng nhìn khác nhau.</p></div>
 
-<h3>3.6 KV cache</h3>
+<h3 id="kvcache">3.6 KV cache</h3>
 <p>Trong attention, mỗi token tạo ra 3 vector từ hidden state của nó: <b>q</b> (query — “tôi đang tìm gì”), <b>k</b> (key — “tôi chứa gì”), <b>v</b> (value — “thông tin tôi đưa ra”). Token mới so q của nó với k của mọi token trước để ra trọng số, rồi lấy trung bình có trọng số của các v.</p>
 <p>Quan sát then chốt: với causal attention, <b>k và v của một token cũ không bao giờ thay đổi</b> khi có token mới (token cũ không được nhìn token sau nó). Vậy tính một lần rồi lưu lại là đủ. Đó là KV cache. <span class="src">(<a href="https://huggingface.co/docs/transformers/cache_explanation">HF: How caching works</a>: “Once a token is processed, its representation never changes with respect to future tokens.”)</span></p>
 <ul>
@@ -353,7 +357,7 @@ L8H7 + L1H9 + L0H11   | 0.11  | 0.13   | 0.85  | 65/87 = 75%</code></pre>
 <p>Với prompt P token và sinh G token, không cache tốn khoảng P·G + G(G−1)/2 token-forward; có cache chỉ P + G − 1. Prompt 1000, sinh 500: 500 000 + 124 750 = <b>624 750</b> so với <b>1 499</b> — chênh khoảng 417 lần cho phần linear (projection, MLP). Lab 2 sẽ cho thấy một điều bất ngờ: trên laptop này, với prompt ngắn, khoảng chênh lệch về thời gian gần như bằng 0. Đọc mục 7 để biết vì sao.</p>
 <div class="box warn"><p><b>Đừng hiểu quá đà:</b> có cache rồi thì mỗi bước decode vẫn phải <b>đọc</b> K,V của tất cả token trước đó để tính attention. Chuỗi càng dài, bước decode càng chậm dần — chỉ là chậm dần tuyến tính chứ không bùng nổ như khi không có cache.</p></div>
 
-<h3>4.3 Sampling: từ logits ra token</h3>
+<h3 id="sampling">4.3 Sampling: từ logits ra token</h3>
 <figure><img src="assets/fig5_temperature.svg" alt="Temperature">
 <figcaption>Hình 10. Số thật từ Qwen2.5-0.5B với prompt “Hà Nội là thủ đô của” (lab 1, cell 6). Cùng logits, chỉ đổi T: xác suất của “ Việt” là 0.984 (T = 0.5), 0.562 (T = 1.0), 0.103 (T = 1.5).</figcaption></figure>
 <ul>

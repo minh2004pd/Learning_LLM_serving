@@ -12,12 +12,14 @@
     if (img.getAttribute("src") !== want) { img.onerror = () => { img.onerror = null; img.src = light; }; img.src = want; }
   }
   const swapAll = () => document.querySelectorAll("main img, figure img, .q img").forEach(swap);
-  function set(t) { root.dataset.theme = t; localStorage.setItem("theme", t); swapAll(); btn && (btn.textContent = t === "dark" ? "☀ Sáng" : "☾ Tối"); }
+  function set(t) { root.dataset.theme = t; localStorage.setItem("theme", t); swapAll(); btn && label(); }
   let btn;
+  const label = () => { const d = root.dataset.theme === "dark";
+    btn.innerHTML = window.icon ? window.icon(d ? "sun" : "moon") + (d ? " Sáng" : " Tối") : (d ? "☀ Sáng" : "☾ Tối"); };
   document.addEventListener("DOMContentLoaded", () => {
     btn = document.createElement("button"); btn.id = "themebtn"; btn.type = "button";
     btn.setAttribute("aria-label", "Đổi giao diện sáng / tối");
-    btn.textContent = root.dataset.theme === "dark" ? "☀ Sáng" : "☾ Tối";
+    label();
     btn.onclick = () => set(root.dataset.theme === "dark" ? "light" : "dark");
     document.body.appendChild(btn);
     swapAll();

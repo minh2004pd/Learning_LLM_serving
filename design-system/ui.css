@@ -1,0 +1,84 @@
+/* Lớp giao diện chung cho bài giảng + quiz (xem ui-refresh.md). Nạp sau <style> của trang và sau theme.css.
+   Chỉ dùng transform/opacity cho chuyển động; mọi chuyển động tắt khi prefers-reduced-motion. */
+:root{--ui-acc:var(--acc,#2563eb);--ui-card:var(--card,#fff);--ui-line:var(--line,#e2e8f0);--ui-mute:var(--mute,#475569);--ui-soft:#f1f5f9;--ui-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06)}
+:root[data-theme=dark]{--ui-soft:#18233a;--ui-shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35)}
+.ic{width:1.05em;height:1.05em;vertical-align:-.17em;flex:none}
+@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}
+
+/* ---------- bài giảng ---------- */
+main{max-width:800px}                                   /* ~70–80 ký tự/dòng (WCAG 1.4.8, Baymard) */
+main a{text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+main a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:2px;border-radius:4px}
+#readprog{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#2563eb,#19a88a);z-index:60}
+.readtime{display:inline-flex;align-items:center;gap:6px;color:var(--ui-mute);font-size:14px;margin:2px 0 8px}
+nav a.active{background:color-mix(in srgb,var(--ui-acc) 12%,transparent);color:var(--ui-acc);font-weight:600}
+nav a{display:flex!important;align-items:center;gap:8px;transition:background .15s ease-out,color .15s ease-out}
+figure{box-shadow:var(--ui-shadow)}
+.box{position:relative;padding-left:50px!important}
+.box>.bi{position:absolute;left:17px;top:calc(14px + .35em);width:20px;height:20px}
+.box.key>.bi{color:#2563eb} .box.warn>.bi{color:#ea580c} .box.fact>.bi{color:#16a34a}
+:root[data-theme=dark] .box.key>.bi{color:#7cb2ff} :root[data-theme=dark] .box.warn>.bi{color:#fb923c} :root[data-theme=dark] .box.fact>.bi{color:#4ade80}
+.codewrap{position:relative}
+.copybtn{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 9px;border-radius:7px;
+  border:1px solid #334155;background:#1e293b;color:#cbd5e1;font:600 12.5px/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;opacity:0;transition:opacity .15s ease-out}
+.codewrap:hover .copybtn,.copybtn:focus-visible,.copybtn.done{opacity:1}
+@media (hover:none){.copybtn{opacity:.9}}
+.copybtn.done{color:#86efac;border-color:#166534}
+#totop{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--ui-line);background:var(--ui-card);color:var(--ink,#0f172a);box-shadow:var(--ui-shadow);cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out}
+#totop.on{opacity:1;transform:none;pointer-events:auto}
+#totop .ic{width:20px;height:20px}
+.topnav a{display:inline-flex;align-items:center;gap:5px}
+#themebtn{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- quiz ---------- */
+.opt{display:flex!important;align-items:flex-start;gap:12px;transition:border-color .15s ease-out,background .15s ease-out,transform .12s ease-out}
+.opt:hover:not([disabled]){transform:translateY(-1px)}
+.opt .L{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ui-soft);font-weight:700;font-size:14px;color:var(--ui-mute)}
+.opt .T{flex:1;padding-top:2px}
+.opt[disabled]{color:var(--ink,#0f172a);opacity:1}
+.opt[disabled]:not(.ok):not(.bad) .T{opacity:.75}
+#score button{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.opt .R{flex:none;width:22px;height:22px;margin-top:3px}
+.opt.ok .L{background:#16a34a;color:#fff} .opt.bad .L{background:#dc2626;color:#fff}
+.opt.ok .R{color:#16a34a} .opt.bad .R{color:#dc2626}
+.exp.show{animation:ui-in .25s ease-out}
+@keyframes ui-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#qprog{position:absolute;left:0;top:0;height:3px;background:linear-gradient(90deg,#2563eb,#19a88a);transform-origin:0 50%;width:100%;transform:scaleX(0);transition:transform .3s ease-out}
+#score{position:sticky}
+.result{display:flex;gap:22px;align-items:center;background:var(--ui-card);border:1px solid var(--ui-line);border-radius:16px;padding:22px;margin:24px 0;box-shadow:var(--ui-shadow);animation:ui-in .3s ease-out}
+.result .ring{flex:none;width:96px;height:96px}
+.result h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}
+.result p{margin:0 0 10px;color:var(--ui-mute)}
+.result .acts{display:flex;gap:8px;flex-wrap:wrap}
+.result .acts a,.result .acts button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--ui-line);background:var(--ui-soft);color:var(--ink,#0f172a);text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
+.result .acts .pri{background:var(--ui-acc);border-color:var(--ui-acc);color:#fff}
+@media (max-width:560px){.result{flex-direction:column;text-align:center}.result .acts{justify-content:center}.result h3{justify-content:center}}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+
+/* ---------- thẻ cuối bài (peak-end + câu hỏi mở chương sau) ---------- */
+.endcard{margin:40px 0 8px;padding:22px 24px;border-radius:16px;border:1px solid var(--ui-line);background:
+  linear-gradient(135deg,color-mix(in srgb,var(--ui-acc) 8%,var(--ui-card)),var(--ui-card) 60%);box-shadow:var(--ui-shadow)}
+.endcard h3{margin:0 0 12px;display:flex;align-items:center;gap:8px;font-size:20px}
+.endcard .hl{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--ui-card);border:1px solid var(--ui-line);margin:0 0 12px}
+.endcard .hl .v{flex:none;font:700 26px/1.1 "Inter",system-ui,sans-serif;color:var(--ui-acc);font-variant-numeric:tabular-nums}
+.endcard .hl small{color:var(--ui-mute)}
+.endcard .steps{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px}
+.endcard .steps li{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;border:1px solid var(--ui-line);background:var(--ui-card);font-size:14.5px;color:var(--ui-mute)}
+.endcard .steps li.ok{color:#15803d;border-color:#86efac;background:color-mix(in srgb,#16a34a 10%,var(--ui-card))}
+:root[data-theme=dark] .endcard .steps li.ok{color:#4ade80;border-color:#166534}
+.endcard .left{margin:6px 0 14px;color:var(--ui-mute);font-size:15px}
+.endcard .nx{border-top:1px dashed var(--ui-line);padding-top:14px}
+.endcard .nx small{display:block;color:var(--ui-mute);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.endcard .nx b{display:block;font-size:18px;margin:2px 0 6px}
+.endcard .nx p{margin:0 0 12px;display:flex;gap:8px;align-items:flex-start}
+.endcard .nx p .ic{color:#d97706;margin-top:.25em}
+.endcard .pri{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 16px;border-radius:10px;background:var(--ui-acc);color:#fff!important;text-decoration:none;font-weight:600}
+.endcard .soon{display:inline-flex;align-items:center;gap:6px;color:var(--ui-mute);font-style:italic}
+@media (max-width:560px){.endcard{padding:18px 16px}.endcard .hl{flex-direction:column;align-items:flex-start;gap:4px}}
+/* quiz: ôn câu sai + nhắc giãn cách */
+.result .rev{margin:0 0 8px}
+.result .qj{min-height:32px;padding:3px 10px;margin:2px 2px;border-radius:8px;border:1px solid var(--ui-line);background:var(--ui-soft);color:var(--ink,#0f172a);font:inherit;font-size:14px;cursor:pointer}
+.result .spc{display:flex;gap:6px;align-items:flex-start;font-size:14px}

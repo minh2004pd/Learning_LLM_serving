@@ -21,3 +21,6 @@ Phần sản xuất bài giảng + slide + hình: theo skill `lecture-generator`
    - Commit + push lên `main` khi người học đồng ý; Pages tự cập nhật sau ~1 phút.
 
 Không đánh dấu chương "hoàn thành" cho tới khi người học: chạy xong lab, đạt quiz ≥ 80%, trả lời được 3 câu tự giải thích trong progress.md.
+
+## Động lực và sơ đồ kiến thức
+Khi xuất bản chương: làm checklist ở mục 5 của skill `learner-engagement` (hook, highlight đo thật, cập nhật `curriculum/knowledge_map.json` với 4–6 khái niệm + ≥ 2 cross-link).

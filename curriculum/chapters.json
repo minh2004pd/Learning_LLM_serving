@@ -23,7 +23,13 @@
    ],
    "status": "published",
    "published": "2026-12-23",
-   "updated": "2026-12-28"
+   "updated": "2026-12-28",
+   "highlight": {
+    "value": "0.95–0.98",
+    "text": "trọng số head L9H13 đặt đúng vào token cần chép khi một chuỗi lặp lại — model tự học, không ai lập trình",
+    "src": "lab 7, Qwen2.5-0.5B"
+   },
+   "hook": "Vì sao chatbot luôn hiện chữ ra từng chút một, thay vì cả câu trả lời cùng lúc?"
   },
   {
    "num": 2,
@@ -39,7 +45,13 @@
    ],
    "status": "published",
    "published": "2026-12-28",
-   "updated": "2026-12-31"
+   "updated": "2026-12-31",
+   "highlight": {
+    "value": "≈ 65×",
+    "text": "chậm hơn khi VRAM tràn sang RAM trên WSL2 — không báo OOM, chỉ chậm im lặng",
+    "src": "lab 5, 284 → 4.4 GB/s"
+   },
+   "hook": "Vì sao model 3 GB trên GPU 6 GB có lúc chậm gấp đôi mà không báo lỗi gì?"
   },
   {
    "num": 3,
@@ -55,7 +67,13 @@
    ],
    "status": "published",
    "published": "2026-12-31",
-   "updated": "2026-12-31"
+   "updated": "2026-12-31",
+   "highlight": {
+    "value": "≈ 9×",
+    "text": "decode nhanh hơn nhờ CUDA graph: 52.26 → 5.83 ms/token, cùng model, cùng laptop",
+    "src": "lab 3"
+   },
+   "hook": "Lý thuyết 3.5 ms/token, đo được 52 ms — 15 lần chênh lệch nằm ở đâu?"
   },
   {
    "num": 4,
@@ -67,7 +85,8 @@
     "quantization",
     "GGUF"
    ],
-   "status": "planned"
+   "status": "planned",
+   "hook": "Ép weights từ 16 bit xuống 4 bit thì VRAM giảm bao nhiêu — và model mất gì?"
   },
   {
    "num": 5,
