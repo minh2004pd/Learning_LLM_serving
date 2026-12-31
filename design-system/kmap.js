@@ -85,7 +85,7 @@
   // 4) tương tác: chọn nút → nổi bật nút + mũi tên liên quan, hiện định nghĩa ngay cạnh nút, link tới mục bài giảng
   const tip = host.querySelector(".kmap-tip"), stage = host.querySelector(".kmap-stage");
   const clear = () => { svg.classList.remove("focus"); svg.querySelectorAll(".on").forEach(e => e.classList.remove("on")); tip.hidden = true; cur = null; };
-  let cur = null;
+  let cur = null, collapsed = localStorage.getItem("kmap:tipmin") === "1";
   const select = id => {
     if (cur === id) return clear(); clear(); cur = id; const n = N[id];
     svg.classList.add("focus");
@@ -93,13 +93,32 @@
     svg.querySelectorAll(`.kl, .klb`).forEach(e => { if (e.dataset.a === id || e.dataset.b === id) { e.classList.add("on");
       svg.querySelector(`.kn[data-id="${e.dataset.a === id ? e.dataset.b : e.dataset.a}"]`).classList.add("on"); } });
     const c = M.chapters[n.ch], ch = M.chapterDirs[n.ch];
-    tip.innerHTML = `<b>${n.label}</b><span>${n.def}</span><a href="lectures/${ch}/lecture.html#${n.anchor}">Đọc mục này trong ${c.label.split(" · ")[0]} →</a>`;
-    tip.hidden = false;
-    const r = svg.getBoundingClientRect(), s = r.width / W, sr = stage.getBoundingClientRect();
-    let left = (n.x + n.w / 2) * s + 10 + (r.left - sr.left), top = (n.y - Y0 - n.h / 2) * s + (r.top - sr.top);
-    if (left + 300 > sr.width) left = (n.x - n.w / 2) * s - 310 + (r.left - sr.left);
-    tip.style.left = Math.max(4, left) + "px"; tip.style.top = Math.max(4, top) + "px";
+    tip.innerHTML = `<div class="kt-h"><b>${n.label}</b><button type="button" class="kt-tg" aria-expanded="${!collapsed}" aria-label="${collapsed ? "Mở" : "Thu gọn"} định nghĩa">${collapsed ? "▸" : "▾"}</button></div>
+      <div class="kt-b"><span>${n.def}</span><a href="lectures/${ch}/lecture.html#${n.anchor}">Đọc mục này trong ${c.label.split(" · ")[0]} →</a></div>`;
+    tip.classList.toggle("min", collapsed); tip.hidden = false;
+    tip.querySelector(".kt-tg").onclick = e => { e.stopPropagation(); collapsed = !collapsed; localStorage.setItem("kmap:tipmin", collapsed ? "1" : "");
+      const b = e.currentTarget; b.setAttribute("aria-expanded", !collapsed); b.textContent = collapsed ? "▸" : "▾"; b.setAttribute("aria-label", (collapsed ? "Mở" : "Thu gọn") + " định nghĩa");
+      tip.classList.toggle("min", collapsed); place(n);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tip.animate([{ opacity: .5, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" }); };
+    place(n);
   };
+  // Đặt ô định nghĩa ở phía che ÍT NHẤT các nút + nhãn đang được làm nổi bật (thử phải, trái, dưới, trên)
+  function place(n) {
+    const r = svg.getBoundingClientRect(), s = r.width / W, sr = stage.getBoundingClientRect(), ox = r.left - sr.left, oy = r.top - sr.top;
+    const tw = tip.offsetWidth, th = tip.offsetHeight, g = 12;
+    const nx0 = (n.x - n.w / 2) * s + ox, nx1 = (n.x + n.w / 2) * s + ox, ny0 = (n.y - Y0 - n.h / 2) * s + oy, ny1 = (n.y - Y0 + n.h / 2) * s + oy, ncx = (nx0 + nx1) / 2;
+    const cands = [[nx1 + g, ny0], [nx0 - g - tw, ny0], [ncx - tw / 2, ny1 + g], [ncx - tw / 2, ny0 - g - th],
+                   [nx0, ny1 + g], [nx1 - tw, ny1 + g], [nx1 + g, ny1 - th], [nx0 - g - tw, ny1 - th], [nx1 + g, ny1 + g], [nx0 - g - tw, ny1 + g]];
+    const busy = [...svg.querySelectorAll(".kn.on, .klb.on")].map(e => { const b = e.getBoundingClientRect(); return [b.left - sr.left, b.top - sr.top, b.right - sr.left, b.bottom - sr.top]; });
+    const cost = ([x, y]) => {
+      const cx = Math.min(Math.max(4, x), sr.width - tw - 4), cy = Math.min(Math.max(4, y), sr.height - th - 4);
+      let c = (cx !== x || cy !== y) ? 4000 : 0;                                       // phải dịch vào trong khung → kém hơn
+      for (const [a, b, c2, d] of busy) c += Math.max(0, Math.min(cx + tw, c2) - Math.max(cx, a)) * Math.max(0, Math.min(cy + th, d) - Math.max(cy, b));
+      return [c, cx, cy];
+    };
+    const best = cands.map(cost).sort((p, q) => p[0] - q[0])[0];
+    tip.style.left = best[1] + "px"; tip.style.top = best[2] + "px";
+  }
   const focusCh = ch => { clear(); svg.classList.add("focus"); svg.querySelectorAll(`.c${ch}`).forEach(e => e.classList.add("on"));
     M.nodes.filter(n => String(n.ch) === ch).forEach(n => svg.querySelectorAll(`.klb`).forEach(e => { if (e.dataset.a === n.id) e.classList.add("on"); })); cur = "ch" + ch; };
   svg.addEventListener("click", e => {

@@ -78,6 +78,7 @@ Quyết định thiết kế cụ thể của site: `design-system/ui-refresh.md
 
 **Tương tác:**
 - Bấm hoặc Enter trên khái niệm: hiện định nghĩa ngay cạnh nút (spatial contiguity), link "Đọc mục này", làm mờ phần không liên quan.
+- Ô định nghĩa **không được che nút hay nhãn đang nổi bật**: `place()` thử 10 vị trí quanh nút và chọn chỗ chồng ít nhất. Có nút ▾/▸ thu gọn thành chip tên; trạng thái thu gọn được nhớ (`localStorage["kmap:tipmin"]`).
 - Bấm tên chương: làm nổi bật cả chương.
 - Nhãn liên kết chéo ẩn mặc định cho đỡ rối. Chúng hiện khi chọn một đầu mũi tên, hoặc khi bật "Hiện nhãn liên kết chéo".
 - "Tự kiểm tra": ẩn mọi nhãn thành "?", bấm để lật.

@@ -79,3 +79,14 @@
 .kmap-list .kch>summary h3{margin:8px 0 6px} .kmap-list .kch>summary span{color:var(--mute,#475569);font-size:13px;margin-left:auto}
 .kmap-list .kch>ul{padding-bottom:8px}
 @media (max-width:720px){.kmap-desk{display:none}}
+
+/* ô định nghĩa: thu vào / hiện ra */
+.kmap-tip{transform-origin:top left;padding:10px 12px}
+.kmap-tip .kt-h{display:flex;align-items:center;gap:8px}
+.kmap-tip .kt-h b{margin:0;flex:1}
+.kmap-tip .kt-b{margin-top:4px}
+.kmap-tip .kt-tg{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line,#e2e8f0);background:var(--soft,#f1f5f9);color:var(--ink,#0f172a);cursor:pointer;font-size:14px;line-height:1}
+.kmap-tip.min{width:auto;max-width:260px;padding:6px 8px 6px 12px;border-radius:99px}
+.kmap-tip.min .kt-b{display:none}
+.kmap-tip:not([hidden]){animation:kt-in .18s ease-out}
+@keyframes kt-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
