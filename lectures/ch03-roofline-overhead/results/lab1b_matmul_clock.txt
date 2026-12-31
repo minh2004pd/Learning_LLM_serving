@@ -1,0 +1,4 @@
+M = 4096: nhanh nhất 1376.18 µs/phép nhân → 25.94 TFLOPS
+xung SM lúc đo (16 mẫu): min 1687 | trung vị 1725 | max 1755 MHz; clocks.max.sm = 2100 MHz
+công suất: trung vị 115.0 W, max 115.2 W
+trần lý thuyết ở xung trung vị: 30 SM × 256 FMA × 2 × 1725 MHz = 26.50 TFLOPS

@@ -1,0 +1,74 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="960" height="450" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="20" y="30" font-size="17" font-weight="700" fill="#d5ddf0" text-anchor="start">Vì sao CUDA graph nhanh: phần forward chỉ cần 1 lần phát lại thay vì 1 031 lệnh gửi kernel</text>
+<text x="20" y="64" font-size="15" font-weight="700" fill="#d5ddf0" text-anchor="start">① Eager (mặc định)</text>
+<text x="20" y="100" font-size="13" font-weight="700" fill="#aab5c5" text-anchor="start">CPU</text>
+<text x="20" y="160" font-size="13" font-weight="700" fill="#aab5c5" text-anchor="start">GPU</text>
+<rect x="70" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="100" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M83 108 L103 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="128" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="158" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M141 108 L161 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="186" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="216" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M199 108 L219 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="244" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="274" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M257 108 L277 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="302" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="332" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M315 108 L335 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="360" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="390" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M373 108 L393 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="418" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="448" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M431 108 L451 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="476" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="506" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M489 108 L509 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="534" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="564" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M547 108 L567 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="592" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="622" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M605 108 L625 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="650" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="680" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M663 108 L683 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="708" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="738" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M721 108 L741 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="766" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="796" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M779 108 L799 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<rect x="824" y="82" width="26" height="26" rx="3" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<rect x="854" y="142" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<path d="M837 108 L857 140" stroke="#51637b" stroke-width="1" fill="none" marker-end="url(#a)"/>
+<text x="70" y="200" font-size="12.5" font-weight="400" fill="#aab5c5" text-anchor="start">mỗi kernel: CPU chạy Python + gửi lệnh (cam) rồi GPU mới chạy (xanh). 1 031 kernel/bước, mỗi kernel ~6 µs trên GPU.</text>
+<text x="70" y="220" font-size="12.5" font-weight="700" fill="#f8a477" text-anchor="start">GPU chờ CPU phần lớn thời gian → 52.3 ms/token (lab 3).</text>
+<text x="20" y="259" font-size="15" font-weight="700" fill="#d5ddf0" text-anchor="start">② CUDA graph (torch.compile reduce-overhead + static cache)</text>
+<text x="20" y="295" font-size="13" font-weight="700" fill="#aab5c5" text-anchor="start">CPU</text>
+<text x="20" y="355" font-size="13" font-weight="700" fill="#aab5c5" text-anchor="start">GPU</text>
+<rect x="70" y="277" width="120" height="26" rx="3" fill="#19352e" stroke="#57e6c8" stroke-width="1.5"/>
+<text x="130" y="295" font-size="12.5" font-weight="700" fill="#89f0e8" text-anchor="middle">replay(graph)</text>
+<path d="M130 303 L160 335" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="160" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="169" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="178" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="187" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="196" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="205" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="214" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="223" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="232" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="241" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="250" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="259" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="268" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<rect x="277" y="337" width="6" height="26" rx="1" fill="#3478f6" stroke="#094dcb" stroke-width="1.5"/>
+<text x="300" y="355" font-size="12.5" font-weight="400" fill="#aab5c5" text-anchor="start">… các kernel chạy liền nhau, không chờ CPU</text>
+<text x="70" y="395" font-size="12.5" font-weight="400" fill="#aab5c5" text-anchor="start">Lần đầu: chụp lại cả chuỗi kernel của 1 bước decode (cần shape cố định → static cache). Các bước sau: phát lại bằng 1 lệnh.</text>
+<text x="70" y="415" font-size="12.5" font-weight="700" fill="#89f0e8" text-anchor="start">→ 5.8 ms/token (lab 3), gần giới hạn băng thông hơn nhiều. Đổi lại: lần chạy đầu phải biên dịch/chụp (lâu), tốn thêm bộ nhớ.</text>
+<text x="20" y="438" font-size="11.5" font-weight="400" fill="#aab5c5" text-anchor="start">Nguồn cơ chế: PyTorch 2.14 docs — CUDA Graphs (“a single call to cudaGraphLaunch”), torch.compile mode=&quot;reduce-overhead&quot;. Số: lab 2, lab 3.</text>
+</svg>

@@ -1,0 +1,17 @@
+Qwen2.5-0.5B BF16, eager, batch 1, KV cache ~512 token, trung bình 10 bước decode (có profiler)
+  thời gian thật mỗi bước        :   97.76 ms
+  tổng thời gian kernel GPU chạy :    5.94 ms  → GPU bận 6.1%
+  số kernel GPU mỗi bước         :    1031   → trung bình 5.8 µs / kernel
+  (profiler làm chậm phía CPU, nên thời gian thật ở đây lớn hơn khi không profile — xem lab 3)
+
+Kernel tốn nhiều thời gian GPU nhất (cộng 10 bước):
+   2.301 ms/bước |   49 lần/bước | void gemv2T_kernel_val<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bf
+   1.181 ms/bước |   48 lần/bước | void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_1
+   0.307 ms/bước |   24 lần/bước | void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64
+   0.290 ms/bước |  144 lần/bước | void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_imp
+   0.262 ms/bước |   24 lần/bước | void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<6
+   0.211 ms/bước |  145 lần/bước | void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunc
+   0.204 ms/bước |   48 lần/bước | std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int,
+   0.149 ms/bước |   49 lần/bước | void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at:
+
+đã ghi timeline decode_trace.json (5650 KiB) — mở bằng ui.perfetto.dev

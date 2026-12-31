@@ -1,0 +1,16 @@
+cấu hình                   batch | TPOT (ms) | token/s cả batch
+eager                          1 |     52.01 |             19.2
+eager                          2 |     50.43 |             39.7
+eager                          4 |     52.13 |             76.7
+eager                          8 |     50.61 |            158.1
+eager                         16 |     54.79 |            292.0
+eager                         32 |     51.32 |            623.6
+eager                         64 |     62.30 |           1027.2
+static + compile               1 |      5.77 |            173.4
+static + compile               2 |      5.82 |            343.5
+static + compile               4 |      6.51 |            614.1
+static + compile               8 |      6.57 |           1217.9
+static + compile              16 |      8.57 |           1866.8
+static + compile              32 |      9.25 |           3459.0
+static + compile              64 |     13.21 |           4844.4
+đã ghi lab4_batch_decode.csv

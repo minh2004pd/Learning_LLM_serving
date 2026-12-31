@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Chương 3 — Compute-bound, memory-bound, overhead và roofline</title>
+<style>
+  :root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--ok:#16a34a;--bad:#dc2626;--acc:#2563eb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Segoe UI",Arial,sans-serif}
+  header{max-width:860px;margin:0 auto;padding:32px 20px 8px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute)}
+  main{max-width:860px;margin:0 auto;padding:8px 20px 80px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:18px 0}
+  .q h3{margin:0 0 10px;font-size:17px}
+  .q .n{color:var(--acc);margin-right:6px}
+  .q img{width:100%;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;font:inherit;cursor:pointer}
+  .opt:hover:not([disabled]){border-color:var(--acc)}
+  .opt.ok{border-color:var(--ok);background:#f0fdf4}
+  .opt.bad{border-color:var(--bad);background:#fef2f2}
+  .opt[disabled]{cursor:default}
+  .exp{display:none;margin-top:10px;padding:12px 14px;border-radius:10px;background:#f1f5f9;border-left:4px solid var(--acc)}
+  .exp.show{display:block}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:14px}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-left:6px;vertical-align:middle}
+  #score{position:sticky;bottom:0;background:#0f172a;color:#fff;text-align:center;padding:12px;font-weight:600}
+  #score button{margin-left:12px;font:inherit;border:0;border-radius:8px;padding:4px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
+  <h1>Quiz Chương 3 — Compute-bound, memory-bound, overhead và roofline</h1>
+  <div class="sub">12 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+</header>
+<main id="quiz"></main>
+<div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
+
+<script>
+const Q = [
+{q:"Phép nhân X (1 × 896) @ W (896 × 4864) ở BF16 có arithmetic intensity (FLOP/byte) khoảng bao nhiêu?",
+ o:["≈ 1 FLOP/byte — mỗi byte đọc chỉ dùng cho khoảng 1 phép tính","≈ 92 FLOP/byte","≈ 4 864 FLOP/byte","≈ 0.01 FLOP/byte"],
+ a:0, e:"FLOP = 2·1·896·4864 = 8 716 288; byte = 2·(896 + 896·4864 + 4864) = 8 727 808 → AI ≈ 1.0. 92 là ridge point của GPU này, không phải AI của phép tính.", img:"assets/fig1_roofline.svg"},
+{q:"Ridge point của một GPU là gì? <span class='tag'>phỏng vấn</span>",
+ o:["Số SM của GPU","Băng thông tối đa của VRAM","AI tối thiểu để có thể chạm trần tính = trần tính ÷ băng thông (~26.2 TFLOPS ÷ 284 GB/s ≈ 92 trên máy này)","Số kernel tối đa mỗi giây"],
+ a:2, e:"Williams et al.: “The x-coordinate of the ridge point is the minimum operational intensity required to achieve maximum performance.” Bên trái ridge: memory-bound; bên phải: compute-bound."},
+{q:"Lab 1: từ M = 1 tới M = 64, thời gian phép nhân gần như không đổi (35–44 µs). Vì sao?",
+ o:["Vì GPU tự tăng xung nhịp khi M lớn","Vì phép tính memory-bound: thời gian chủ yếu là đọc W (8.7 MB), không đổi theo M; FLOP tăng nhưng vẫn ít hơn khả năng tính","Vì CUDA graph bỏ qua phép tính","Vì profiler làm sai số đo"],
+ a:1, e:"W đọc 1 lần cho mọi M. Khi AI (≈ M) còn nhỏ hơn ridge (~92), thời gian = byte ÷ băng thông. M = 128 đã vượt ridge (19.8 TFLOPS); từ M = 256 thời gian tăng tỉ lệ với M (compute-bound)."},
+{q:"Profiler (lab 2) cho thấy 1 bước decode eager có ~1 031 kernel, tổng thời gian kernel 5.94 ms, trong khi cùng vòng lặp đó không profiler mất ~68.5 ms/bước (lab 2b). Kết luận đúng nhất?",
+ o:["Decode bị giới hạn bởi băng thông VRAM","Decode compute-bound vì có quá nhiều phép tính","GPU quá chậm, cần GPU mạnh hơn","Decode eager bị giới hạn bởi overhead: GPU chỉ bận ~9%, phần lớn thời gian chờ CPU gửi lệnh"],
+ a:3, e:"5.94 ÷ 68.49 ≈ 9% (ước tính, giả định thời gian kernel không đổi khi tắt profiler). Xác nhận giả thuyết của Chương 1. Giới hạn băng thông chỉ ~3.48 ms."},
+{q:"Vì sao muốn dùng CUDA graph cho decode thì phải dùng static cache?",
+ o:["Vì static cache nhỏ hơn","CUDA graph phát lại đúng shape và địa chỉ bộ nhớ đã chụp; KV cache động dài thêm mỗi bước nên shape đổi","Vì static cache dùng FP32","Vì CUDA graph không chạy được với BF16"],
+ a:1, e:"PyTorch docs: CUDA graph cần cùng shape và cùng địa chỉ mỗi lần replay. Static cache cấp phát sẵn KV cache dài cố định. Transformers: cache_implementation=\"static\" tự compile phần decode."},
+{q:"Lab 3: eager 52.26 ms/token, static cache + compile 5.83 ms/token, giới hạn băng thông (284 GB/s) 3.48 ms. MBU của bản compile khoảng bao nhiêu?",
+ o:["≈ 60% (989.3 MB ÷ 5.83 ms ≈ 169.7 GB/s, chia 284 GB/s)","≈ 7%","≈ 100%","≈ 15%"],
+ a:0, e:"MBU (Databricks) = băng thông đạt được ÷ đỉnh. Bản compile: ≈ 169.7 ÷ 284 ≈ 60%. Eager: 989.3 MB ÷ 52.26 ms ≈ 18.9 GB/s → ≈ 7%."},
+{q:"Lab 3b: eager và static + compile đôi khi sinh chuỗi greedy khác nhau. Vì sao?",
+ o:["Compile làm sai model","Compile dùng sampling ngẫu nhiên","Kernel khác làm tròn BF16 khác → logits lệch nhỏ; khi 2 token đầu bảng hòa điểm, 2 cách chọn khác nhau và chuỗi rẽ hướng","Vì static cache ngắn hơn prompt"],
+ a:2, e:"Logits lệch tới 0.35–0.41 giữa 2 cách. Prompt 3: bước 34 cả 2 token đều 12.9375 → “ như” vs “ nhé”. Prompt 1 thì giống 64/64. Test tối ưu: so logits gần đúng, đừng đòi chuỗi giống hệt."},
+{q:"Lab 4 (eager): batch 1 → 32, mỗi bước 52.01 → 51.32 ms. Throughput đổi thế nào và vì sao? <span class='tag'>phỏng vấn</span>",
+ o:["Không đổi, vì GPU đã đầy","Giảm, vì mỗi request phải chờ nhau","Tăng ~2 lần","Tăng gần 32 lần (19.2 → 623.6 token/s): GPU còn rảnh (overhead/memory-bound) nên thêm request gần như không tốn thêm thời gian"],
+ a:3, e:"Weights đọc 1 lần cho cả batch; CPU gửi gần cùng số lệnh dù batch lớn hay nhỏ. Đây là lý do serving engine luôn batching. Giá: KV cache tăng theo batch (Ch2)."},
+{q:"Prefill 2 048 token cùng lúc với Qwen2.5-0.5B: compute-bound hay memory-bound?",
+ o:["Memory-bound, vì giống decode","Compute-bound: giống phép nhân với M = 2 048, AI ≈ 552 ≫ ridge 92","Overhead-bound luôn luôn","Không xác định được"],
+ a:1, e:"Lab 1: M = 2 048 có AI ≈ 552.5 và đạt 25.4 TFLOPS (gần trần tính). Vì vậy TTFT tăng theo độ dài prompt (lab 5) — số đo nhiễu vì xung nhịp thay đổi và TTFT eager còn gồm overhead."},
+{q:"Lab 5: ITL p50 49.5 ms, p99 129.1 ms (1 512 mẫu); TTFT chỉ có 24 request. Cách báo cáo nào đúng?",
+ o:["Chỉ báo trung bình ITL","Báo phân vị (p50/p90/p99) kèm số mẫu; ghi rằng p99 của TTFT từ 24 request chưa đáng tin; kèm xung nhịp/công suất GPU lúc đo","Chỉ báo giá trị nhỏ nhất","Bỏ các mẫu lớn vì là nhiễu"],
+ a:1, e:"Đuôi dài (p99 ≈ 2.6 × p50) là thứ người dùng cảm nhận. Với ít mẫu, p99 ≈ max. vLLM bench serve mặc định báo p99."},
+{q:"Lab 5: lúc chạy decode eager, xung nhịp SM trung vị chỉ ~802 MHz (tối đa 1 717). Giải thích hợp lý nhất?",
+ o:["GPU bị hỏng","Driver WSL2 khóa xung ở 800 MHz","GPU chờ CPU phần lớn thời gian (overhead-bound) nên tự hạ xung để tiết kiệm điện — suy luận từ số đo","Vì model dùng BF16"],
+ a:2, e:"Suy luận, chưa kiểm chứng trực tiếp: GPU bận ~6–9% nên không cần xung cao. Khi nhân ma trận lớn, cùng GPU này chạy ~1 700–1 890 MHz ở 115 W (lab 1b, 1c) — nên không phải driver khóa xung."},
+{q:"Một service decode batch 1 đạt 20 token/s với model 7B BF16 trên GPU băng thông 1 TB/s. Bước tiếp theo hợp lý nhất?",
+ o:["Profile để xem GPU bận bao nhiêu % và số kernel/bước; thử CUDA graph / torch.compile — vì 50 ms/token chậm ≈ 3.6× so với giới hạn băng thông ~14 ms","Mua GPU nhiều TFLOPS hơn","Giảm max_new_tokens","Đổi sang FP32 cho chính xác"],
+ a:0, e:"7 × 10⁹ × 2 byte = 14 GB ÷ 1 TB/s ≈ 14 ms/token ≈ 71 token/s. Đo 20 token/s → còn khoảng cách lớn → nghi overhead hoặc kernel kém. Thêm TFLOPS không giúp phép tính memory-bound."},
+];
+const root=document.getElementById('quiz');let pts=0,done=0;
+document.getElementById('tot').textContent=Q.length;
+Q.forEach((it,i)=>{
+  const d=document.createElement('section');d.className='q';
+  d.innerHTML=`<h3><span class="n">Câu ${i+1}.</span>${it.q}</h3>`+
+    it.o.map((t,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}. ${t}</button>`).join('')+
+    `<div class="exp"><b>Giải thích:</b> ${it.e}${it.img?`<img src="${it.img}" alt="hình minh hoạ">`:''}</div>`;
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const j=+b.dataset.j;
+    d.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.j===it.a)x.classList.add('ok')});
+    if(j===it.a)pts++;else b.classList.add('bad');
+    done++;d.querySelector('.exp').classList.add('show');
+    document.getElementById('pts').textContent=pts;document.getElementById('done').textContent=done;
+    if(done===Q.length){const k='quiz:ch03-roofline-overhead';let b={};try{b=JSON.parse(localStorage.getItem(k))||{}}catch(e){}if(!b.best||pts>b.best)localStorage.setItem(k,JSON.stringify({best:pts,total:Q.length}))}
+  });
+  root.appendChild(d);
+});
+</script>
+</body>
+</html>

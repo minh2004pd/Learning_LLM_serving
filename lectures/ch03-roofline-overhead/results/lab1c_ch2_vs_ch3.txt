@@ -1,0 +1,2 @@
+(A) cách Ch2  : median 6.04 ms → 22.8 TFLOPS | lần nhanh nhất 5.91 ms → 23.3 | xung SM trước/sau: 1702/1702 MHz
+(B) cách lab 1: nhanh nhất 5.11 ms → 26.9 TFLOPS | xung SM sau: 1890 MHz

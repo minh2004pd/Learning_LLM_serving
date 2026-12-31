@@ -44,15 +44,18 @@
   {
    "num": 3,
    "phase": "I",
-   "title": "Prefill, decode và performance bottleneck",
-   "dir": null,
-   "summary": "Compute-bound vs memory-bound, roofline, TTFT/TPOT; giảm overhead launch.",
+   "title": "Compute-bound, memory-bound, overhead và roofline",
+   "dir": "ch03-roofline-overhead",
+   "summary": "FLOP, byte, arithmetic intensity; roofline của RTX 3060 Laptop (băng thông đo, trần tính từ thông số); profiler: decode eager chỉ dùng ~6–9% GPU vì overhead; CUDA graph (static cache + torch.compile) 52 → 5.8 ms/token; batch tới 4 844 token/s; đo TTFT/TPOT/ITL theo phân vị. 23 slide, mô phỏng roofline, 9 script lab.",
    "tags": [
     "roofline",
-    "TTFT",
-    "TPOT"
+    "overhead",
+    "CUDA graph",
+    "TTFT/TPOT"
    ],
-   "status": "planned"
+   "status": "published",
+   "published": "2026-12-31",
+   "updated": "2026-12-31"
   },
   {
    "num": 4,
@@ -206,6 +209,10 @@
   }
  ],
  "updates": [
+  {
+   "date": "2026-12-31",
+   "text": "Xuất bản Chương 3 — Compute-bound, memory-bound, overhead và roofline: kiểm chứng giả thuyết Ch1 bằng profiler (GPU bận ~6–9% ở decode eager), CUDA graph nhanh ≈ 9× (52 → 5.8 ms/token), batch tới 4 844 token/s, vì sao compile đôi khi đổi output greedy, đo TTFT/TPOT/ITL theo phân vị kèm xung nhịp GPU. 23 slide, quiz 12 câu, mô phỏng roofline."
+  },
   {
    "date": "2026-12-31",
    "text": "Chương 2: thêm lab 3b “nhân ma trận ở mỗi dtype sai bao nhiêu” (theo câu hỏi của người học) — so với FP64: FP32 5.8×10⁻⁷, TF32 2.9×10⁻⁴, FP16 3.6×10⁻⁴, BF16 2.9×10⁻³; tách sai do lưu đầu vào, ghi kết quả và cộng dồn. Kèm bảng trong bài giảng, slide 9 và 1 câu quiz. Viết lại phần phân mảnh / expandable_segments theo phản hồi người học: hai lớp “địa chỉ” và “bộ nhớ thật”, lab 6b nhìn vào từng vùng nhớ, liên hệ bộ nhớ ảo / phân trang (trang GPU 2 MiB đo được) và PagedAttention."

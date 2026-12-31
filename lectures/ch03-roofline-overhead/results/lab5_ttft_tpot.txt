@@ -1,0 +1,13 @@
+24 request, prompt 64–2048 token (ngẫu nhiên, seed 0), 64 token output, batch 1, eager
+
+                    p50      p90      p99      min      max   (ms)
+TTFT             134.59   217.26   263.77    52.78   267.06
+TPOT              55.37    60.33    66.29    50.19    67.81
+ITL (1512)        49.52    78.04   129.06    43.22   160.82
+(chỉ 24 request: p99 của TTFT/TPOT gần như là giá trị lớn nhất, chưa đủ mẫu để tin; ITL có 1 512 mẫu nên p99 đáng tin hơn)
+
+TTFT theo độ dài prompt: < 512 token: trung vị 82.0 ms (3 req) | > 1536 token: trung vị 207.6 ms (10 req)
+
+Điều kiện GPU trong lúc đo (221 mẫu nvidia-smi):
+  xung nhịp SM: 412–1717 MHz (trung vị 802) | công suất: 24.6–44.9 W (trung vị 26.5) | pstate: ['P0', 'P3'] | nhiệt độ tối đa 72°C
+đã ghi lab5_requests.csv và lab5_itl.csv

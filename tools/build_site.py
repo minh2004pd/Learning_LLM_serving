@@ -31,7 +31,7 @@ def links(c):
              ("Quiz", f"{base}/quiz.html", "")]
     if nb:
         items.append(("Notebook", f"{base}/lab/{nb[0].stem}.html", ""))
-    inter = {"vram-planner.html": "Mô phỏng ngân sách VRAM", "attention-heads.html": "Mô phỏng: head nhìn vào đâu", "gqa-heads.html": "Mô phỏng head / GQA", "kv-cache.html": "Mô phỏng KV cache", "vram-calculator.html": "Máy tính VRAM"}
+    inter = {"roofline.html": "Mô phỏng roofline", "vram-planner.html": "Mô phỏng ngân sách VRAM", "attention-heads.html": "Mô phỏng: head nhìn vào đâu", "gqa-heads.html": "Mô phỏng head / GQA", "kv-cache.html": "Mô phỏng KV cache", "vram-calculator.html": "Máy tính VRAM"}
     for f, name in inter.items():
         if (ROOT / base / "interactive" / f).exists():
             items.append((name, f"{base}/interactive/{f}", "sim"))

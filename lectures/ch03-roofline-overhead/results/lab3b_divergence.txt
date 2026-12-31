@@ -1,0 +1,13 @@
+(1) prompt sạch: 64 token greedy giống nhau 64/64; vị trí khác đầu tiên: None
+   logits 2 cấu hình lệch nhau tối đa 0.3750 trên 64 bước đầu (cùng ngữ cảnh)
+
+(2) prompt đệm 26 token rác (id 100): 64 token greedy giống nhau 41/64; vị trí khác đầu tiên: 11
+   logits 2 cấu hình lệch nhau tối đa 0.4062 trên 12 bước đầu (cùng ngữ cảnh)
+   tại bước 11: logits eager của 2 token đầu bảng = 9.9375 và 9.9375 (cách nhau 0.0000)
+   eager chọn ' và', compile chọn ' độc'; đoạn sau đó: ' và văn hóa hấp' vs ' độc đáo, là'
+
+(3) prompt của lab 3: 64 token greedy giống nhau 34/64; vị trí khác đầu tiên: 34
+   logits 2 cấu hình lệch nhau tối đa 0.3516 trên 35 bước đầu (cùng ngữ cảnh)
+   tại bước 34: logits eager của 2 token đầu bảng = 12.9375 và 12.9375 (cách nhau 0.0000)
+   eager chọn ' như', compile chọn ' nhé'; đoạn sau đó: ' như thế nào?' vs ' nhé! Bạn có'
+

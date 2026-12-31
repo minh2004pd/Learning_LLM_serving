@@ -1,0 +1,37 @@
+<svg fill="#e5e7eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14"><rect width="960" height="470" fill="#111827"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#96a4b8"/></marker></defs>
+<text x="20" y="30" font-size="17" font-weight="700" fill="#d5ddf0" text-anchor="start">Chương 3 trong một hình: một phép tính bị giới hạn bởi trần nào?</text>
+<rect x="20" y="60" width="200" height="76" rx="6" fill="#081939" stroke="#094dcb" stroke-width="1.5"/>
+<text x="120" y="92" font-size="15" font-weight="700" fill="#d5ddf0" text-anchor="middle">Phép tính</text>
+<text x="120" y="114" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="middle">FLOP và byte → AI = FLOP/byte</text>
+<rect x="300" y="60" width="330" height="80" rx="6" fill="#19352e" stroke="#57e6c8" stroke-width="1.5"/>
+<text x="316" y="84" font-size="14.5" font-weight="700" fill="#d5ddf0" text-anchor="start">Trần băng thông</text>
+<text x="316" y="106" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">AI &lt; ridge (~92 FLOP/byte): byte ÷ 284 GB/s</text>
+<text x="316" y="126" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">ví dụ: decode batch nhỏ, GEMV (M = 1)</text>
+<path d="M222 98 L298 100" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="300" y="160" width="330" height="80" rx="6" fill="#22093d" stroke="#6809c3" stroke-width="1.5"/>
+<text x="316" y="184" font-size="14.5" font-weight="700" fill="#d5ddf0" text-anchor="start">Trần tính toán</text>
+<text x="316" y="206" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">AI &gt; ridge: FLOP ÷ ~26 TFLOPS</text>
+<text x="316" y="226" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">ví dụ: prefill dài, GEMM lớn (M ≥ 256)</text>
+<path d="M222 98 L298 200" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="300" y="260" width="330" height="80" rx="6" fill="#3a1d08" stroke="#f36417" stroke-width="1.5"/>
+<text x="316" y="284" font-size="14.5" font-weight="700" fill="#d5ddf0" text-anchor="start">Trần overhead</text>
+<text x="316" y="306" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">CPU gửi lệnh chậm hơn GPU chạy</text>
+<text x="316" y="326" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">ví dụ: eager batch 1: 1 031 kernel nhỏ/bước</text>
+<path d="M222 98 L298 300" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="700" y="68" width="240" height="64" rx="6" fill="#111827" stroke="#4b6481" stroke-width="1.5"/>
+<text x="712" y="94" font-size="12.5" font-weight="400" fill="#d5ddf0" text-anchor="start">Giảm byte: dtype nhỏ hơn (Ch4),</text>
+<text x="712" y="114" font-size="12.5" font-weight="400" fill="#d5ddf0" text-anchor="start">tăng batch để dùng chung weights</text>
+<path d="M632 100 L698 100" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="700" y="168" width="240" height="64" rx="6" fill="#111827" stroke="#4b6481" stroke-width="1.5"/>
+<text x="712" y="194" font-size="12.5" font-weight="400" fill="#d5ddf0" text-anchor="start">Dùng tensor core đúng dtype,</text>
+<text x="712" y="214" font-size="12.5" font-weight="400" fill="#d5ddf0" text-anchor="start">kernel gộp / tối ưu hơn (Ch5)</text>
+<path d="M632 200 L698 200" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="700" y="268" width="240" height="64" rx="6" fill="#111827" stroke="#4b6481" stroke-width="1.5"/>
+<text x="712" y="294" font-size="12.5" font-weight="400" fill="#d5ddf0" text-anchor="start">CUDA graph / torch.compile (vLLM),</text>
+<text x="712" y="314" font-size="12.5" font-weight="400" fill="#d5ddf0" text-anchor="start">engine C/C++ (llama.cpp), batch</text>
+<path d="M632 300 L698 300" stroke="#96a4b8" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="20" y="370" width="920" height="80" rx="6" fill="#111827" stroke="#4b6481" stroke-width="1.5"/>
+<text x="36" y="396" font-size="13" font-weight="400" fill="#d5ddf0" text-anchor="start">Đo trước khi tối ưu: profiler (GPU bận bao nhiêu %), roofline (so với 2 trần), TTFT/TPOT/ITL theo phân vị,</text>
+<text x="36" y="418" font-size="13" font-weight="400" fill="#d5ddf0" text-anchor="start">kèm điều kiện GPU (xung nhịp, công suất). Trên laptop này: eager batch 1 → overhead-bound; compile → ~60% băng thông đỉnh.</text>
+<text x="36" y="440" font-size="12" font-weight="400" fill="#aab5c5" text-anchor="start">Số: lab 1–5 của chương (eager 52.3 → compile 5.8 ms/token).</text>
+</svg>

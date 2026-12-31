@@ -1,0 +1,8 @@
+prompt 32 token
+(a) mặc định: cache động, eager                  TPOT  52.26 ms/token  ( 19.1 token/s) | lần chạy đầu tiên   7.6 s
+(b) static cache + torch.compile (CUDA graph)    TPOT   5.83 ms/token  (171.4 token/s) | lần chạy đầu tiên  13.4 s
+giới hạn băng thông: (988 MB weights + 1.2 MB KV) / 336 GB/s = 2.94 ms/token
+giới hạn băng thông: (988 MB weights + 1.2 MB KV) / 284 GB/s = 3.48 ms/token
+kiểm tra: token greedy của (a) và (b) giống nhau 34/64 (xem lab 3b khi không giống)
+
+static + compile nhanh hơn mặc định 9.0 lần
