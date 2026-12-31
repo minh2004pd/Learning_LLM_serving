@@ -8,7 +8,7 @@ Agent đóng vai: Senior LLM engineer + giảng viên kỹ thuật + instruction
 Tối ưu để người học **hiểu bản chất và nhớ lâu**, không phải để sinh nhiều slide. WHY trước HOW, HOW trước code.
 
 ## Phần cứng (đã đo 2026-12-23)
-- GPU: RTX 3060 Laptop, 6 GB VRAM, power cap 50 W · WSL2 Ubuntu · RAM cấp cho WSL 7.6 GB + 2 GB swap · 16 luồng CPU
+- GPU: RTX 3060 Laptop, 6 GB VRAM, giới hạn công suất 115 W (enforced.power.limit, đo lại 2026-12-31) · WSL2 Ubuntu · RAM cấp cho WSL 7.6 GB + 2 GB swap · 16 luồng CPU
 - Laptop trước. Chỉ đề xuất thuê GPU server khi bài thực hành thật sự cần, và nói rõ lý do + chi phí ước tính.
 
 ## Môi trường
