@@ -97,7 +97,7 @@ S.append('''<section class="slide title">
   <h1>GPU, VRAM và<br>quản lý bộ nhớ</h1>
   <p class="mute" style="font-size:22px">GPU đọc dữ liệu từ đâu, mỗi số tốn bao nhiêu byte, VRAM đi vào đâu — và khi đầy thì sao.</p>
   <p class="q">❓ Vì sao model 3 GB trên GPU 6 GB có lúc chậm gấp đôi mà không báo lỗi gì?</p>
-  <aside class="notes">Câu hỏi mở đầu được trả lời ở slide 17–18. Phím N để bật/tắt ghi chú; ← → để chuyển slide.</aside>
+  <aside class="notes">Câu hỏi mở đầu được trả lời ở slide 18–19. Phím N để bật/tắt ghi chú; ← → để chuyển slide.</aside>
 </section>''')
 
 slide("problem", "Vấn đề", "Model 3 GB, GPU 6 GB: prompt dài thêm 14%, chậm gấp 2.2 lần", '''
@@ -147,30 +147,31 @@ o3 = cell_out("70000.0")
 slide("code", "Code · Notebook cell 3", "FP16 tràn ở 70 000; BF16 không tràn nhưng thô", f'''
 <div class="codegrid">
   <div><p class="lbl">Code chính</p><pre>{code('big = torch.tensor(70000.0).to(dt).item()' + chr(10) + 'one = (torch.tensor(1.0, dtype=dt)' + chr(10) + '       + torch.tensor(1 / 512, dtype=dt)).item()')}</pre>
-    <p class="lbl" style="margin-top:12px">Nhận xét</p><p style="font-size:18px">FP16: 70000 → <b>inf</b>. BF16: 1 + 1/512 → <b>1</b> (bước quanh 1 là 1/128). Cộng dồn nhiều số nhỏ ở 16 bit dễ sai — kernel thường cộng ở FP32.</p></div>
+    <p class="lbl" style="margin-top:12px">Nhận xét</p><p style="font-size:18px">FP16: 70000 → <b>inf</b>. BF16: 1 + 1/512 → <b>1</b> (bước quanh 1 là 1/128). Cộng dồn thẳng nhiều số nhỏ ở 16 bit dễ sai — chỗ cần cộng dồn thường tính ở FP32 (vd softmax trong Transformers).</p></div>
   <div><p class="lbl">Output thật</p><pre class="out">{E(o3)}</pre></div>
 </div>''',
       "Lab 3 còn cộng 10 000 lần 0.01 (đúng = 100): FP32 100.003, FP16 kẹt ở 32, BF16 kẹt ở 4 — khi tổng lớn, bước giữa hai số kề nhau lớn hơn 0.01 nên phép cộng không đổi gì.",
       "Notebook: lab/ch02_lab.ipynb, cell 3 · lab/03_dtypes.py")
 
-slide("result", "Vì sao 16 bit", "BF16 nhẹ bằng nửa; matmul nhanh ≈ 4.9× FP32 thuần nhờ tensor core", '''
+slide("result", "Vì sao 16 bit", "Matmul BF16 nhanh ≈ 4.9×, nhưng chỉ đúng ~2–3 chữ số", '''
 <div class="row">
-  <div class="col"><p class="lbl">Nhân 4096 × 4096 (lab 3)</p>
-    <table><tr><th>dtype</th><th>ms</th><th>TFLOPS</th></tr>
-    <tr><td>FP32</td><td>39.4</td><td>3.5</td></tr><tr><td>FP32 + TF32</td><td>15.4</td><td>8.9</td></tr>
-    <tr><td>FP16</td><td>8.1</td><td>17.0</td></tr><tr><td><b>BF16</b></td><td><b>8.1</b></td><td><b>16.9</b></td></tr></table></div>
+  <div class="col" style="flex:1.3"><p class="lbl">Nhân 4096 × 4096: nhanh ↔ sai (lab 3, 3b)</p>
+    <table><tr><th>dtype</th><th>TFLOPS</th><th>C[0,0] (đúng 11.5674)</th><th>sai tương đối</th></tr>
+    <tr><td>FP32 (không TF32)</td><td>3.5</td><td>11.5674</td><td>6 × 10⁻⁷</td></tr><tr><td>FP32 + TF32</td><td>8.9</td><td>11.5753</td><td>3 × 10⁻⁴</td></tr>
+    <tr><td>FP16</td><td>17.0</td><td>11.5781</td><td>4 × 10⁻⁴</td></tr><tr><td><b>BF16</b></td><td><b>16.9</b></td><td><b>11.6250</b></td><td><b>3 × 10⁻³</b></td></tr></table>
+    <p style="font-size:17px;margin-top:6px">Sai do <b>lưu</b> A, B và <b>ghi</b> C ở dtype ngắn (BF16: vạch cách nhau 0.0625 ở khoảng 8–16); cách GPU cộng dồn gần như không thêm sai.</p></div>
   <div class="col"><p class="lbl">Weights Qwen2.5-0.5B (lab 3)</p>
     <table><tr><th>dtype</th><th>MiB</th><th>token kế</th></tr>
     <tr><td>FP32</td><td>1 885.3</td><td>“ Việt” 0.577</td></tr><tr><td>BF16</td><td>949.9</td><td>“ Việt” 0.562</td></tr>
     <tr><td>FP16</td><td>950.4</td><td>“ Việt” 0.581</td></tr></table>
     <div class="callout teal" style="margin-top:10px">Cùng đáp án; xác suất lệch tối đa so với FP32: 0.0151 (BF16).</div></div>
 </div>''',
-      "TFLOPS = 2·4096³ / thời gian, median 10 lần. 39.4 ÷ 8.1 ≈ 4.86 so với FP32 thuần trên CUDA core; so với TF32 (cũng trên tensor core) chỉ 15.4 ÷ 8.1 ≈ 1.9. Decode bị giới hạn bởi đọc weights nên lợi chính của BF16 là đọc nửa số byte — ước tính nhanh ≈ 2×, không phải 4.9×. PyTorch 2.14 mặc định tắt TF32 cho matmul (allow_tf32 = False). Transformers 5 nạp theo dtype trong config.json — Qwen2.5 là bfloat16.",
-      'Số đo: lab/03_dtypes.py · <a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">PyTorch: TF32</a>')
+      "Sai tương đối = ‖C_dtype − C_FP64‖ / ‖C_FP64‖ (lab 3b, so với FP64); làm tròn để dễ đọc: 5.75e-7, 2.94e-4, 3.60e-4, 2.88e-3. Tách theo bước (lab 3b): chỉ làm tròn A, B → 2.94e-4 / 2.35e-3 (FP16/BF16); + làm tròn kết quả C → 3.60e-4 / 2.88e-3; GPU thật → đúng bằng 3.60e-4 / 2.88e-3. Vậy phần do cộng dồn gần như bằng 0 (suy luận: kernel cộng dồn ở độ chính xác cao hơn). C[0,0]: làm tròn thẳng đáp án 11.5674 về BF16 là 11.5625, nhưng vì A, B đã làm tròn trước nên tích là 11.6498 → ghi BF16 11.625. Bật/tắt allow_bf16_reduced_precision_reduction (mặc định True) cho cùng sai số. Bảng làm tròn 1 chữ số. TFLOPS = 2·4096³ / thời gian, median 10 lần. 39.4 ÷ 8.1 ≈ 4.86 so với FP32 thuần trên CUDA core; so với TF32 (cũng trên tensor core) chỉ 15.4 ÷ 8.1 ≈ 1.9. Decode bị giới hạn bởi đọc weights nên lợi chính của BF16 là đọc nửa số byte — ước tính nhanh ≈ 2×, không phải 4.9×. PyTorch 2.14 mặc định tắt TF32 cho matmul (allow_tf32 = False). Transformers 5 nạp theo dtype trong config.json — Qwen2.5 là bfloat16.",
+      'Số đo: lab/03_dtypes.py, lab/03b_matmul_error.py · <a href="https://docs.pytorch.org/docs/2.14/notes/cuda.html">PyTorch: TF32</a>')
 
 slide("figure", "Khái niệm", "VRAM của một tiến trình gồm 6 phần",
       IMG("fig3_vram_parts.svg", "VRAM gồm những phần nào", 450),
-      "Một snapshot nvidia-smi 1 855 MiB, tách: CUDA context + thư viện = nvidia-smi − mốc gốc (0) − reserved (143); weights 950 (942.3 lý thuyết + 7.9 làm tròn khối của allocator, lab 7); KV cache 24 (= 2 048 × 12 288 byte); logits 594 (= 2 048 × 151 936 × 2 byte) hoặc 0.3 nếu logits_to_keep=1; khác ≈ 8 (suy luận: workspace của cuBLAS, xuất hiện ngay sau matmul đầu tiên); cache trống của PyTorch = reserved − allocated. Phần tạm (activation) không thấy sau forward, chỉ thấy ở đỉnh (slide 16).",
+      "Một snapshot nvidia-smi 1 855 MiB, tách: CUDA context + thư viện = nvidia-smi − mốc gốc (0) − reserved (143); weights 950 (942.3 lý thuyết + 7.9 làm tròn khối của allocator, lab 7); KV cache 24 (= 2 048 × 12 288 byte); logits 594 (= 2 048 × 151 936 × 2 byte) hoặc 0.3 nếu logits_to_keep=1; khác ≈ 8 (suy luận: workspace của cuBLAS, xuất hiện ngay sau matmul đầu tiên); cache trống của PyTorch = reserved − allocated. Phần tạm (activation) không thấy sau forward, chỉ thấy ở đỉnh (slide 17).",
       "Số đo: lab/02_vram_breakdown.py")
 
 o4 = cell_out("sau khi nạp weights")
@@ -196,10 +197,20 @@ slide("code", "Code · Notebook cell 7", "del tensor ≠ trả VRAM: allocator g
       "Docs PyTorch: vùng cache chưa dùng 'will still show as if used in nvidia-smi'; empty_cache 'releases all unused cached memory … so that those can be used by other GPU applications', không giải phóng tensor đang sống. Trong output, reserved trước khi xin là 2 414 MiB vì cache còn giữ vùng của cell 5–6.",
       "Notebook: lab/ch02_lab.ipynb, cell 7")
 
-slide("figure", "Cơ chế", "Phân mảnh: còn 1 448 MiB trống mà không xin được 1 100 MiB",
-      IMG("fig7_fragmentation.svg", "phân mảnh", 470),
-      "Lab 6 giới hạn tiến trình ở 2 GiB, cắt vùng 1 200 MiB thành 30 khối 40 MiB, trả xen kẽ 15 khối: 600 MiB trống nhưng rời rạc, chỉ còn xin được 848 MiB vùng mới → xin 1 100 MiB liền: OOM. Với expandable_segments:True: thành công. Đặt qua PYTORCH_ALLOC_CONF (tên mới ở PyTorch 2.14; tên cũ PYTORCH_CUDA_ALLOC_CONF vẫn dùng được) trước khi CUDA khởi tạo.",
-      "Số đo: lab/06_allocator.py")
+slide("figure", "Cơ chế", "Phân mảnh: tách “địa chỉ” khỏi “bộ nhớ thật” thì xin được 1 100 MiB",
+      IMG("fig7b_fragmentation_rows.svg", "phân mảnh: địa chỉ và bộ nhớ thật", 500),
+      "Tensor cần địa chỉ liền nhau; mỗi địa chỉ phải gắn với bộ nhớ thật. Mặc định: 1 lần cudaMalloc = 1 vùng, địa chỉ + bộ nhớ thật dính liền, chỉ trả được cả vùng → vùng 1 200 MiB còn 15 tensor nên 600 MiB trống vẫn bị giữ → phải xin vùng mới, 1 200 + 1 100 = 2 300 > 2 048 → OOM. expandable_segments: một dải địa chỉ nới dần (docs PyTorch: “one segment that grows … appended to the end”); lab 6b (memory_snapshot): lúc trả tensor reserved vẫn 1 200 (chưa gỡ); khi xin 1 100 MiB thiếu chỗ, allocator gỡ bộ nhớ thật của 15 mẩu trống rồi thử lại → khối mới ở +1 200 MiB (địa chỉ thấp nhất còn vừa), reserved 1 700 = 600 + 1 100. Mã nguồn CUDACachingAllocator.cpp dòng 345–384 (cơ chế), 4250–4264 (mặc định chỉ trả vùng không bị chia). Đặt qua PYTORCH_ALLOC_CONF (tên mới ở PyTorch 2.14; tên cũ PYTORCH_CUDA_ALLOC_CONF vẫn dùng được) trước khi CUDA khởi tạo.",
+      "Số đo: lab/06_allocator.py, lab/06b_segments.py")
+
+slide("concept", "Liên hệ", "Đây chính là bộ nhớ ảo / phân trang — áp dụng cho VRAM", '''
+<div class="grid2">
+  <div class="card"><h4>Hệ điều hành (RAM)</h4><p>Chương trình thấy <b>địa chỉ ảo liền nhau</b>; RAM thật chia thành trang (thường 4 KiB) nằm rời rạc, nối bằng bảng trang.</p></div>
+  <div class="card"><h4>expandable_segments (VRAM)</h4><p>Dải địa chỉ dài cho tensor; bộ nhớ thật gắn/gỡ bằng API bộ nhớ ảo của CUDA (<code>cuMemMap</code> / <code>cuMemUnmap</code>). Đơn vị gắn/gỡ nhỏ nhất <b>2 MiB</b> (đo); PyTorch gắn/gỡ theo khối <b>20 MiB</b>.</p></div>
+</div>
+<div class="callout teal" style="margin-top:14px">Ví dụ: địa chỉ = số nhà, bộ nhớ thật = đất. Mặc định: mua nguyên lô, còn 1 căn có người thì không bán lại được. expandable_segments: phố đánh số sẵn, <b>khi thiếu đất</b> (hoặc empty_cache) thì thu lại đất của căn bỏ trống rồi xây dãy mới.</div>
+<p style="font-size:19px;margin-top:12px">Gặp lại ở <b>PagedAttention</b> (vLLM, Ch6/9): KV cache chia block, bảng block logic → block thật.</p>''',
+      "Chỗ ví dụ sai: đất chỉ thu theo lô 20 MiB, chỉ khi thiếu chỗ hoặc gọi empty_cache() (bước A của lab 6b: lúc trả tensor reserved vẫn 1 200), và việc gắn/gỡ tốn thời gian (có đồng bộ GPU); con phố dài khoảng 1.125 lần tổng VRAM, không vô hạn. Đơn vị 2 MiB: cuMemGetAllocationGranularity trên máy này (lab 6b). 20 MiB: mã nguồn PyTorch ('we use 2MiB pages for our small pool and 20MiB pages for our large pool'). PagedAttention lấy cảm hứng trực tiếp từ bộ nhớ ảo của hệ điều hành (Kwon et al. 2023); khác: làm riêng cho KV cache, KHÔNG dùng API bộ nhớ ảo của CUDA — vLLM tự quản bảng block, kernel attention tra bảng để đọc block rời rạc.",
+      'Số đo: lab/06b_segments.py · <a href="https://github.com/pytorch/pytorch/blob/5c4886908584029761b579af026dcfb627c84070/c10/cuda/CUDACachingAllocator.cpp#L345-L384">PyTorch allocator source</a> · <a href="https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__VA.html">CUDA VMM API</a> · <a href="https://arxiv.org/abs/2309.06180">Kwon et al. 2023</a>')
 
 slide("code", "Đọc lỗi", "Thông báo OOM nói gì?", '''
 <pre class="out" style="font-size:16px">CUDA out of memory. Tried to allocate 1.07 GiB.
@@ -227,8 +238,8 @@ slide("concept", "Đoán trước", "Prompt dài thì phần nào chiếm VRAM n
 
 slide("figure", "Kết quả", "Logits mọi vị trí lớn nhất; nếu bỏ đi thì phần tạm lớn hơn KV cache",
       IMG("fig5_prefill_peak.svg", "đỉnh prefill", 470),
-      "Logits mọi vị trí: 151 936 × 2 byte ≈ 296.75 KiB mỗi token (12 288 token → 3 561 MiB). Chỉ vị trí cuối: phần tạm ≈ 36 KiB/token (1 152.3 MiB ở 32 768 token) — gấp 3 lần KV cache 12 KiB/token; 1.5B: 65 vs 28 KiB. Ước tính: chủ yếu là các vector trung gian của MLP (4 864 chiều × 2 byte × ~3 ≈ 28.5 KiB/token). Mọi phần tăng tuyến tính theo prompt. Lưu ý: ở chế độ logits mọi vị trí, phần tạm chỉ ≈ 3 KiB/token vì đỉnh rơi vào lúc tạo logits, khi phần tạm của các layer đã được giải phóng — không cộng 36 KiB vào đây.",
-      "Số đo: lab/04_prefill_peak.py · results/lab4_prefill_peak.csv")
+      "Logits mọi vị trí: 151 936 × 2 byte ≈ 296.75 KiB mỗi token (12 288 token → 3 561 MiB). Chỉ vị trí cuối: phần tạm ≈ 36 KiB/token (1 152.3 MiB ở 32 768 token) — gấp 3 lần KV cache 12 KiB/token; 1.5B: 65 vs 28 KiB. Ước tính: chủ yếu là các vector trung gian của MLP (4 864 chiều × 2 byte × ~3 ≈ 28.5 KiB/token). Mọi phần tăng tuyến tính theo prompt. Vì sao bên phải không thấy tím? Đỉnh là MỘT thời điểm. Lab 4b (8 192 token, trừ weights): đỉnh giai đoạn layer 390 MiB (phần tạm ≈ 294) ở cả hai chế độ; ngay trước LM head chỉ còn 118 MiB (phần tạm đã giải phóng); chế độ mọi vị trí tạo logits 2 374 MiB sau đó → đỉnh cả lần 2 492 rơi vào lúc tạo logits. Hai đỉnh không chồng lên nhau → không cộng 36 KiB/token vào chế độ này.",
+      "Số đo: lab/04_prefill_peak.py, lab/04b_peak_timeline.py · results/lab4_prefill_peak.csv, lab4b_peak_timeline.txt")
 
 slide("figure", "Kết quả", "Vượt VRAM nhanh: không OOM, nhưng mỗi token chậm hẳn",
       IMG("fig6_spill.svg", "điểm tràn", 450),

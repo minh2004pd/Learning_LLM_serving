@@ -1,0 +1,26 @@
+C = A @ B, 4096×4096; độ lớn điển hình của một phần tử (RMS) = 64.03
+ví dụ phần tử C[0,0] đúng (FP64) = 11.567394
+
+1) SAI TƯƠNG ĐỐI CẢ MA TRẬN, tách theo bước
+dtype              | (1) lưu A,B | (2) + ghi C | (3) GPU thật | sai lớn nhất (so với RMS)
+FP32 (không TF32)  |    3.59e-08 |    4.39e-08 |     5.75e-07 |       0.0003 (0.00%)
+FP32 + TF32        |    3.59e-08 |    4.39e-08 |     2.94e-04 |       0.1034 (0.16%)
+FP16               |    2.94e-04 |    3.60e-04 |     3.60e-04 |       0.1674 (0.26%)
+BF16               |    2.35e-03 |    2.88e-03 |     2.88e-03 |       1.3106 (2.05%)
+
+2) PHẦN TỬ C[0,0] — đi từng bước
+   đáp án đúng (FP64)                         : 11.567394
+   FP32 (không TF32): GPU thật          : 11.567417
+   FP32 + TF32: GPU thật                : 11.575323
+   FP16: làm tròn THẲNG đáp án đúng về FP16 : 11.570312  (vạch gần nhất)
+   FP16: tích chính xác của A, B đã làm tròn  : 11.575048  → ghi ở FP16: 11.578125
+   FP16: GPU thật                            : 11.578125
+   BF16: làm tròn THẲNG đáp án đúng về BF16 : 11.562500  (vạch gần nhất)
+   BF16: tích chính xác của A, B đã làm tròn  : 11.649757  → ghi ở BF16: 11.625000
+   BF16: GPU thật                            : 11.625000
+
+3) allow_*_reduced_precision_reduction (mặc định PyTorch) — bật/tắt có đổi sai số không?
+   FP16: mặc định allow_fp16_reduced_precision_reduction = True | bật: 3.5985e-04 | tắt: 3.5985e-04
+   BF16: mặc định allow_bf16_reduced_precision_reduction = True | bật: 2.8772e-03 | tắt: 2.8772e-03
+
+(sai tương đối 1e-3 ≈ đúng 3 chữ số có nghĩa; tính trên cả ma trận, từng phần tử gần 0 có thể sai tương đối lớn hơn)

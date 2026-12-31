@@ -106,6 +106,9 @@ for th, t in TH.items():
         labels.append(f"{int(r['prompt']) // 1024}k\n{'cuối' if r['logits'] == 'cuối' else 'mọi vị trí'}")
     ax.axhline(FAST, color=t["warn"], ls="--", lw=1.2); ax.text(len(pk) - 0.6, FAST + 100, "VRAM nhanh ≈ 5 632 MiB (lab 1)", color=t["warn"], fontsize=9, ha="right")
     ax.set_xticks(range(len(pk)), labels, color=t["sub"]); ax.set_ylabel("đỉnh VRAM lúc prefill (MiB)", color=t["sub"]); ax.set_ylim(0, 7300)
+    ax.annotate("mọi vị trí: tím vẫn có, chỉ 12–35 MiB (≈ 3–6 KiB/token)\nđỉnh rơi vào lúc tạo logits, khi phần tạm\ncủa các layer đã giải phóng (lab 4b)",
+                xy=(4.0, 1030), xytext=(3.55, 4250), fontsize=9, color=t["c"][4],
+                arrowprops=dict(arrowstyle="->", color=t["c"][4], lw=1))
     ax.set_title("Qwen2.5-0.5B: đỉnh VRAM lúc prefill theo độ dài prompt (đo lab 4)", color=t["fg"], loc="left", fontsize=12, fontweight="bold")
     ax.legend(ncol=4, fontsize=9, frameon=False, labelcolor=t["fg"], loc="upper left")
     save(fig, "fig5_prefill_peak.svg", th)

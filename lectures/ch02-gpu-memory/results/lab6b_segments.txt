@@ -1,0 +1,27 @@
+cuMemGetAllocationGranularity (tối thiểu): 2,097,152 byte = 2 MiB — đơn vị nhỏ nhất để gắn/gỡ bộ nhớ thật
+
+=== allocator: mặc định (trần 2 048 MiB) ===
+  A. sau khi trả xen kẽ 15 khối: reserved 1200 MiB, allocated 600 MiB, 1 vùng
+     vùng @ +      0 MiB | kích thước   1200 MiB | đang dùng   600 MiB
+  B. xin 1 100 MiB → OOM: reserved 1200 MiB, allocated 600 MiB, 1 vùng
+     vùng @ +      0 MiB | kích thước   1200 MiB | đang dùng   600 MiB
+
+=== allocator: expandable_segments:True (trần 2 048 MiB) ===
+  A. sau khi trả xen kẽ 15 khối: reserved 1200 MiB, allocated 600 MiB, 1 vùng
+     vùng @ +      0 MiB | kích thước   1200 MiB | đang dùng   600 MiB
+  B. xin 1 100 MiB → THÀNH CÔNG, khối mới bắt đầu ở địa chỉ +1200 MiB: reserved 1700 MiB, allocated 1700 MiB, 15 vùng
+     vùng @ +     40 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    120 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    200 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    280 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    360 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    440 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    520 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    600 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    680 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    760 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    840 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +    920 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +   1000 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +   1080 MiB | kích thước     40 MiB | đang dùng    40 MiB
+     vùng @ +   1160 MiB | kích thước   1140 MiB | đang dùng  1140 MiB

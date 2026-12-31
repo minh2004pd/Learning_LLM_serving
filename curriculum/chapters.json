@@ -30,7 +30,7 @@
    "phase": "I",
    "title": "GPU, VRAM và quản lý bộ nhớ",
    "dir": "ch02-gpu-memory",
-   "summary": "GPU đọc dữ liệu từ đâu (SM, L2, VRAM, PCIe), dtype (FP32/FP16/BF16/FP8), VRAM của một tiến trình gồm 6 phần, caching allocator và phân mảnh, OOM và tràn sang RAM trên WSL2, lập ngân sách VRAM. 24 slide, mô phỏng ngân sách VRAM, 6 lab đo thật.",
+   "summary": "GPU đọc dữ liệu từ đâu (SM, L2, VRAM, PCIe), dtype (FP32/FP16/BF16/FP8), VRAM của một tiến trình gồm 6 phần, caching allocator và phân mảnh, OOM và tràn sang RAM trên WSL2, lập ngân sách VRAM. 25 slide, mô phỏng ngân sách VRAM, 6 lab đo thật.",
    "tags": [
     "VRAM",
     "dtype",
@@ -39,7 +39,7 @@
    ],
    "status": "published",
    "published": "2026-12-28",
-   "updated": "2026-12-28"
+   "updated": "2026-12-31"
   },
   {
    "num": 3,
@@ -206,6 +206,10 @@
   }
  ],
  "updates": [
+  {
+   "date": "2026-12-31",
+   "text": "Chương 2: thêm lab 3b “nhân ma trận ở mỗi dtype sai bao nhiêu” (theo câu hỏi của người học) — so với FP64: FP32 5.8×10⁻⁷, TF32 2.9×10⁻⁴, FP16 3.6×10⁻⁴, BF16 2.9×10⁻³; tách sai do lưu đầu vào, ghi kết quả và cộng dồn. Kèm bảng trong bài giảng, slide 9 và 1 câu quiz. Viết lại phần phân mảnh / expandable_segments theo phản hồi người học: hai lớp “địa chỉ” và “bộ nhớ thật”, lab 6b nhìn vào từng vùng nhớ, liên hệ bộ nhớ ảo / phân trang (trang GPU 2 MiB đo được) và PagedAttention."
+  },
   {
    "date": "2026-12-28",
    "text": "Xuất bản Chương 2 — GPU, VRAM và quản lý bộ nhớ: 6 lab đo thật (VRAM thật sự dùng được ~5.6 GiB và tràn sang RAM chậm ≈ 65 lần trên WSL2, dtype, đỉnh prefill, phân mảnh và thông báo OOM), 24 slide, quiz 12 câu, mô phỏng lập ngân sách VRAM."

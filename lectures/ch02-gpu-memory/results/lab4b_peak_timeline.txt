@@ -1,0 +1,14 @@
+Qwen2.5-0.5B BF16, prefill 8192 token. Đơn vị MiB, đã trừ weights (950); KV cache tính tay = 96
+
+logits chỉ vị trí cuối:
+   (1) đỉnh trong giai đoạn các layer (trước lm_head) :     390  → phần tạm lúc đó ≈ 294
+   (2) còn sống ngay trước lm_head                     :     118  (KV 96 + 22 khác; đầu vào lm_head có shape (1, 1, 896))
+   (3) đỉnh của cả lần forward                         :     390  (logits 0)
+   → đỉnh cả lần rơi vào giai đoạn các layer
+
+logits MỌI vị trí:
+   (1) đỉnh trong giai đoạn các layer (trước lm_head) :     390  → phần tạm lúc đó ≈ 294
+   (2) còn sống ngay trước lm_head                     :     118  (KV 96 + 22 khác; đầu vào lm_head có shape (1, 8192, 896))
+   (3) đỉnh của cả lần forward                         :    2492  (logits 2374)
+   → đỉnh cả lần rơi vào lúc tạo logits
+

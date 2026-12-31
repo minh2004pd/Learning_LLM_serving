@@ -33,7 +33,7 @@
 <header>
   <div style="font-size:14px;margin-bottom:6px"><a href="../../index.html">← Trang chủ</a> · <a href="lecture.html">Bài giảng</a></div>
   <h1>Quiz Chương 2 — GPU, VRAM và quản lý bộ nhớ</h1>
-  <div class="sub">12 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
+  <div class="sub">13 câu · chọn 1 đáp án · xem giải thích ngay sau khi chọn. Câu có nhãn <span class="tag">phỏng vấn</span> là dạng hay gặp khi đi phỏng vấn.</div>
 </header>
 <main id="quiz"></main>
 <div id="score">Điểm: <span id="pts">0</span> / <span id="tot">0</span> · Đã làm: <span id="done">0</span><button onclick="location.reload()">Làm lại</button></div>
@@ -46,6 +46,9 @@ const Q = [
 {q:"Số 70 000 được lưu ở FP16 và BF16. Kết quả là gì? <span class='tag'>phỏng vấn</span>",
  o:["Cả hai giữ đúng 70 000","FP16 → 70 144; BF16 → inf","FP16 → inf (tràn, max 65 504); BF16 → 70 144 (không tràn nhưng làm tròn thô)","Cả hai → inf"],
  a:2, e:"FP16 chỉ có 5 bit mũ nên số lớn nhất 65 504. BF16 có 8 bit mũ như FP32 nên không tràn, nhưng chỉ 7 bit mantissa nên làm tròn thành 70 144 (lab 3).", img:"assets/fig2_dtype_bits.svg"},
+{q:"Nhân 2 ma trận 4096 × 4096 bằng BF16 trên tensor core, so với đáp án FP64. Sai số tương đối của cả ma trận cỡ bao nhiêu, và chủ yếu do đâu?",
+ o:["≈ 10⁻⁷, gần như không sai","≈ 0.5 (sai một nửa) vì cộng dồn 4 096 số bằng BF16 bị kẹt như ví dụ cộng 0.01","≈ 3 × 10⁻³ (đúng ~2–3 chữ số), chủ yếu do lưu A, B và ghi kết quả ở BF16","≈ 3 × 10⁻³, chủ yếu do tensor core tính sai"],
+ a:2, e:"Lab 3b: BF16 2.88 × 10⁻³. Chỉ làm tròn A, B về BF16 rồi nhân chính xác bằng FP64 đã cho 2.35 × 10⁻³; thêm làm tròn kết quả C về BF16 → 2.88 × 10⁻³, bằng đúng kết quả GPU. Vậy sai đến từ việc lưu đầu vào và ghi kết quả ở BF16 (7 bit mantissa); cách GPU cộng dồn gần như không thêm sai — không kẹt như ví dụ cộng dồn thẳng bằng BF16. Ví dụ C[0,0]: đúng 11.567; vì A, B đã làm tròn nên tích là 11.650 → ghi BF16 thành 11.625. FP16: 3.6 × 10⁻⁴; FP32: 5.8 × 10⁻⁷."},
 {q:"Câu nào đúng về BF16 so với FP16?",
  o:["BF16 chính xác hơn FP16 ở mọi trường hợp","BF16 có khoảng giá trị rộng hơn nhưng kém mịn hơn (7 so với 10 bit mantissa)","BF16 tốn 4 byte còn FP16 tốn 2 byte","BF16 không chạy được trên tensor core Ampere"],
  a:1, e:"Cả hai đều 2 byte. Bước quanh 1: BF16 0.0078, FP16 0.00098 (torch.finfo). Trên GPU này cả hai chạy ~17 TFLOPS trên tensor core (lab 3)."},
@@ -63,7 +66,7 @@ const Q = [
  a:3, e:"Lab 4: 1 152.3 MiB phần tạm ở 32 768 token ≈ 36 KiB/token, tăng tuyến tính. Ước tính: chủ yếu là các vector trung gian 4 864 chiều của MLP."},
 {q:"Thông báo OOM ghi: “… 600.00 MiB is reserved by PyTorch but unallocated”, trong khi khối cần xin 1.07 GiB. Chẩn đoán hợp lý nhất?",
  o:["GPU bị hỏng","CUDA context quá lớn","Phân mảnh: có cache trống nhưng không có khoảng liền đủ lớn — thử PYTORCH_ALLOC_CONF=expandable_segments:True","Cần đổi sang FP32"],
- a:2, e:"Lab 6: còn 1 448 MiB trống nhưng 600 MiB là các mẩu 40 MiB rời rạc → OOM; bật expandable_segments → thành công. Ở PyTorch 2.14 tên chính là PYTORCH_ALLOC_CONF (tên cũ vẫn dùng được).", img:"assets/fig7_fragmentation.svg"},
+ a:2, e:"Lab 6: còn 1 448 MiB trống nhưng 600 MiB là các mẩu 40 MiB nằm trong vùng còn tensor đang dùng — mặc định chỉ trả được cả vùng, nên phải xin vùng mới 1 100 MiB → vượt trần → OOM. Bật expandable_segments: bộ nhớ thật của các mẩu trống được trả lại và khối mới nối vào cuối dải địa chỉ (lab 6b) → thành công. Ở PyTorch 2.14 tên chính là PYTORCH_ALLOC_CONF (tên cũ vẫn dùng được).", img:"assets/fig7_fragmentation.svg"},
 {q:"Trên laptop WSL2 này, Qwen2.5-1.5B ở prompt 30 720 token không báo lỗi nhưng chậm hơn hẳn mỗi token. Vì sao?",
  o:["Do attention tăng theo bình phương độ dài","Đỉnh VRAM 5 752 MiB vượt ~5 632 MiB: phần vượt tràn sang RAM hệ thống, GPU đọc qua PCIe ~4.4 GB/s","Do GPU tự giảm xung nhịp","Do tokenizer chậm với prompt dài"],
  a:1, e:"Lab 5: ms/1k token tăng đều 248 → 485 tới 28 672 token (đỉnh 5 558 MiB), rồi nhảy lên 723 ở 30 720 token. Attention làm tăng dần, nhưng cú nhảy trùng đúng mốc tràn đo ở lab 1 (suy luận từ số đo).", img:"assets/fig6_spill.svg"},

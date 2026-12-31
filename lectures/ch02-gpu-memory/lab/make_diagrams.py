@@ -91,28 +91,74 @@ o.append(T(20, y + 58, "Số: torch.finfo (lab 3); bố cục bit: Kalamkar et a
 o.append("</svg>")
 (A / "fig2_dtype_bits.svg").write_text("\n".join(o))
 
-# ---------------- Hình 7: phân mảnh ----------------
-o = [HEAD.format(w=960, h=400), T(20, 30, "Phân mảnh: còn 1 448 MiB trống mà không xin được 1 100 MiB liền (lab 6, trần 2 048 MiB)", 17, w=700)]
-for row, (title, ok) in enumerate([("Mặc định", False), ("expandable_segments:True", True)]):
-    y0 = 60 + row * 165
-    o.append(T(20, y0 + 16, title, 15, INK, 700))
-    o.append(T(20, y0 + 40, "vùng 1 200 MiB (30 khối × 40 MiB):", 12.5, SUB))
-    for i in range(30):
-        used = i % 2 == 1
-        o.append(f'<rect x="{250 + i * 18}" y="{y0 + 26}" width="16" height="26" rx="2" fill="{"#3478f6" if used else "#ffffff"}" stroke="#3478f6"/>')
-    o.append(T(250, y0 + 70, "ô đặc = đang dùng (600 MiB) · ô rỗng = đã trả nhưng nằm xen giữa (600 MiB, mỗi mẩu 40 MiB)", 12, SUB))
-    if not ok:
-        o.append(R(250, y0 + 84, 540 * 848 / 1200, 30, fill="#f8fafc", stroke="#94a3b8"))
-        o.append(T(258, y0 + 104, "còn xin thêm được 848 MiB vùng mới", 12.5, SUB))
-        o.append(R(250, y0 + 120, 540 * 1100 / 1200, 30, fill="#fdecec", stroke="#dc2626"))
-        o.append(T(258, y0 + 140, "cần 1 100 MiB LIỀN → không vừa mẩu nào, không vừa 848 → OOM", 12.5, "#dc2626", 700))
-    else:
-        o.append(R(250, y0 + 84, 540 * 1100 / 1200, 30, fill="#e6f6f2", stroke="#19a88a"))
-        o.append(T(258, y0 + 104, "xin 1 100 MiB → THÀNH CÔNG", 12.5, "#0f766e", 700))
-        o.append(T(258, y0 + 132, "vùng nhớ được nới rộng dần thay vì phải tạo vùng mới liền 1 100 MiB (docs PyTorch)", 12, SUB))
-o.append(T(20, 388, "Thông báo OOM của PyTorch nói rõ: '600 MiB is reserved by PyTorch but unallocated' → dấu hiệu phân mảnh.", 12, SUB))
+# ---------------- Hình 7: phân mảnh — 2 lớp: địa chỉ và bộ nhớ thật (số từ lab 6, 6b) ----------------
+X0, PX = 250, 0.29                       # x của địa chỉ 0; pixel / MiB (2 300 MiB ≈ 667 px)
+X = lambda mib: X0 + mib * PX
+o = [HEAD.format(w=960, h=610), T(20, 30, "Còn 1 448 MiB trống (600 trong cache + 848 dưới trần) mà không xin được 1 100 MiB liền? (lab 6, 6b)", 16, w=700)]
+o.append(T(20, 52, "Tensor cần ĐỊA CHỈ liền nhau. Mỗi địa chỉ phải được gắn với BỘ NHỚ THẬT (VRAM) thì mới dùng được.", 13, SUB))
+def slots(y, free_style):
+    for k in range(30):
+        x = X(k * 40)
+        if k % 2 == 1:
+            o.append(f'<rect x="{x}" y="{y}" width="{40 * PX - 1.5}" height="24" rx="2" fill="#3478f6"/>')
+        elif free_style == "held":
+            o.append(f'<rect x="{x}" y="{y}" width="{40 * PX - 1.5}" height="24" rx="2" fill="#cbd5e1" stroke="#64748b"/>')
+        else:
+            o.append(f'<rect x="{x}" y="{y}" width="{40 * PX - 1.5}" height="24" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="3 2"/>')
+def cap(y0, y1):
+    """trần áp cho BỘ NHỚ THẬT → chỉ vẽ ở hàng bộ nhớ thật"""
+    o.append(f'<path d="M{X(2048)} {y0} L{X(2048)} {y1}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>')
+    o.append(T(X(2048), y1 + 12, "trần 2 048 MiB", 11.5, "#dc2626", 700, "middle"))
+# --- Mặc định
+y = 80
+o.append(T(20, y + 4, "① Mặc định", 15, INK, 700))
+o.append(T(20, y + 24, "1 lần cudaMalloc = 1 vùng:", 12, SUB)); o.append(T(20, y + 40, "địa chỉ + bộ nhớ thật dính", 12, SUB)); o.append(T(20, y + 56, "liền, chỉ trả được CẢ vùng", 12, SUB))
+o.append(T(X0 - 8, y + 30, "địa chỉ", 12, SUB, 700, "end"))
+slots(y + 14, "held")
+o.append(f'<rect x="{X(1200) + 10}" y="{y + 14}" width="{1100 * PX - 10}" height="24" rx="3" fill="#fdecec" stroke="#dc2626" stroke-dasharray="5 3"/>')
+o.append(T(X(1200) + 18, y + 31, "cần 1 vùng MỚI 1 100 MiB (ở đâu đó)", 12, "#dc2626", 700))
+o.append(T(X0 - 8, y + 70, "bộ nhớ thật", 12, SUB, 700, "end"))
+o.append(f'<rect x="{X(0)}" y="{y + 54}" width="{1200 * PX}" height="24" rx="3" fill="#94a3b8"/>')
+o.append(T(X(600), y + 71, "1 200 MiB bị giữ (600 đang dùng + 600 trống)", 12, "#ffffff", 700, "middle"))
+o.append(f'<rect x="{X(1200)}" y="{y + 54}" width="{1100 * PX}" height="24" rx="3" fill="#fdecec" stroke="#dc2626"/>')
+o.append(T(X(1750), y + 71, "+1 100 → 2 300 MiB", 12, "#dc2626", 700, "middle"))
+cap(y + 48, y + 84)
+o.append(T(X0, y + 112, "Ô xám = đã trả, nhưng nằm trong vùng còn tensor đang dùng → bộ nhớ thật vẫn bị giữ.", 12.5, "#dc2626", 700))
+o.append(T(X0, y + 130, "Phải xin vùng mới: 1 200 + 1 100 = 2 300 MiB > 2 048 → OOM.", 12.5, "#dc2626", 700))
+# --- expandable
+y = 260
+o.append(T(20, y + 4, "② expandable_segments", 15, INK, 700))
+o.append(T(20, y + 24, "1 dải địa chỉ dài; khi thiếu", 12, SUB)); o.append(T(20, y + 40, "chỗ thì gỡ bộ nhớ thật của", 12, SUB)); o.append(T(20, y + 56, "trang trống, đặt khối mới", 12, SUB)); o.append(T(20, y + 72, "ở địa chỉ thấp nhất còn vừa", 12, SUB))
+o.append(T(X0 - 8, y + 30, "địa chỉ", 12, SUB, 700, "end"))
+slots(y + 14, "returned")
+o.append(f'<rect x="{X(1200)}" y="{y + 14}" width="{1100 * PX}" height="24" rx="3" fill="#19a88a"/>')
+o.append(T(X(1200) + 8, y + 31, "khối 1 100 MiB nối vào cuối (+1 200)", 12, "#ffffff", 700))
+o.append(T(X0 - 8, y + 70, "bộ nhớ thật", 12, SUB, 700, "end"))
+o.append(f'<rect x="{X(0)}" y="{y + 54}" width="{600 * PX}" height="24" rx="3" fill="#3478f6"/>')
+o.append(T(X(300), y + 71, "600 đang dùng", 12, "#ffffff", 700, "middle"))
+o.append(f'<rect x="{X(600)}" y="{y + 54}" width="{1100 * PX}" height="24" rx="3" fill="#19a88a"/>')
+o.append(T(X(1150), y + 71, "+1 100 → 1 700 MiB", 12, "#ffffff", 700, "middle"))
+cap(y + 48, y + 84)
+o.append(T(X0, y + 112, "Khi xin 1 100 MiB thiếu chỗ: gỡ bộ nhớ thật của các ô trống (600 MiB) — địa chỉ vẫn còn (ô viền đứt).", 12.5, "#0f766e", 700))
+o.append(T(X0, y + 130, "Khối mới nối vào cuối dải địa chỉ: 600 + 1 100 = 1 700 MiB ≤ 2 048 → THÀNH CÔNG.", 12.5, "#0f766e", 700))
+# --- chú giải + ví dụ đời thường
+y = 418
+for k, (fill, stroke, dash, lab) in enumerate([("#3478f6", "none", "", "tensor đang dùng"), ("#cbd5e1", "#64748b", "", "đã trả, nhưng bộ nhớ thật vẫn bị giữ"),
+                                               ("#ffffff", "#94a3b8", "3 2", "bộ nhớ thật đã gỡ ra khi thiếu chỗ (còn địa chỉ)")]):
+    xx = 20 + k * 300
+    o.append(f'<rect x="{xx}" y="{y}" width="16" height="16" rx="2" fill="{fill}" stroke="{stroke}" stroke-dasharray="{dash}"/>')
+    o.append(T(xx + 24, y + 13, lab, 12.5, SUB))
+SLIDE7 = [x.replace('viewBox="0 0 960 610"', 'viewBox="0 0 960 445"') for x in o] + ["</svg>"]
+o.append(R(20, 450, 920, 120, fill="#f8fafc", stroke="#cbd5e1"))
+o.append(T(36, 474, "Ví dụ đời thường: địa chỉ = số nhà trên một con phố; bộ nhớ thật = đất để xây nhà.", 13.5, INK, 700))
+o.append(T(36, 498, "① Mặc định: mỗi lần mua là mua nguyên một lô đất kèm dãy số nhà. Lô còn 1 căn có người ở thì không bán lại được phần nào.", 12.5, SUB))
+o.append(T(36, 518, "   Muốn xây dãy nhà 1 100 MiB liền → phải mua lô mới → hết tiền (vượt trần).", 12.5, SUB))
+o.append(T(36, 542, "② expandable_segments: con phố đã đánh số sẵn rất dài. Khi cần đất mà hết tiền, thu lại đất của căn bỏ trống (số nhà vẫn còn),", 12.5, SUB))
+o.append(T(36, 562, "   rồi xây dãy mới ở chỗ số nhà thấp nhất còn đủ dài. (Sai ở đâu: thu theo lô 20 MiB, chỉ khi thiếu chỗ/empty_cache, tốn thời gian.)", 12.5, SUB))
+o.append(T(20, 596, "Số: lab 6, lab 6b (memory_snapshot). Cơ chế: docs PyTorch 2.14 + mã nguồn CUDACachingAllocator.cpp (dòng 345–384, 4250–4264).", 11.5, SUB))
 o.append("</svg>")
 (A / "fig7_fragmentation.svg").write_text("\n".join(o))
+(A / "fig7b_fragmentation_rows.svg").write_text("\n".join(SLIDE7))      # bản cho slide: chỉ 2 hàng, chữ to hơn khi hiển thị
 
 # ---------------- Hình 8: tổng kết ----------------
 o = [HEAD.format(w=960, h=540), T(20, 30, "Chương 2 trong một hình: VRAM của một request đi đâu, và khi đầy thì sao", 17, w=700)]
