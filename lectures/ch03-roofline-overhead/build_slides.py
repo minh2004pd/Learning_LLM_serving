@@ -236,9 +236,21 @@ sd(3, "GPU của bạn có 2 trần: chở 284 GB/s và tính 26.2 TFLOPS", CALC
    take="Ridge point ≈ 92: dưới 92 là bị chặn bởi băng thông, trên 92 là bị chặn bởi tốc độ tính.",
    src='<a href="https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf">GA102 whitepaper</a> · Ch2 lab 1 · lab 1c')
 
+sd(3, "Vì sao trần băng thông là AI × 284&nbsp;GB/s: mỗi byte chở vào cho AI phép tính", CALC([
+    "Đơn vị: (FLOP / byte) × (byte / giây) → “byte” triệt tiêu → còn <b>FLOP / giây</b>.",
+    "Mỗi giây chở vào 284 tỉ byte; mỗi byte dùng cho AI phép tính → tối đa <b>AI × 284 tỉ</b> phép tính mỗi giây."],
+    "Nhanh hơn là không thể: dữ liệu chưa tới chip thì GPU không có gì để tính."),
+   f'''<table class="text"><tr><th>AI</th><th>AI × 284 GB/s</th></tr>
+<tr><td>1</td><td>≈ 0.28 TFLOPS — {M_}lab 1 đo 0.25</td></tr>
+<tr><td>10</td><td>≈ 2.84 TFLOPS</td></tr>
+<tr><td>92</td><td>≈ 26.1 TFLOPS — chạm trần tính</td></tr></table>
+<p>AI gấp đôi → tốc độ tối đa gấp đôi. Trên roofline đó là <b>đường nghiêng</b>, gặp trần tính ở AI ≈ 92.</p>''', cols="even",
+   take="AI × băng thông = số phép tính mỗi giây mà việc chở dữ liệu cho phép. Hiệu năng thật ≤ số này và ≤ trần tính.",
+   src="1 × 284 × 10<sup>9</sup> = 2.84 × 10<sup>11</sup> FLOP/s ≈ 0.28 TFLOPS · 92 × 284 × 10<sup>9</sup> ≈ 26.1 × 10<sup>12</sup> · lab 1")
+
 sd(3, "Roofline vẽ cả 2 trần lên một hình: phép tính không thể nằm trên mái", IMG("fig1_roofline.svg", "roofline với số đo", 480),
    READ("Trục ngang: AI; trục dọc: TFLOPS. <b>Thang log</b> — mỗi vạch gấp 10 lần.",
-        "<b>Đường nghiêng</b>: trần băng thông = AI × 284 GB/s.",
+        "<b>Đường nghiêng</b>: AI × 284 GB/s — tốc độ tối đa khi bị chặn bởi việc chở dữ liệu (slide trước).",
         "<b>Đường ngang</b>: trần tính 26.2 TFLOPS.",
         "<b>Chấm</b>: phép nhân đo ở lab 1. M ≤ 64 nằm sát <i>dưới</i> đường nghiêng, M ≥ 256 sát dưới đường ngang.") + f'''
 <p>{S_}Hiệu năng (TFLOPS = FLOP ÷ thời gian đo) ≤ min(trần tính, AI × băng thông).</p>''',
